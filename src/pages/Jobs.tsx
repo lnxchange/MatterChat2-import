@@ -79,11 +79,11 @@ const Jobs = () => {
       );
     }
 
-    if (practiceAreaFilter) {
+    if (practiceAreaFilter && practiceAreaFilter !== "all") {
       filtered = filtered.filter(job => job.practice_area_required === practiceAreaFilter);
     }
 
-    if (urgencyFilter) {
+    if (urgencyFilter && urgencyFilter !== "all") {
       filtered = filtered.filter(job => job.urgency_level === urgencyFilter);
     }
 
@@ -171,7 +171,7 @@ const Jobs = () => {
                   <SelectValue placeholder="Practice Area" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Practice Areas</SelectItem>
+                  <SelectItem value="all">All Practice Areas</SelectItem>
                   {practiceAreas.map(area => (
                     <SelectItem key={area} value={area}>{area}</SelectItem>
                   ))}
@@ -182,7 +182,7 @@ const Jobs = () => {
                   <SelectValue placeholder="Urgency Level" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Urgency Levels</SelectItem>
+                  <SelectItem value="all">All Urgency Levels</SelectItem>
                   <SelectItem value="low">Low</SelectItem>
                   <SelectItem value="medium">Medium</SelectItem>
                   <SelectItem value="high">High</SelectItem>
