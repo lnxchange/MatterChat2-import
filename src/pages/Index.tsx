@@ -16,7 +16,7 @@ const Index = () => {
           <div className="flex items-center space-x-2">
             <Scale className="h-8 w-8 text-primary" />
             <img 
-              src="/lovable-uploads/c6e5e153-0a83-4430-b5d2-38837f56c116.png" 
+              src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png" 
               alt="Lex Nova Guild" 
               className="h-8"
             />
@@ -157,9 +157,9 @@ const Index = () => {
           <div className="flex items-center justify-center space-x-2 mb-4">
             <Scale className="h-6 w-6" />
             <img 
-              src="/lovable-uploads/c6e5e153-0a83-4430-b5d2-38837f56c116.png" 
+              src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png" 
               alt="Lex Nova Guild" 
-              className="h-5"
+              className="h-5 invert"
             />
           </div>
           <p className="text-sm opacity-80">
