@@ -37,11 +37,17 @@ const PostJob = () => {
     client_industry: "",
     matter_complexity: "moderate" as const,
     document_requirements: "",
-    communication_preferences: ""
+    communication_preferences: "",
+    distribution_method: "selected_members" as "selected_members" | "jobs_board",
+    selected_members: [] as string[],
+    post_to_jobs_board: false
   });
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  const handleInputChange = (field: string, value: string | boolean) => {
+    setFormData(prev => ({ 
+      ...prev, 
+      [field]: field === 'post_to_jobs_board' ? value === 'true' || value === true : value 
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -388,6 +394,58 @@ const PostJob = () => {
                     placeholder="Email, Phone, Video calls, In-person meetings"
                   />
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Distribution Method */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Distribution Method</CardTitle>
+                <CardDescription>Choose how to distribute this job brief</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="radio"
+                      id="selected_members"
+                      name="distribution_method"
+                      value="selected_members"
+                      checked={formData.distribution_method === "selected_members"}
+                      onChange={(e) => handleInputChange('distribution_method', e.target.value)}
+                      className="w-4 h-4 text-primary"
+                    />
+                    <Label htmlFor="selected_members">Send to selected members only</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="radio"
+                      id="jobs_board"
+                      name="distribution_method"
+                      value="jobs_board"
+                      checked={formData.distribution_method === "jobs_board"}
+                      onChange={(e) => handleInputChange('distribution_method', e.target.value)}
+                      className="w-4 h-4 text-primary"
+                    />
+                    <Label htmlFor="jobs_board">Post to jobs board (visible to all members)</Label>
+                  </div>
+                </div>
+                
+                {formData.distribution_method === "selected_members" && (
+                  <div className="space-y-2">
+                    <Label>Also post to jobs board?</Label>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        id="post_to_jobs_board"
+                        checked={formData.post_to_jobs_board}
+                        onChange={(e) => handleInputChange('post_to_jobs_board', e.target.checked.toString())}
+                        className="w-4 h-4 text-primary"
+                      />
+                      <Label htmlFor="post_to_jobs_board">Yes, also make this job visible on the jobs board</Label>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
