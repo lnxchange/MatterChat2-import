@@ -61,7 +61,7 @@
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Climate Crisis', serif;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.05em !important;
     @apply text-foreground;
   }
   
@@ -69,7 +69,7 @@
   * {
     &[style*="Climate Crisis"], 
     &[class*="font-climate"] {
-      letter-spacing: 0.05em;
+      letter-spacing: 0.05em !important;
     }
   }
   
