@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
-import { Scale, Users, FileText, Shield, DollarSign, MessageSquare } from "lucide-react";
+import { Users, FileText, Shield, DollarSign, MessageSquare } from "lucide-react";
 
 const Index = () => {
   const { user } = useAuth();
@@ -14,7 +14,6 @@ const Index = () => {
       <nav className="bg-card border-b px-6 py-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <Scale className="h-8 w-8 text-primary" />
             <img 
               src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png" 
               alt="Lex Nova Guild" 
@@ -155,7 +154,6 @@ const Index = () => {
       <footer className="bg-foreground text-background py-8 px-6">
         <div className="max-w-7xl mx-auto text-center">
           <div className="flex items-center justify-center space-x-2 mb-4">
-            <Scale className="h-6 w-6" />
             <img 
               src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png" 
               alt="Lex Nova Guild" 

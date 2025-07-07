@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
-import { Scale, Plus, FileText, Users, DollarSign, Clock } from "lucide-react";
+import { Plus, FileText, Users, DollarSign, Clock } from "lucide-react";
 
 interface Job {
   id: string;
@@ -119,7 +119,6 @@ const Dashboard = () => {
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Link to="/" className="flex items-center space-x-2">
-              <Scale className="h-8 w-8 text-primary" />
               <img 
                 src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png" 
                 alt="Lex Nova Guild" 

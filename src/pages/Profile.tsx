@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
-import { Scale, Save, User, Star, CheckCircle } from "lucide-react";
+import { Save, User, Star, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface Profile {
@@ -164,7 +164,6 @@ const Profile = () => {
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Link to="/" className="flex items-center space-x-2">
-              <Scale className="h-8 w-8 text-primary" />
               <img 
                 src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png" 
                 alt="Lex Nova Guild" 
