@@ -6,24 +6,24 @@
 @layer base {
   :root {
     /* LNXchange Legal Marketplace Theme */
-    --background: 210 20% 82%; /* #d2baa7 */
+    --background: 28 25% 74%; /* #d2baa7 */
     --foreground: 220 25% 20%; /* #2c3244 */
-    --card: 210 20% 85%;
+    --card: 28 25% 78%;
     --card-foreground: 220 25% 20%;
-    --popover: 210 20% 85%;
+    --popover: 28 25% 78%;
     --popover-foreground: 220 25% 20%;
     --primary: 37 52% 52%; /* #c0914c accent/link color */
-    --primary-foreground: 210 20% 98%;
-    --secondary: 210 15% 75%;
+    --primary-foreground: 28 25% 98%;
+    --secondary: 28 20% 68%;
     --secondary-foreground: 220 25% 20%;
-    --muted: 210 15% 88%;
+    --muted: 28 15% 82%;
     --muted-foreground: 220 15% 45%;
     --accent: 37 52% 52%; /* #c0914c */
-    --accent-foreground: 210 20% 98%;
+    --accent-foreground: 28 25% 98%;
     --destructive: 0 84% 60%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 210 15% 70%;
-    --input: 210 15% 70%;
+    --destructive-foreground: 28 25% 98%;
+    --border: 28 15% 65%;
+    --input: 28 15% 65%;
     --ring: 37 52% 52%;
     --radius: 0.5rem;
   }
