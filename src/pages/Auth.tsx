@@ -81,7 +81,7 @@ const Auth = () => {
             />
           </div>
           <CardDescription>
-            Professional legal services marketplace for Australian practitioners
+            Professional legal collaboration platform for Australian practitioners
           </CardDescription>
         </CardHeader>
         <CardContent>

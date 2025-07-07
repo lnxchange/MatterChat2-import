@@ -148,7 +148,7 @@ const Dashboard = () => {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold">Dashboard</h1>
-            <p className="text-muted-foreground">Welcome back to your professional marketplace</p>
+            <p className="text-muted-foreground">Welcome back to your professional legal community</p>
           </div>
           <Link to="/post-job">
             <Button>

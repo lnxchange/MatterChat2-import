@@ -46,7 +46,7 @@ const Index = () => {
       <section className="py-20 px-6">
         <div className="max-w-7xl mx-auto text-center">
           <h1 className="text-5xl font-bold mb-6 text-foreground">
-            Professional Legal Services Marketplace
+            Professional Legal Collaboration Platform
           </h1>
           <p className="text-xl text-muted-foreground mb-8 max-w-3xl mx-auto">
             Connect with vetted Australian legal practitioners for overflow work, specialized expertise, and collaborative opportunities. Streamline your practice with secure, professional partnerships.
@@ -129,7 +129,7 @@ const Index = () => {
             <div className="text-center">
               <DollarSign className="h-16 w-16 text-primary mx-auto mb-4" />
               <h3 className="text-xl font-semibold mb-2">Transparent Pricing</h3>
-              <p className="text-muted-foreground">Clear fee structures with automated payment processing and marketplace commission handling.</p>
+              <p className="text-muted-foreground">Clear fee structures with automated payment processing and transparent commission handling.</p>
             </div>
           </div>
         </div>
@@ -161,7 +161,7 @@ const Index = () => {
             />
           </div>
           <p className="text-sm opacity-80">
-            Professional legal services marketplace for Australian practitioners
+            Professional legal collaboration platform for Australian practitioners
           </p>
         </div>
       </footer>
