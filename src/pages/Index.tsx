@@ -29,6 +29,12 @@ const Index = () => {
                 <Link to="/jobs">
                   <Button variant="ghost">Browse Jobs</Button>
                 </Link>
+                <Link to="/members">
+                  <Button variant="ghost">Members</Button>
+                </Link>
+                <Link to="/messages">
+                  <Button variant="ghost">Messages</Button>
+                </Link>
                 <Link to="/profile">
                   <Button variant="outline">Profile</Button>
                 </Link>

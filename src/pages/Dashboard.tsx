@@ -130,8 +130,11 @@ const Dashboard = () => {
             <Link to="/jobs">
               <Button variant="ghost">Browse Jobs</Button>
             </Link>
-            <Link to="/post-job">
-              <Button variant="ghost">Post Job</Button>
+            <Link to="/members">
+              <Button variant="ghost">Members</Button>
+            </Link>
+            <Link to="/messages">
+              <Button variant="ghost">Messages</Button>
             </Link>
             <Link to="/profile">
               <Button variant="ghost">Profile</Button>
