@@ -64,5 +64,19 @@
     letter-spacing: 0.05em;
     @apply text-foreground;
   }
+  
+  /* Apply letter-spacing to any element using Climate Crisis font */
+  * {
+    &[style*="Climate Crisis"], 
+    &[class*="font-climate"] {
+      letter-spacing: 0.05em;
+    }
+  }
+  
+  /* Global Climate Crisis font family rule */
+  [style*="font-family: 'Climate Crisis'"],
+  [style*="font-family:Climate Crisis"] {
+    letter-spacing: 0.05em !important;
+  }
 }
 
