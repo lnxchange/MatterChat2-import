@@ -73,7 +73,13 @@ const Auth = () => {
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold text-primary">Lex Nova Guild</CardTitle>
+          <div className="flex justify-center mb-4">
+            <img 
+              src="/lovable-uploads/c6e5e153-0a83-4430-b5d2-38837f56c116.png" 
+              alt="Lex Nova Guild" 
+              className="h-8"
+            />
+          </div>
           <CardDescription>
             Professional legal services marketplace for Australian practitioners
           </CardDescription>

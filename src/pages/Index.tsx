@@ -15,7 +15,11 @@ const Index = () => {
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Scale className="h-8 w-8 text-primary" />
-            <h1 className="text-2xl font-bold text-primary">Lex Nova Guild</h1>
+            <img 
+              src="/lovable-uploads/c6e5e153-0a83-4430-b5d2-38837f56c116.png" 
+              alt="Lex Nova Guild" 
+              className="h-8"
+            />
           </div>
           <div className="flex items-center space-x-4">
             {user ? (
@@ -152,7 +156,11 @@ const Index = () => {
         <div className="max-w-7xl mx-auto text-center">
           <div className="flex items-center justify-center space-x-2 mb-4">
             <Scale className="h-6 w-6" />
-            <p className="text-lg font-semibold">Lex Nova Guild</p>
+            <img 
+              src="/lovable-uploads/c6e5e153-0a83-4430-b5d2-38837f56c116.png" 
+              alt="Lex Nova Guild" 
+              className="h-5"
+            />
           </div>
           <p className="text-sm opacity-80">
             Professional legal services marketplace for Australian practitioners

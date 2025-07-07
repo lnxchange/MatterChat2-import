@@ -165,7 +165,11 @@ const Profile = () => {
           <div className="flex items-center space-x-2">
             <Link to="/" className="flex items-center space-x-2">
               <Scale className="h-8 w-8 text-primary" />
-              <h1 className="text-2xl font-bold text-primary">Lex Nova Guild</h1>
+              <img 
+                src="/lovable-uploads/c6e5e153-0a83-4430-b5d2-38837f56c116.png" 
+                alt="Lex Nova Guild" 
+                className="h-8"
+              />
             </Link>
           </div>
           <div className="flex items-center space-x-4">
