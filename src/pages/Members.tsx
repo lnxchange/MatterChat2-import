@@ -98,19 +98,19 @@ const Members = () => {
       );
     }
 
-    if (practiceAreaFilter) {
+    if (practiceAreaFilter && practiceAreaFilter !== "all") {
       filtered = filtered.filter(member =>
         member.practice_areas?.includes(practiceAreaFilter)
       );
     }
 
-    if (collaborationFilter) {
+    if (collaborationFilter && collaborationFilter !== "all") {
       filtered = filtered.filter(member =>
         member.collaboration_interest === collaborationFilter
       );
     }
 
-    if (verificationFilter) {
+    if (verificationFilter && verificationFilter !== "all") {
       filtered = filtered.filter(member =>
         member.verification_status === verificationFilter
       );
@@ -250,7 +250,7 @@ const Members = () => {
                   <SelectValue placeholder="Practice Area" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Areas</SelectItem>
+                  <SelectItem value="all">All Areas</SelectItem>
                   {practiceAreas.map(area => (
                     <SelectItem key={area} value={area}>{area}</SelectItem>
                   ))}
@@ -262,7 +262,7 @@ const Members = () => {
                   <SelectValue placeholder="Collaboration Type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Types</SelectItem>
+                  <SelectItem value="all">All Types</SelectItem>
                   <SelectItem value="instructing">Instructing</SelectItem>
                   <SelectItem value="picking_up_work">Available</SelectItem>
                   <SelectItem value="both">Both</SelectItem>
@@ -274,7 +274,7 @@ const Members = () => {
                   <SelectValue placeholder="Verification Status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Statuses</SelectItem>
+                  <SelectItem value="all">All Statuses</SelectItem>
                   <SelectItem value="verified">Verified</SelectItem>
                   <SelectItem value="pending">Pending</SelectItem>
                   <SelectItem value="unverified">Unverified</SelectItem>
