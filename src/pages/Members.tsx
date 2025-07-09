@@ -72,100 +72,10 @@ const Members = () => {
         .order('membership_since', { ascending: false });
 
       if (error) throw error;
-      
-      // Mock test data for messaging functionality
-      const mockMembers = [
-        {
-          id: '11111111-1111-1111-1111-111111111111',
-          user_id: '11111111-1111-1111-1111-111111111111',
-          first_name: 'Sarah',
-          last_name: 'Wilson',
-          practice_name: 'Wilson & Associates',
-          practice_areas: ['Corporate Law', 'Commercial Law'],
-          practice_description: 'Experienced corporate lawyer specializing in mergers and acquisitions with over 15 years of practice.',
-          collaboration_interest: 'both',
-          verification_status: 'verified',
-          rating_score: 4.8,
-          review_count: 24,
-          address: 'Melbourne VIC',
-          membership_since: '2020-01-15T00:00:00Z',
-          specialization_tags: ['M&A', 'Due Diligence', 'Corporate Governance'],
-          profile_picture: null
-        },
-        {
-          id: '22222222-2222-2222-2222-222222222222',
-          user_id: '22222222-2222-2222-2222-222222222222',
-          first_name: 'Michael',
-          last_name: 'Chen',
-          practice_name: 'Chen Legal Services',
-          practice_areas: ['Family Law', 'Property Law'],
-          practice_description: 'Dedicated family law practitioner with a focus on mediation and collaborative dispute resolution.',
-          collaboration_interest: 'picking_up_work',
-          verification_status: 'verified',
-          rating_score: 4.6,
-          review_count: 18,
-          address: 'Sydney NSW',
-          membership_since: '2021-03-20T00:00:00Z',
-          specialization_tags: ['Mediation', 'Property Settlement', 'Child Custody'],
-          profile_picture: null
-        },
-        {
-          id: '33333333-3333-3333-3333-333333333333',
-          user_id: '33333333-3333-3333-3333-333333333333',
-          first_name: 'Emma',
-          last_name: 'Rodriguez',
-          practice_name: 'Rodriguez Criminal Defence',
-          practice_areas: ['Criminal Law', 'Civil Litigation'],
-          practice_description: 'Criminal defence barrister with extensive trial experience in both District and Supreme Courts.',
-          collaboration_interest: 'instructing',
-          verification_status: 'verified',
-          rating_score: 4.9,
-          review_count: 31,
-          address: 'Brisbane QLD',
-          membership_since: '2019-08-10T00:00:00Z',
-          specialization_tags: ['Criminal Defence', 'Appeals', 'White Collar Crime'],
-          profile_picture: null
-        },
-        {
-          id: '44444444-4444-4444-4444-444444444444',
-          user_id: '44444444-4444-4444-4444-444444444444',
-          first_name: 'James',
-          last_name: 'Thompson',
-          practice_name: 'Thompson IP Law',
-          practice_areas: ['Intellectual Property', 'Technology Law'],
-          practice_description: 'IP specialist focusing on patent prosecution, trademark registration, and technology licensing.',
-          collaboration_interest: 'both',
-          verification_status: 'verified',
-          rating_score: 4.7,
-          review_count: 15,
-          address: 'Perth WA',
-          membership_since: '2022-01-05T00:00:00Z',
-          specialization_tags: ['Patents', 'Trademarks', 'Tech Licensing'],
-          profile_picture: null
-        },
-        {
-          id: '55555555-5555-5555-5555-555555555555',
-          user_id: '55555555-5555-5555-5555-555555555555',
-          first_name: 'Lisa',
-          last_name: 'Parker',
-          practice_name: 'Parker Employment Solutions',
-          practice_areas: ['Employment Law', 'Industrial Relations'],
-          practice_description: 'Employment law expert specializing in workplace disputes, unfair dismissals, and enterprise agreements.',
-          collaboration_interest: 'picking_up_work',
-          verification_status: 'pending',
-          rating_score: 4.5,
-          review_count: 12,
-          address: 'Adelaide SA',
-          membership_since: '2023-06-12T00:00:00Z',
-          specialization_tags: ['Workplace Disputes', 'Enterprise Agreements', 'HR Compliance'],
-          profile_picture: null
-        }
-      ];
-      
-      // Combine real profiles with mock profiles for testing
-      const allMembers = [...(data || []), ...mockMembers];
-      setMembers(allMembers);
-      setFilteredMembers(allMembers);
+      if (data) {
+        setMembers(data);
+        setFilteredMembers(data);
+      }
     } catch (error) {
       console.error('Error loading members:', error);
       toast({

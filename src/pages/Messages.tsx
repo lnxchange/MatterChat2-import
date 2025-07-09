@@ -75,82 +75,32 @@ const Messages = () => {
 
   const loadThreads = async () => {
     try {
-      // First get all message threads for the current user
-      const { data: threadData, error: threadError } = await supabase
+      const { data, error } = await supabase
         .from('message_threads')
-        .select('*')
+        .select(`
+          *,
+          participant_1:profiles!message_threads_participant_1_id_fkey(first_name, last_name, practice_name, user_id),
+          participant_2:profiles!message_threads_participant_2_id_fkey(first_name, last_name, practice_name, user_id)
+        `)
         .or(`participant_1_id.eq.${user?.id},participant_2_id.eq.${user?.id}`)
         .order('last_activity', { ascending: false });
 
-      if (threadError) throw threadError;
+      if (error) throw error;
 
-      if (threadData && threadData.length > 0) {
-        // For each thread, get the other participant's info
+      if (data) {
+        // Process threads to identify the other participant
         const processedThreads = await Promise.all(
-          threadData.map(async (thread: any) => {
-            const otherParticipantId = thread.participant_1_id === user?.id 
-              ? thread.participant_2_id 
-              : thread.participant_1_id;
-
-            // Try to get profile info, but fallback to mock data if not found
-            const { data: profileData } = await supabase
-              .from('profiles')
-              .select('first_name, last_name, practice_name, user_id')
-              .eq('user_id', otherParticipantId)
-              .single();
-
-            let otherParticipant;
-            if (profileData) {
-              otherParticipant = profileData;
-            } else {
-              // Fallback to mock data for test users
-              const mockUsers: { [key: string]: any } = {
-                '11111111-1111-1111-1111-111111111111': {
-                  first_name: 'Sarah',
-                  last_name: 'Wilson',
-                  practice_name: 'Wilson & Associates',
-                  user_id: '11111111-1111-1111-1111-111111111111'
-                },
-                '22222222-2222-2222-2222-222222222222': {
-                  first_name: 'Michael',
-                  last_name: 'Chen',
-                  practice_name: 'Chen Legal Services',
-                  user_id: '22222222-2222-2222-2222-222222222222'
-                },
-                '33333333-3333-3333-3333-333333333333': {
-                  first_name: 'Emma',
-                  last_name: 'Rodriguez',
-                  practice_name: 'Rodriguez Criminal Defence',
-                  user_id: '33333333-3333-3333-3333-333333333333'
-                },
-                '44444444-4444-4444-4444-444444444444': {
-                  first_name: 'James',
-                  last_name: 'Thompson',
-                  practice_name: 'Thompson IP Law',
-                  user_id: '44444444-4444-4444-4444-444444444444'
-                },
-                '55555555-5555-5555-5555-555555555555': {
-                  first_name: 'Lisa',
-                  last_name: 'Parker',
-                  practice_name: 'Parker Employment Solutions',
-                  user_id: '55555555-5555-5555-5555-555555555555'
-                }
-              };
-              
-              otherParticipant = mockUsers[otherParticipantId] || {
-                first_name: 'Unknown',
-                last_name: 'User',
-                practice_name: 'Unknown Practice',
-                user_id: otherParticipantId
-              };
-            }
+          data.map(async (thread: any) => {
+            const otherParticipant = thread.participant_1_id === user?.id 
+              ? thread.participant_2 
+              : thread.participant_1;
 
             // Count unread messages
             const { count } = await supabase
               .from('messages')
               .select('*', { count: 'exact', head: true })
               .eq('recipient_id', user?.id)
-              .eq('sender_id', otherParticipantId)
+              .eq('sender_id', otherParticipant.user_id)
               .eq('is_read', false);
 
             return {
@@ -162,98 +112,6 @@ const Messages = () => {
         );
 
         setThreads(processedThreads);
-      } else {
-        // No threads found, but check if there are any messages that should create threads
-        const { data: messages } = await supabase
-          .from('messages')
-          .select('*')
-          .or(`sender_id.eq.${user?.id},recipient_id.eq.${user?.id}`)
-          .order('created_at', { ascending: false });
-
-        if (messages && messages.length > 0) {
-          // Create virtual threads from messages
-          const threadMap = new Map();
-          
-          messages.forEach(message => {
-            const otherUserId = message.sender_id === user?.id ? message.recipient_id : message.sender_id;
-            if (!threadMap.has(otherUserId)) {
-              threadMap.set(otherUserId, {
-                id: `virtual-${otherUserId}`,
-                participant_1_id: user?.id,
-                participant_2_id: otherUserId,
-                last_activity: message.created_at,
-                virtual: true
-              });
-            }
-          });
-
-          const virtualThreads = Array.from(threadMap.values());
-          
-          const processedThreads = await Promise.all(
-            virtualThreads.map(async (thread: any) => {
-              const otherParticipantId = thread.participant_2_id;
-
-              // Use mock data for test users
-              const mockUsers: { [key: string]: any } = {
-                '11111111-1111-1111-1111-111111111111': {
-                  first_name: 'Sarah',
-                  last_name: 'Wilson',
-                  practice_name: 'Wilson & Associates',
-                  user_id: '11111111-1111-1111-1111-111111111111'
-                },
-                '22222222-2222-2222-2222-222222222222': {
-                  first_name: 'Michael',
-                  last_name: 'Chen',
-                  practice_name: 'Chen Legal Services',
-                  user_id: '22222222-2222-2222-2222-222222222222'
-                },
-                '33333333-3333-3333-3333-333333333333': {
-                  first_name: 'Emma',
-                  last_name: 'Rodriguez',
-                  practice_name: 'Rodriguez Criminal Defence',
-                  user_id: '33333333-3333-3333-3333-333333333333'
-                },
-                '44444444-4444-4444-4444-444444444444': {
-                  first_name: 'James',
-                  last_name: 'Thompson',
-                  practice_name: 'Thompson IP Law',
-                  user_id: '44444444-4444-4444-4444-444444444444'
-                },
-                '55555555-5555-5555-5555-555555555555': {
-                  first_name: 'Lisa',
-                  last_name: 'Parker',
-                  practice_name: 'Parker Employment Solutions',
-                  user_id: '55555555-5555-5555-5555-555555555555'
-                }
-              };
-              
-              const otherParticipant = mockUsers[otherParticipantId] || {
-                first_name: 'Unknown',
-                last_name: 'User',
-                practice_name: 'Unknown Practice',
-                user_id: otherParticipantId
-              };
-
-              // Count unread messages
-              const { count } = await supabase
-                .from('messages')
-                .select('*', { count: 'exact', head: true })
-                .eq('recipient_id', user?.id)
-                .eq('sender_id', otherParticipantId)
-                .eq('is_read', false);
-
-              return {
-                ...thread,
-                other_participant: otherParticipant,
-                unread_count: count || 0
-              };
-            })
-          );
-
-          setThreads(processedThreads);
-        } else {
-          setThreads([]);
-        }
       }
     } catch (error) {
       console.error('Error loading threads:', error);
