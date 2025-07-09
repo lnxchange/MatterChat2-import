@@ -203,7 +203,7 @@ const Jobs = () => {
               </Card>
             ) : (
               filteredJobs.map((job) => (
-                <Card key={job.id} className="hover:shadow-lg transition-shadow">
+                <Card key={job.id} className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate(`/jobs/${job.id}`)}>
                   <CardHeader>
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
@@ -268,7 +268,10 @@ const Jobs = () => {
                         <div className="text-sm text-muted-foreground">
                           Click to view full details and submit a proposal
                         </div>
-                        <Button>
+                        <Button onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/jobs/${job.id}`);
+                        }}>
                           View & Apply
                         </Button>
                       </div>

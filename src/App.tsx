@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Jobs from "./pages/Jobs";
+import JobDetails from "./pages/JobDetails";
 import PostJob from "./pages/PostJob";
 import Members from "./pages/Members";
 import Messages from "./pages/Messages";
@@ -29,6 +30,7 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/jobs" element={<Jobs />} />
+            <Route path="/jobs/:jobId" element={<JobDetails />} />
             <Route path="/post-job" element={<PostJob />} />
             <Route path="/members" element={<Members />} />
             <Route path="/members/:userId" element={<MemberProfile />} />
