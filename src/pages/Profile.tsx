@@ -325,25 +325,6 @@ const Profile = () => {
                       </CardDescription>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <Badge variant={profile.verification_status === 'verified' ? 'default' : 'secondary'}>
-                      {profile.verification_status === 'verified' ? (
-                        <>
-                          <CheckCircle className="h-3 w-3 mr-1" />
-                          Verified
-                        </>
-                      ) : (
-                        'Pending Verification'
-                      )}
-                    </Badge>
-                    <div className="flex items-center">
-                      <Star className="h-4 w-4 text-yellow-500 mr-1" />
-                      <span className="font-medium">{profile.rating_score.toFixed(1)}</span>
-                      <span className="text-sm text-muted-foreground ml-1">
-                        ({profile.review_count} reviews)
-                      </span>
-                    </div>
-                  </div>
                 </div>
               </CardHeader>
             </Card>

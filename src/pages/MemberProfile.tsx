@@ -263,12 +263,6 @@ const MemberProfile = () => {
                       </CardDescription>
                     )}
                     <div className="flex items-center space-x-4 mt-2 text-sm text-muted-foreground">
-                      {member.rating_score > 0 && (
-                        <div className="flex items-center">
-                          <Star className="h-4 w-4 mr-1 fill-current text-yellow-500" />
-                          <span>{member.rating_score.toFixed(1)} ({member.review_count} reviews)</span>
-                        </div>
-                      )}
                       {member.address && (
                         <div className="flex items-center">
                           <MapPin className="h-4 w-4 mr-1" />
@@ -283,16 +277,6 @@ const MemberProfile = () => {
                   </div>
                 </div>
                 <div className="flex flex-col items-end space-y-2">
-                  <Badge variant={getVerificationColor(member.verification_status)}>
-                    {member.verification_status === 'verified' ? (
-                      <>
-                        <CheckCircle className="h-3 w-3 mr-1" />
-                        Verified
-                      </>
-                    ) : (
-                      member.verification_status
-                    )}
-                  </Badge>
                   <Badge {...getCollaborationBadge(member.collaboration_interest)}>
                     {getCollaborationBadge(member.collaboration_interest).text}
                   </Badge>
