@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
-import { Save, User, Star, CheckCircle } from "lucide-react";
+import { Save, User, Star, CheckCircle, Camera, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface Profile {
@@ -36,6 +36,7 @@ interface Profile {
   preferred_communication?: string;
   time_zone: string;
   specialization_tags?: string[];
+  profile_picture?: string;
 }
 
 const Profile = () => {
@@ -46,6 +47,7 @@ const Profile = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -97,6 +99,85 @@ const Profile = () => {
     }
   };
 
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    // Check file size (limit to 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "File Too Large",
+        description: "Please select an image smaller than 5MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Check file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid File Type",
+        description: "Please select an image file.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      // Delete old profile image if exists
+      if (profile?.profile_picture) {
+        const oldImagePath = profile.profile_picture.split('/').pop();
+        if (oldImagePath) {
+          await supabase.storage
+            .from('profile-images')
+            .remove([`${user.id}/${oldImagePath}`]);
+        }
+      }
+
+      // Upload new image
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}.${fileExt}`;
+      const filePath = `${user.id}/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('profile-images')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('profile-images')
+        .getPublicUrl(filePath);
+
+      // Update profile with new image URL
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ profile_picture: publicUrl })
+        .eq('user_id', user.id);
+
+      if (updateError) throw updateError;
+
+      // Update local state
+      updateProfile('profile_picture', publicUrl);
+
+      toast({
+        title: "Profile Image Updated",
+        description: "Your profile image has been successfully updated.",
+      });
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast({
+        title: "Upload Failed",
+        description: "Failed to upload profile image. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!profile || !user) return;
 
@@ -118,7 +199,8 @@ const Profile = () => {
           linkedin: profile.linkedin,
           professional_indemnity_details: profile.professional_indemnity_details,
           preferred_communication: profile.preferred_communication,
-          specialization_tags: profile.specialization_tags
+          specialization_tags: profile.specialization_tags,
+          profile_picture: profile.profile_picture
         })
         .eq('user_id', user.id);
 
@@ -220,12 +302,40 @@ const Profile = () => {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-4">
-                    <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center">
-                      <User className="h-8 w-8 text-primary" />
+                    <div className="relative">
+                      <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden">
+                        {profile.profile_picture ? (
+                          <img 
+                            src={profile.profile_picture} 
+                            alt="Profile" 
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <User className="h-8 w-8 text-primary" />
+                        )}
+                      </div>
+                      {isEditing && (
+                        <div className="absolute -bottom-1 -right-1">
+                          <label htmlFor="profile-image-upload" className="cursor-pointer">
+                            <div className="h-6 w-6 bg-primary rounded-full flex items-center justify-center hover:bg-primary/80 transition-colors">
+                              <Camera className="h-3 w-3 text-primary-foreground" />
+                            </div>
+                          </label>
+                          <input
+                            id="profile-image-upload"
+                            type="file"
+                            accept="image/*"
+                            onChange={handleImageUpload}
+                            className="hidden"
+                            disabled={uploading}
+                          />
+                        </div>
+                      )}
                     </div>
                     <div>
                       <CardTitle>
                         {profile.first_name} {profile.last_name}
+                        {uploading && <span className="text-sm text-muted-foreground ml-2">(Uploading...)</span>}
                       </CardTitle>
                       <CardDescription>
                         {profile.practice_name || "Legal Professional"}

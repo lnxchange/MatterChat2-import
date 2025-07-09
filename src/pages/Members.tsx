@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Link } from "react-router-dom";
-import { Users, Search, MessageSquare, Star, MapPin, Calendar } from "lucide-react";
+import { Users, Search, MessageSquare, Star, MapPin, Calendar, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface Member {
@@ -29,6 +29,7 @@ interface Member {
   address: string;
   membership_since: string;
   specialization_tags: string[];
+  profile_picture?: string;
 }
 
 const Members = () => {
@@ -292,18 +293,31 @@ const Members = () => {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredMembers.map((member) => (
               <Card key={member.id} className="hover:shadow-lg transition-shadow">
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <CardTitle className="text-lg">
-                        {member.first_name} {member.last_name}
-                      </CardTitle>
-                      {member.practice_name && (
-                        <CardDescription className="font-medium">
-                          {member.practice_name}
-                        </CardDescription>
-                      )}
-                    </div>
+                 <CardHeader>
+                   <div className="flex items-start justify-between">
+                     <div className="flex items-start space-x-3">
+                       <div className="h-12 w-12 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
+                         {member.profile_picture ? (
+                           <img 
+                             src={member.profile_picture} 
+                             alt={`${member.first_name} ${member.last_name}`}
+                             className="h-full w-full object-cover"
+                           />
+                         ) : (
+                           <User className="h-6 w-6 text-primary" />
+                         )}
+                       </div>
+                       <div>
+                         <CardTitle className="text-lg">
+                           {member.first_name} {member.last_name}
+                         </CardTitle>
+                         {member.practice_name && (
+                           <CardDescription className="font-medium">
+                             {member.practice_name}
+                           </CardDescription>
+                         )}
+                       </div>
+                     </div>
                     <Badge variant={getVerificationColor(member.verification_status)}>
                       {member.verification_status}
                     </Badge>
