@@ -308,99 +308,108 @@ const Members = () => {
                   </div>
                 </CardHeader>
                 
-                <CardContent className="space-y-4">
-                  {member.practice_description && (
-                    <p className="text-sm text-muted-foreground line-clamp-3">
-                      {member.practice_description}
-                    </p>
-                  )}
-                  
-                  {member.practice_areas && member.practice_areas.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {member.practice_areas.slice(0, 3).map((area, index) => (
-                        <Badge key={index} variant="outline" className="text-xs">
-                          {area}
-                        </Badge>
-                      ))}
-                      {member.practice_areas.length > 3 && (
-                        <Badge variant="outline" className="text-xs">
-                          +{member.practice_areas.length - 3} more
-                        </Badge>
-                      )}
-                    </div>
-                  )}
+                 <CardContent className="space-y-4">
+                   {member.practice_description && (
+                     <p className="text-sm text-muted-foreground line-clamp-3">
+                       {member.practice_description}
+                     </p>
+                   )}
+                   
+                   {member.practice_areas && member.practice_areas.length > 0 && (
+                     <div className="flex flex-wrap gap-2">
+                       {member.practice_areas.slice(0, 3).map((area, index) => (
+                         <Badge key={index} variant="outline" className="text-xs">
+                           {area}
+                         </Badge>
+                       ))}
+                       {member.practice_areas.length > 3 && (
+                         <Badge variant="outline" className="text-xs">
+                           +{member.practice_areas.length - 3} more
+                         </Badge>
+                       )}
+                     </div>
+                   )}
 
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center text-xs text-muted-foreground">
-                      <Calendar className="h-3 w-3 mr-1" />
-                      Member since {new Date(member.membership_since).getFullYear()}
-                    </div>
-                    <Badge {...getCollaborationBadge(member.collaboration_interest)}>
-                      {getCollaborationBadge(member.collaboration_interest).text}
-                    </Badge>
-                  </div>
+                   <div className="flex items-center justify-between">
+                     <div className="flex items-center text-xs text-muted-foreground">
+                       <Calendar className="h-3 w-3 mr-1" />
+                       Member since {new Date(member.membership_since).getFullYear()}
+                     </div>
+                     <Badge {...getCollaborationBadge(member.collaboration_interest)}>
+                       {getCollaborationBadge(member.collaboration_interest).text}
+                     </Badge>
+                   </div>
 
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button 
-                        className="w-full" 
-                        onClick={() => setSelectedMember(member)}
-                      >
-                        <MessageSquare className="h-4 w-4 mr-2" />
-                        Send Message
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>
-                          Send Message to {member.first_name} {member.last_name}
-                        </DialogTitle>
-                        <DialogDescription>
-                          {member.practice_name && `${member.practice_name} • `}
-                          {member.practice_areas?.slice(0, 2).join(', ')}
-                        </DialogDescription>
-                      </DialogHeader>
-                      
-                      <div className="space-y-4">
-                        <div>
-                          <Label htmlFor="subject">Subject</Label>
-                          <Input
-                            id="subject"
-                            placeholder="Message subject"
-                            value={messageSubject}
-                            onChange={(e) => setMessageSubject(e.target.value)}
-                          />
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor="content">Message</Label>
-                          <Textarea
-                            id="content"
-                            placeholder="Type your message here..."
-                            rows={6}
-                            value={messageContent}
-                            onChange={(e) => setMessageContent(e.target.value)}
-                          />
-                        </div>
-                        
-                        <div className="flex justify-end space-x-2">
-                          <Button
-                            variant="outline"
-                            onClick={() => setSelectedMember(null)}
-                          >
-                            Cancel
-                          </Button>
-                          <Button
-                            onClick={handleSendMessage}
-                            disabled={!messageContent.trim() || sendingMessage}
-                          >
-                            {sendingMessage ? "Sending..." : "Send Message"}
-                          </Button>
-                        </div>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                </CardContent>
+                   <div className="flex space-x-2">
+                     <Link to={`/members/${member.user_id}`} className="flex-1">
+                       <Button variant="outline" className="w-full">
+                         <User className="h-4 w-4 mr-2" />
+                         View Profile
+                       </Button>
+                     </Link>
+                     
+                     <Dialog>
+                       <DialogTrigger asChild>
+                         <Button 
+                           className="flex-1" 
+                           onClick={() => setSelectedMember(member)}
+                         >
+                           <MessageSquare className="h-4 w-4 mr-2" />
+                           Message
+                         </Button>
+                       </DialogTrigger>
+                       <DialogContent>
+                         <DialogHeader>
+                           <DialogTitle>
+                             Send Message to {member.first_name} {member.last_name}
+                           </DialogTitle>
+                           <DialogDescription>
+                             {member.practice_name && `${member.practice_name} • `}
+                             {member.practice_areas?.slice(0, 2).join(', ')}
+                           </DialogDescription>
+                         </DialogHeader>
+                         
+                         <div className="space-y-4">
+                           <div>
+                             <Label htmlFor="subject">Subject</Label>
+                             <Input
+                               id="subject"
+                               placeholder="Message subject"
+                               value={messageSubject}
+                               onChange={(e) => setMessageSubject(e.target.value)}
+                             />
+                           </div>
+                           
+                           <div>
+                             <Label htmlFor="content">Message</Label>
+                             <Textarea
+                               id="content"
+                               placeholder="Type your message here..."
+                               rows={6}
+                               value={messageContent}
+                               onChange={(e) => setMessageContent(e.target.value)}
+                             />
+                           </div>
+                           
+                           <div className="flex justify-end space-x-2">
+                             <Button
+                               variant="outline"
+                               onClick={() => setSelectedMember(null)}
+                             >
+                               Cancel
+                             </Button>
+                             <Button
+                               onClick={handleSendMessage}
+                               disabled={!messageContent.trim() || sendingMessage}
+                             >
+                               {sendingMessage ? "Sending..." : "Send Message"}
+                             </Button>
+                           </div>
+                         </div>
+                       </DialogContent>
+                     </Dialog>
+                   </div>
+                 </CardContent>
               </Card>
             ))}
           </div>

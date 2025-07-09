@@ -275,14 +275,18 @@ export type Database = {
       profiles: {
         Row: {
           abn: string | null
+          about_me: string | null
+          achievements: string | null
           address: string | null
           collaboration_interest:
             | Database["public"]["Enums"]["collaboration_interest"]
             | null
           created_at: string | null
+          education: string | null
           email: string
           first_name: string | null
           id: string
+          interests: string | null
           last_contact_date: string | null
           last_name: string | null
           linkedin: string | null
@@ -293,7 +297,6 @@ export type Database = {
           practice_description: string | null
           practice_name: string | null
           preferred_communication: string | null
-          professional_indemnity_details: string | null
           profile_picture: string | null
           rating_score: number | null
           review_count: number | null
@@ -305,17 +308,22 @@ export type Database = {
             | Database["public"]["Enums"]["verification_status"]
             | null
           website: string | null
+          work_specialties: string | null
         }
         Insert: {
           abn?: string | null
+          about_me?: string | null
+          achievements?: string | null
           address?: string | null
           collaboration_interest?:
             | Database["public"]["Enums"]["collaboration_interest"]
             | null
           created_at?: string | null
+          education?: string | null
           email: string
           first_name?: string | null
           id?: string
+          interests?: string | null
           last_contact_date?: string | null
           last_name?: string | null
           linkedin?: string | null
@@ -326,7 +334,6 @@ export type Database = {
           practice_description?: string | null
           practice_name?: string | null
           preferred_communication?: string | null
-          professional_indemnity_details?: string | null
           profile_picture?: string | null
           rating_score?: number | null
           review_count?: number | null
@@ -338,17 +345,22 @@ export type Database = {
             | Database["public"]["Enums"]["verification_status"]
             | null
           website?: string | null
+          work_specialties?: string | null
         }
         Update: {
           abn?: string | null
+          about_me?: string | null
+          achievements?: string | null
           address?: string | null
           collaboration_interest?:
             | Database["public"]["Enums"]["collaboration_interest"]
             | null
           created_at?: string | null
+          education?: string | null
           email?: string
           first_name?: string | null
           id?: string
+          interests?: string | null
           last_contact_date?: string | null
           last_name?: string | null
           linkedin?: string | null
@@ -359,7 +371,6 @@ export type Database = {
           practice_description?: string | null
           practice_name?: string | null
           preferred_communication?: string | null
-          professional_indemnity_details?: string | null
           profile_picture?: string | null
           rating_score?: number | null
           review_count?: number | null
@@ -371,6 +382,7 @@ export type Database = {
             | Database["public"]["Enums"]["verification_status"]
             | null
           website?: string | null
+          work_specialties?: string | null
         }
         Relationships: []
       }

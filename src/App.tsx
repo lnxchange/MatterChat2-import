@@ -12,6 +12,7 @@ import PostJob from "./pages/PostJob";
 import Members from "./pages/Members";
 import Messages from "./pages/Messages";
 import Profile from "./pages/Profile";
+import MemberProfile from "./pages/MemberProfile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +31,7 @@ const App = () => (
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/post-job" element={<PostJob />} />
             <Route path="/members" element={<Members />} />
+            <Route path="/members/:userId" element={<MemberProfile />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/profile" element={<Profile />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

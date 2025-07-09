@@ -30,7 +30,11 @@ interface Profile {
   website?: string;
   abn?: string;
   linkedin?: string;
-  professional_indemnity_details?: string;
+  about_me?: string;
+  work_specialties?: string;
+  education?: string;
+  interests?: string;
+  achievements?: string;
   verification_status: string;
   rating_score: number;
   review_count: number;
@@ -198,10 +202,14 @@ const Profile = () => {
           website: profile.website,
           abn: profile.abn,
           linkedin: profile.linkedin,
-          professional_indemnity_details: profile.professional_indemnity_details,
           preferred_communication: profile.preferred_communication,
           specialization_tags: profile.specialization_tags,
-          profile_picture: profile.profile_picture
+          profile_picture: profile.profile_picture,
+          about_me: profile.about_me,
+          work_specialties: profile.work_specialties,
+          education: profile.education,
+          interests: profile.interests,
+          achievements: profile.achievements
         })
         .eq('user_id', user.id);
 
@@ -414,6 +422,27 @@ const Profile = () => {
               </CardContent>
             </Card>
 
+            {/* About Me */}
+            <Card>
+              <CardHeader>
+                <CardTitle>About Me</CardTitle>
+                <CardDescription>Tell others about yourself</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="about_me">About Me</Label>
+                  <Textarea
+                    id="about_me"
+                    value={profile.about_me || ""}
+                    onChange={(e) => updateProfile('about_me', e.target.value)}
+                    disabled={!isEditing}
+                    placeholder="Tell others about yourself, your background, and what drives you..."
+                    rows={4}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
             {/* Professional Details */}
             <Card>
               <CardHeader>
@@ -430,6 +459,18 @@ const Profile = () => {
                     disabled={!isEditing}
                     placeholder="Brief description of your practice and expertise..."
                     rows={4}
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="work_specialties">Work I Like Doing / Am Particularly Good At</Label>
+                  <Textarea
+                    id="work_specialties"
+                    value={profile.work_specialties || ""}
+                    onChange={(e) => updateProfile('work_specialties', e.target.value)}
+                    disabled={!isEditing}
+                    placeholder="Describe the type of work you enjoy most or excel at..."
+                    rows={3}
                   />
                 </div>
 
@@ -496,15 +537,57 @@ const Profile = () => {
                     placeholder="Australian Business Number"
                   />
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Education & Qualifications */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Education & Qualifications</CardTitle>
+                <CardDescription>Your educational background and achievements</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="education">Education</Label>
+                  <Textarea
+                    id="education"
+                    value={profile.education || ""}
+                    onChange={(e) => updateProfile('education', e.target.value)}
+                    disabled={!isEditing}
+                    placeholder="University degrees, certifications, professional qualifications..."
+                    rows={4}
+                  />
+                </div>
 
                 <div>
-                  <Label htmlFor="professional_indemnity_details">Professional Indemnity Insurance</Label>
+                  <Label htmlFor="achievements">Achievements</Label>
                   <Textarea
-                    id="professional_indemnity_details"
-                    value={profile.professional_indemnity_details || ""}
-                    onChange={(e) => updateProfile('professional_indemnity_details', e.target.value)}
+                    id="achievements"
+                    value={profile.achievements || ""}
+                    onChange={(e) => updateProfile('achievements', e.target.value)}
                     disabled={!isEditing}
-                    placeholder="Insurance provider, policy number, coverage amount..."
+                    placeholder="Professional achievements, awards, notable cases, publications..."
+                    rows={3}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Personal Interests */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Personal Interests</CardTitle>
+                <CardDescription>What you enjoy outside of work</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="interests">Interests & Hobbies</Label>
+                  <Textarea
+                    id="interests"
+                    value={profile.interests || ""}
+                    onChange={(e) => updateProfile('interests', e.target.value)}
+                    disabled={!isEditing}
+                    placeholder="What do you enjoy doing outside of work? Hobbies, sports, travel, reading..."
                     rows={3}
                   />
                 </div>
