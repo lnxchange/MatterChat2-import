@@ -376,16 +376,6 @@ const Profile = () => {
                   </div>
                 </div>
 
-                <div>
-                  <Label htmlFor="practice_name">Practice Name</Label>
-                  <Input
-                    id="practice_name"
-                    value={profile.practice_name || ""}
-                    onChange={(e) => updateProfile('practice_name', e.target.value)}
-                    disabled={!isEditing}
-                    placeholder="Your law firm or practice name"
-                  />
-                </div>
 
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
@@ -450,6 +440,17 @@ const Profile = () => {
                 <CardDescription>Your legal expertise and practice information</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="practice_name">Practice Name</Label>
+                  <Input
+                    id="practice_name"
+                    value={profile.practice_name || ""}
+                    onChange={(e) => updateProfile('practice_name', e.target.value)}
+                    disabled={!isEditing}
+                    placeholder="Your law firm or practice name"
+                  />
+                </div>
+
                 <div>
                   <Label htmlFor="practice_description">Practice Description</Label>
                   <Textarea
