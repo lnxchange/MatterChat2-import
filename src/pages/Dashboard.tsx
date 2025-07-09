@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
 import { Plus, FileText, Users, DollarSign, Clock } from "lucide-react";
+import Navigation from "@/components/Navigation";
 
 interface Job {
   id: string;
@@ -115,36 +116,7 @@ const Dashboard = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
-      <nav className="bg-card border-b px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <Link to="/" className="flex items-center space-x-2">
-              <img 
-                src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png" 
-                alt="Lex Nova Guild" 
-                className="h-8"
-              />
-            </Link>
-          </div>
-          <div className="flex items-center space-x-4">
-            <Link to="/jobs">
-              <Button variant="ghost">Browse Jobs</Button>
-            </Link>
-            <Link to="/members">
-              <Button variant="ghost">Members</Button>
-            </Link>
-            <Link to="/messages">
-              <Button variant="ghost">Messages</Button>
-            </Link>
-            <Link to="/profile">
-              <Button variant="ghost">Profile</Button>
-            </Link>
-            <Button variant="outline" onClick={signOut}>
-              Sign Out
-            </Button>
-          </div>
-        </div>
-      </nav>
+      <Navigation />
 
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Header */}

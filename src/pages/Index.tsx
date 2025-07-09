@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
+import Navigation from "@/components/Navigation";
 import { Users, FileText, Shield, DollarSign, MessageSquare } from "lucide-react";
 
 const Index = () => {
@@ -11,42 +12,26 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
-      <nav className="bg-card border-b px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <img 
-              src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png" 
-              alt="Lex Nova Guild" 
-              className="h-8"
-            />
-          </div>
-          <div className="flex items-center space-x-4">
-            {user ? (
-              <>
-                <Link to="/dashboard">
-                  <Button variant="ghost">Dashboard</Button>
-                </Link>
-                <Link to="/jobs">
-                  <Button variant="ghost">Browse Jobs</Button>
-                </Link>
-                <Link to="/members">
-                  <Button variant="ghost">Members</Button>
-                </Link>
-                <Link to="/messages">
-                  <Button variant="ghost">Messages</Button>
-                </Link>
-                <Link to="/profile">
-                  <Button variant="outline">Profile</Button>
-                </Link>
-              </>
-            ) : (
+      {user ? (
+        <Navigation />
+      ) : (
+        <nav className="bg-card border-b px-6 py-4">
+          <div className="max-w-7xl mx-auto flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <img 
+                src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png" 
+                alt="Lex Nova Guild" 
+                className="h-8"
+              />
+            </div>
+            <div className="flex items-center space-x-4">
               <Link to="/auth">
                 <Button>Sign In</Button>
               </Link>
-            )}
+            </div>
           </div>
-        </div>
-      </nav>
+        </nav>
+      )}
 
       {/* Hero Section */}
       <section className="py-20 px-6">
