@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ArrowLeft, MapPin, Clock, DollarSign, Calendar, Users, FileText, Shield, Send, Eye } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import JobDistributionStatus from "@/components/JobDistributionStatus";
 
 interface Job {
   id: string;
@@ -33,6 +34,7 @@ interface Job {
   special_requirements?: string;
   required_skills?: string[];
   communication_preferences?: string;
+  distribution_method?: string;
 }
 
 const JobDetails = () => {
@@ -361,6 +363,11 @@ const JobDetails = () => {
               )}
             </CardContent>
           </Card>
+        )}
+
+        {/* Distribution Status - Only show for job poster */}
+        {job.posted_by === user?.id && (
+          <JobDistributionStatus jobId={job.id} />
         )}
       </div>
     </div>

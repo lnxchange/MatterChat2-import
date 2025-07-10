@@ -12,6 +12,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Save, Upload, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
+import MemberSelector from "@/components/MemberSelector";
 
 const PostJob = () => {
   const { user } = useAuth();
@@ -41,13 +42,13 @@ const PostJob = () => {
     matter_complexity: "moderate" as "simple" | "moderate" | "complex" | "highly_complex" | "unknown",
     document_requirements: "",
     payment_terms: "Net 30",
-    distribution_method: "selected_members" as "selected_members" | "jobs_board",
+    distribution_method: "jobs_board" as "selected_members" | "jobs_board" | "both",
     selected_members: [] as string[],
     post_to_jobs_board: false,
     documents: [] as File[]
   });
 
-  const handleInputChange = (field: string, value: string | boolean | File[]) => {
+  const handleInputChange = (field: string, value: string | boolean | File[] | string[]) => {
     setFormData(prev => ({ 
       ...prev, 
       [field]: field === 'post_to_jobs_board' ? value === 'true' || value === true : value 
@@ -83,8 +84,12 @@ const PostJob = () => {
     setLoading(true);
     try {
       // Validation
-      if (!formData.job_title || !formData.job_description || !formData.practice_area_required) {
+      if (!formData.job_title || !formData.job_description || !formData.practice_area_required || !formData.scope) {
         throw new Error("Please fill in all required fields");
+      }
+
+      if (formData.distribution_method === "selected_members" && formData.selected_members.length === 0) {
+        throw new Error("Please select at least one member to send the job to");
       }
 
       // Map the new form structure to database fields
@@ -107,6 +112,7 @@ const PostJob = () => {
         confidentiality_level: "medium" as const,
         communication_preferences: null,
         estimated_hours: null,
+        distribution_method: formData.distribution_method,
         // Handle budget fields based on type
         budget_range_min: formData.budget_type === "hourly" && formData.hourly_min ? parseInt(formData.hourly_min) : 
                          formData.budget_type === "fixed_price" && formData.fixed_min ? parseInt(formData.fixed_min) : null,
@@ -114,15 +120,38 @@ const PostJob = () => {
                          formData.budget_type === "fixed_price" && formData.fixed_max ? parseInt(formData.fixed_max) : null,
       };
 
-      const { error } = await supabase
+      const { data: jobResult, error } = await supabase
         .from('jobs')
-        .insert([jobData]);
+        .insert([jobData])
+        .select()
+        .single();
 
       if (error) throw error;
 
+      // If sending to selected members, create job distributions
+      if (formData.distribution_method === "selected_members" || formData.distribution_method === "both") {
+        const distributions = formData.selected_members.map(memberId => ({
+          job_id: jobResult.id,
+          member_id: memberId
+        }));
+
+        const { error: distributionError } = await supabase
+          .from('job_distributions')
+          .insert(distributions);
+
+        if (distributionError) {
+          console.error('Error creating job distributions:', distributionError);
+          // Don't fail the whole operation, just log the error
+        }
+      }
+
       toast({
         title: "Job Posted Successfully!",
-        description: "Your job has been posted and is now visible to other members.",
+        description: formData.distribution_method === "selected_members" 
+          ? `Your job has been sent to ${formData.selected_members.length} selected members.`
+          : formData.distribution_method === "both"
+          ? `Your job has been posted to the jobs board and sent to ${formData.selected_members.length} selected members.`
+          : "Your job has been posted to the jobs board.",
       });
 
       navigate('/dashboard');
@@ -130,7 +159,7 @@ const PostJob = () => {
       console.error('Error posting job:', error);
       toast({
         title: "Error Posting Job",
-        description: "There was an error posting your job. Please try again.",
+        description: error instanceof Error ? error.message : "There was an error posting your job. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -515,24 +544,27 @@ const PostJob = () => {
                     />
                     <Label htmlFor="jobs_board">Post to jobs board (visible to all members)</Label>
                   </div>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="radio"
+                      id="both"
+                      name="distribution_method"
+                      value="both"
+                      checked={formData.distribution_method === "both"}
+                      onChange={(e) => handleInputChange('distribution_method', e.target.value)}
+                      className="w-4 h-4 text-primary"
+                    />
+                    <Label htmlFor="both">Send to selected members AND post to jobs board</Label>
+                  </div>
                 </div>
                 
-                {formData.distribution_method === "selected_members" && (
-                  <div className="space-y-2">
-                    <Label>Select Members (Feature coming soon)</Label>
-                    <div className="p-4 bg-muted rounded-md text-sm text-muted-foreground">
-                      Member selection functionality will be added soon. For now, your job will be posted to the jobs board.
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="checkbox"
-                        id="post_to_jobs_board"
-                        checked={formData.post_to_jobs_board}
-                        onChange={(e) => handleInputChange('post_to_jobs_board', e.target.checked.toString())}
-                        className="w-4 h-4 text-primary"
-                      />
-                      <Label htmlFor="post_to_jobs_board">Yes, also make this job visible on the jobs board</Label>
-                    </div>
+                {(formData.distribution_method === "selected_members" || formData.distribution_method === "both") && (
+                  <div className="space-y-4">
+                    <Label>Select Members</Label>
+                    <MemberSelector
+                      selectedMembers={formData.selected_members}
+                      onMembersChange={(memberIds) => handleInputChange('selected_members', memberIds)}
+                    />
                   </div>
                 )}
               </CardContent>
