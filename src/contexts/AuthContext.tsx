@@ -20,12 +20,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+    let subscription: any = null;
     
     // Set up auth state listener with error handling
     const setupAuth = async () => {
       try {
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(
+        // Set up the subscription
+        const { data } = supabase.auth.onAuthStateChange(
           (event, session) => {
+            console.log('Auth state change:', event, session?.user?.email);
             if (mounted) {
               setSession(session);
               setUser(session?.user ?? null);
@@ -33,19 +36,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           }
         );
+        subscription = data.subscription;
 
         // Get initial session
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error) {
+          console.error('Session error:', error);
+        }
+        
         if (mounted) {
           setSession(session);
           setUser(session?.user ?? null);
           setLoading(false);
         }
-
-        return () => {
-          mounted = false;
-          subscription.unsubscribe();
-        };
       } catch (error) {
         console.error('Auth setup error:', error);
         if (mounted) {
@@ -54,11 +57,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    const cleanup = setupAuth();
+    setupAuth();
     
     return () => {
       mounted = false;
-      cleanup.then(fn => fn && fn());
+      if (subscription) {
+        subscription.unsubscribe();
+      }
     };
   }, []);
 
