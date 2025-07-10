@@ -2,8 +2,16 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const SUPABASE_URL = "https://xvhaehhwlahpohirsgfx.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2aGFlaGh3bGFocG9oaXJzZ2Z4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE4Njc0NjIsImV4cCI6MjA2NzQ0MzQ2Mn0.fwT8YuFN__O8FVznuBEI1B_8ZUk4gljdYYVQo-34q7c";
+// Environment configuration
+const isDev = window.location.hostname.includes('dev') || localStorage.getItem('environment') === 'dev';
+
+const SUPABASE_URL = isDev 
+  ? "https://jwepnfekpgioonwghbtm.supabase.co"
+  : "https://xvhaehhwlahpohirsgfx.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY = isDev
+  ? "YOUR_DEV_SUPABASE_ANON_KEY" // You'll need to add your dev branch anon key here
+  : "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2aGFlaGh3bGFocG9oaXJzZ2Z4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE4Njc0NjIsImV4cCI6MjA2NzQ0MzQ2Mn0.fwT8YuFN__O8FVznuBEI1B_8ZUk4gljdYYVQo-34q7c";
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
