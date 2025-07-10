@@ -5,49 +5,49 @@
 
 @layer base {
   :root {
-    /* LNXchange Legal Collaboration Platform Theme */
-    --background: 28 25% 74%; /* #d2baa7 */
-    --foreground: 220 25% 20%; /* #2c3244 */
-    --card: 28 25% 78%;
-    --card-foreground: 220 25% 20%;
-    --popover: 28 25% 78%;
-    --popover-foreground: 220 25% 20%;
-    --primary: 37 52% 52%; /* #c0914c accent/link color */
+    /* Lex Nova Design System - Inspired by lexnova.com.au */
+    --background: 28 25% 91%; /* Warm cream background #E8DDD4 */
+    --foreground: 215 25% 27%; /* Dark navy text #3D4852 */
+    --card: 28 30% 94%; /* Slightly lighter card background */
+    --card-foreground: 215 25% 27%;
+    --popover: 28 30% 94%;
+    --popover-foreground: 215 25% 27%;
+    --primary: 37 65% 55%; /* Gold/bronze accent #D4A574 */
     --primary-foreground: 28 25% 98%;
-    --secondary: 28 20% 68%;
-    --secondary-foreground: 220 25% 20%;
-    --muted: 28 15% 82%;
-    --muted-foreground: 220 15% 45%;
-    --accent: 37 52% 52%; /* #c0914c */
+    --secondary: 28 15% 85%; /* Neutral secondary */
+    --secondary-foreground: 215 25% 27%;
+    --muted: 28 20% 88%; /* Higher contrast muted background */
+    --muted-foreground: 215 15% 45%;
+    --accent: 37 65% 55%; /* Matching primary */
     --accent-foreground: 28 25% 98%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 28 25% 98%;
-    --border: 28 15% 65%;
-    --input: 28 15% 65%;
-    --ring: 37 52% 52%;
+    --border: 28 15% 75%; /* Better contrast borders */
+    --input: 0 0% 98%; /* High contrast white input backgrounds */
+    --ring: 37 65% 55%;
     --radius: 0.5rem;
   }
 
   .dark {
-    --background: 220 25% 15%;
-    --foreground: 210 20% 90%;
-    --card: 220 25% 18%;
-    --card-foreground: 210 20% 90%;
-    --popover: 220 25% 18%;
-    --popover-foreground: 210 20% 90%;
-    --primary: 37 52% 60%;
-    --primary-foreground: 220 25% 15%;
-    --secondary: 220 20% 25%;
-    --secondary-foreground: 210 20% 85%;
-    --muted: 220 20% 22%;
-    --muted-foreground: 210 15% 60%;
-    --accent: 37 52% 60%;
-    --accent-foreground: 220 25% 15%;
+    --background: 215 25% 12%; /* Dark navy background */
+    --foreground: 28 25% 90%; /* Light cream text */
+    --card: 215 25% 15%;
+    --card-foreground: 28 25% 90%;
+    --popover: 215 25% 15%;
+    --popover-foreground: 28 25% 90%;
+    --primary: 37 65% 60%; /* Brighter gold for dark mode */
+    --primary-foreground: 215 25% 12%;
+    --secondary: 215 20% 20%;
+    --secondary-foreground: 28 25% 85%;
+    --muted: 215 20% 18%;
+    --muted-foreground: 28 15% 60%;
+    --accent: 37 65% 60%;
+    --accent-foreground: 215 25% 12%;
     --destructive: 0 62% 50%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 220 20% 25%;
-    --input: 220 20% 25%;
-    --ring: 37 52% 60%;
+    --destructive-foreground: 28 25% 98%;
+    --border: 215 20% 25%;
+    --input: 215 20% 8%; /* Dark input with good contrast */
+    --ring: 37 65% 60%;
   }
 }
 
