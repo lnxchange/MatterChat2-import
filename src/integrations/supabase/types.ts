@@ -91,6 +91,54 @@ export type Database = {
           },
         ]
       }
+      job_distributions: {
+        Row: {
+          created_at: string
+          id: string
+          job_id: string
+          member_id: string
+          responded_at: string | null
+          sent_at: string
+          updated_at: string
+          viewed_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          job_id: string
+          member_id: string
+          responded_at?: string | null
+          sent_at?: string
+          updated_at?: string
+          viewed_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          job_id?: string
+          member_id?: string
+          responded_at?: string | null
+          sent_at?: string
+          updated_at?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_distributions_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_distributions_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_responses: {
         Row: {
           counter_terms: string | null
@@ -159,6 +207,7 @@ export type Database = {
             | Database["public"]["Enums"]["confidentiality_level"]
             | null
           created_at: string | null
+          distribution_method: string | null
           document_requirements: string | null
           estimated_hours: number | null
           id: string
@@ -190,6 +239,7 @@ export type Database = {
             | Database["public"]["Enums"]["confidentiality_level"]
             | null
           created_at?: string | null
+          distribution_method?: string | null
           document_requirements?: string | null
           estimated_hours?: number | null
           id?: string
@@ -221,6 +271,7 @@ export type Database = {
             | Database["public"]["Enums"]["confidentiality_level"]
             | null
           created_at?: string | null
+          distribution_method?: string | null
           document_requirements?: string | null
           estimated_hours?: number | null
           id?: string
