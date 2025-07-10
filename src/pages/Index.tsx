@@ -35,7 +35,7 @@ const Index = () => {
       )}
 
       {/* Hero Section */}
-      <section className="py-20 px-6">
+      <section className="py-20 px-3 sm:px-6">
         <div className="max-w-7xl mx-auto text-center">
           <h1 className="text-5xl font-bold mb-6 text-foreground">
             Professional Legal Collaboration Platform
@@ -63,7 +63,7 @@ const Index = () => {
       </section>
 
       {/* Features Section */}
-      <section className="py-16 px-6 bg-card">
+      <section className="py-16 px-3 sm:px-6 bg-card">
         <div className="max-w-7xl mx-auto">
           <h2 className="text-3xl font-bold text-center mb-12">How It Works</h2>
           <div className="grid md:grid-cols-3 gap-8">
@@ -99,7 +99,7 @@ const Index = () => {
       </section>
 
       {/* Benefits Section */}
-      <section className="py-16 px-6">
+      <section className="py-16 px-3 sm:px-6">
         <div className="max-w-7xl mx-auto">
           <h2 className="text-3xl font-bold text-center mb-12">Why Choose Lex Nova Guild</h2>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -128,7 +128,7 @@ const Index = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="py-16 px-6 bg-card">
+      <section className="py-16 px-3 sm:px-6 bg-card">
         <div className="max-w-4xl mx-auto text-center">
           <h2 className="text-3xl font-bold mb-6">Ready to Expand Your Practice?</h2>
           <p className="text-xl text-muted-foreground mb-8">
@@ -143,7 +143,7 @@ const Index = () => {
       </section>
 
       {/* Footer */}
-      <footer className="bg-foreground text-background py-8 px-6">
+      <footer className="bg-foreground text-background py-8 px-3 sm:px-6">
         <div className="max-w-7xl mx-auto text-center">
           <div className="flex items-center justify-center space-x-2 mb-4">
             <img 
