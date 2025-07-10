@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
 import Navigation from "@/components/Navigation";
+import EnvironmentToggle from "@/components/EnvironmentToggle";
 import { Users, FileText, Shield, DollarSign, MessageSquare } from "lucide-react";
 
 const Index = () => {
@@ -156,6 +157,9 @@ const Index = () => {
           </p>
         </div>
       </footer>
+      
+      {/* Environment Toggle */}
+      <EnvironmentToggle />
     </div>
   );
 };
