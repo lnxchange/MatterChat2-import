@@ -2,16 +2,16 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-// Environment configuration
-const isDev = window.location.hostname.includes('dev') || localStorage.getItem('environment') === 'dev';
+// Environment configuration - check for dev mode
+const isDev = window.location.hostname.includes('dev') || 
+              localStorage.getItem('environment') === 'dev' ||
+              window.location.hostname.includes('localhost');
 
 const SUPABASE_URL = isDev 
   ? "https://jwepnfekpgioonwghbtm.supabase.co"
   : "https://xvhaehhwlahpohirsgfx.supabase.co";
 
-const SUPABASE_PUBLISHABLE_KEY = isDev
-  ? "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2aGFlaGh3bGFocG9oaXJzZ2Z4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE4Njc0NjIsImV4cCI6MjA2NzQ0MzQ2Mn0.fwT8YuFN__O8FVznuBEI1B_8ZUk4gljdYYVQo-34q7c"
-  : "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2aGFlaGh3bGFocG9oaXJzZ2Z4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE4Njc0NjIsImV4cCI6MjA2NzQ0MzQ2Mn0.fwT8YuFN__O8FVznuBEI1B_8ZUk4gljdYYVQo-34q7c";
+const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2aGFlaGh3bGFocG9oaXJzZ2Z4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE4Njc0NjIsImV4cCI6MjA2NzQ0MzQ2Mn0.fwT8YuFN__O8FVznuBEI1B_8ZUk4gljdYYVQo-34q7c";
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
