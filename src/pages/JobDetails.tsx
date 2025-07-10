@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, MapPin, Clock, DollarSign, Calendar, Users, FileText, Shield } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, DollarSign, Calendar, Users, FileText, Shield, Send, Eye } from "lucide-react";
 import Navigation from "@/components/Navigation";
 
 interface Job {
@@ -16,6 +17,7 @@ interface Job {
   practice_area_required: string;
   urgency_level: string;
   job_status: string;
+  posted_by: string;
   budget_range_min?: number;
   budget_range_max?: number;
   posted_date: string;
@@ -37,7 +39,10 @@ const JobDetails = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { jobId } = useParams();
+  const { toast } = useToast();
   const [job, setJob] = useState<Job | null>(null);
+  const [responseCount, setResponseCount] = useState(0);
+  const [userHasResponded, setUserHasResponded] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -63,12 +68,49 @@ const JobDetails = () => {
       if (error) throw error;
       if (data) {
         setJob(data);
+        
+        // Fetch response data
+        await loadResponseData(data);
       }
     } catch (error) {
       console.error('Error loading job:', error);
       navigate("/jobs");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadResponseData = async (jobData: Job) => {
+    try {
+      // Get response count
+      const { count } = await supabase
+        .from('job_responses')
+        .select('*', { count: 'exact', head: true })
+        .eq('job_id', jobId);
+
+      setResponseCount(count || 0);
+
+      // Check if current user has responded
+      if (user) {
+        const { data: userProfile } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('user_id', user.id)
+          .single();
+
+        if (userProfile) {
+          const { data: userResponse } = await supabase
+            .from('job_responses')
+            .select('id')
+            .eq('job_id', jobId)
+            .eq('lawyer_id', userProfile.id)
+            .maybeSingle();
+
+          setUserHasResponded(!!userResponse);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading response data:', error);
     }
   };
 
@@ -210,19 +252,58 @@ const JobDetails = () => {
             </CardContent>
           </Card>
 
-          {/* Apply Section */}
+          {/* Action Section */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Apply Now</CardTitle>
+              <CardTitle className="text-lg">
+                {job.posted_by === user?.id ? "Manage Job" : "Apply Now"}
+              </CardTitle>
             </CardHeader>
-            <CardContent>
-              <Button className="w-full mb-4">
-                Submit Proposal
-              </Button>
-              <Button variant="outline" className="w-full">
-                <Users className="h-4 w-4 mr-2" />
-                Contact Client
-              </Button>
+            <CardContent className="space-y-3">
+              {job.posted_by === user?.id ? (
+                // Job poster view
+                <>
+                  <Button 
+                    className="w-full"
+                    onClick={() => navigate(`/jobs/${jobId}/responses`)}
+                  >
+                    <Eye className="h-4 w-4 mr-2" />
+                    View Responses ({responseCount})
+                  </Button>
+                  <div className="text-sm text-muted-foreground text-center">
+                    {responseCount === 0 
+                      ? "No responses yet" 
+                      : `${responseCount} response${responseCount > 1 ? 's' : ''} received`
+                    }
+                  </div>
+                </>
+              ) : (
+                // Potential responder view
+                <>
+                  {userHasResponded ? (
+                    <div className="text-center">
+                      <div className="text-sm text-muted-foreground mb-2">
+                        You have already responded to this job
+                      </div>
+                      <Button variant="outline" className="w-full">
+                        <Eye className="h-4 w-4 mr-2" />
+                        View Your Response
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button 
+                      className="w-full"
+                      onClick={() => navigate(`/jobs/${jobId}/respond`)}
+                    >
+                      <Send className="h-4 w-4 mr-2" />
+                      Submit Response
+                    </Button>
+                  )}
+                  <div className="text-sm text-muted-foreground text-center">
+                    {responseCount} other response{responseCount !== 1 ? 's' : ''} submitted
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
         </div>

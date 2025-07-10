@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import NotificationBell from "./NotificationBell";
 
 const Navigation = () => {
   const { signOut } = useAuth();
@@ -43,6 +44,7 @@ const Navigation = () => {
               </Button>
             </Link>
           ))}
+          <NotificationBell />
           <Button variant="outline" onClick={signOut}>
             Sign Out
           </Button>

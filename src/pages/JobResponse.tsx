@@ -1,0 +1,347 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, Send, DollarSign, Clock, Calendar } from "lucide-react";
+import Navigation from "@/components/Navigation";
+
+const JobResponse = () => {
+  const { jobId } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  
+  const [job, setJob] = useState<any>(null);
+  const [jobPoster, setJobPoster] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  
+  const [responseData, setResponseData] = useState({
+    proposed_rate: "",
+    estimated_hours: "",
+    proposed_start_date: "",
+    counter_terms: "",
+    special_requirements: ""
+  });
+
+  useEffect(() => {
+    if (!user || !jobId) return;
+    fetchJobDetails();
+  }, [user, jobId]);
+
+  const fetchJobDetails = async () => {
+    try {
+      // Fetch job data
+      const { data: jobData, error: jobError } = await supabase
+        .from("jobs")
+        .select("*")
+        .eq("id", jobId)
+        .single();
+
+      if (jobError) throw jobError;
+
+      // Fetch job poster profile
+      const { data: posterData, error: posterError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("user_id", jobData.posted_by)
+        .single();
+
+      if (posterError) throw posterError;
+
+      // Fetch current user's profile
+      const { data: profileData, error: profileError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("user_id", user?.id)
+        .single();
+
+      if (profileError) throw profileError;
+
+      setJob(jobData);
+      setJobPoster(posterData);
+      setProfile(profileData);
+    } catch (error) {
+      console.error("Error fetching job details:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load job details",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleInputChange = (field: string, value: string) => {
+    setResponseData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleSubmitResponse = async () => {
+    if (!profile?.id || !jobId) return;
+
+    // Validate required fields
+    if (!responseData.proposed_rate || !responseData.estimated_hours) {
+      toast({
+        title: "Missing Information",
+        description: "Please provide at least a proposed rate and estimated hours",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const { error } = await supabase
+        .from("job_responses")
+        .insert([{
+          job_id: jobId,
+          lawyer_id: profile.id,
+          proposed_rate: parseFloat(responseData.proposed_rate),
+          estimated_hours: parseInt(responseData.estimated_hours),
+          proposed_start_date: responseData.proposed_start_date || null,
+          counter_terms: responseData.counter_terms || null,
+          special_requirements: responseData.special_requirements || null
+        }]);
+
+      if (error) throw error;
+
+      // Create notification for job poster
+      await supabase
+        .from("notifications")
+        .insert([{
+          user_id: jobPoster.id,
+          title: "New Job Response",
+          content: `${profile.first_name} ${profile.last_name} has responded to your job: ${job.job_title}`,
+          type: "job_response",
+          related_id: jobId
+        }]);
+
+      toast({
+        title: "Response Submitted",
+        description: "Your response has been sent to the instructing lawyer"
+      });
+
+      navigate(`/jobs/${jobId}`);
+    } catch (error) {
+      console.error("Error submitting response:", error);
+      toast({
+        title: "Error",
+        description: "Failed to submit response",
+        variant: "destructive"
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="container mx-auto py-8">
+          <div className="text-center">Loading job details...</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!job) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="container mx-auto py-8">
+          <div className="text-center">Job not found</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navigation />
+      <div className="container mx-auto py-8 px-4">
+        <div className="max-w-4xl mx-auto">
+          {/* Header */}
+          <div className="flex items-center gap-4 mb-6">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate(`/jobs/${jobId}`)}
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Job
+            </Button>
+            <div>
+              <h1 className="text-3xl font-bold">Respond to Job Brief</h1>
+              <p className="text-muted-foreground">Submit your proposal for this opportunity</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Job Summary */}
+            <div className="lg:col-span-1">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">{job.job_title}</CardTitle>
+                  <CardDescription>
+                    Posted by {jobPoster?.first_name} {jobPoster?.last_name}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground mb-2">Practice Area</p>
+                    <Badge variant="secondary">{job.practice_area_required}</Badge>
+                  </div>
+                  
+                  {job.budget_range_min && job.budget_range_max && (
+                    <div>
+                      <p className="text-sm text-muted-foreground mb-2">Budget Range</p>
+                      <div className="flex items-center gap-2">
+                        <DollarSign className="h-4 w-4" />
+                        <span className="font-medium">
+                          ${job.budget_range_min?.toLocaleString()} - ${job.budget_range_max?.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {job.estimated_hours && (
+                    <div>
+                      <p className="text-sm text-muted-foreground mb-2">Estimated Hours</p>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4" />
+                        <span className="font-medium">{job.estimated_hours} hours</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {job.timeline_deadline && (
+                    <div>
+                      <p className="text-sm text-muted-foreground mb-2">Deadline</p>
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4" />
+                        <span className="font-medium">
+                          {new Date(job.timeline_deadline).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <Badge 
+                      variant={job.urgency_level === 'urgent' ? 'destructive' : 
+                               job.urgency_level === 'high' ? 'default' : 'secondary'}
+                    >
+                      {job.urgency_level} priority
+                    </Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Response Form */}
+            <div className="lg:col-span-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Your Proposal</CardTitle>
+                  <CardDescription>
+                    Provide your terms and proposal details for this job
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="proposed_rate">Proposed Rate ($/hour) *</Label>
+                      <Input
+                        id="proposed_rate"
+                        type="number"
+                        step="0.01"
+                        value={responseData.proposed_rate}
+                        onChange={(e) => handleInputChange("proposed_rate", e.target.value)}
+                        placeholder="250.00"
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="estimated_hours">Estimated Hours *</Label>
+                      <Input
+                        id="estimated_hours"
+                        type="number"
+                        value={responseData.estimated_hours}
+                        onChange={(e) => handleInputChange("estimated_hours", e.target.value)}
+                        placeholder="40"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="proposed_start_date">Proposed Start Date</Label>
+                    <Input
+                      id="proposed_start_date"
+                      type="date"
+                      value={responseData.proposed_start_date}
+                      onChange={(e) => handleInputChange("proposed_start_date", e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="counter_terms">Counter Terms & Conditions</Label>
+                    <Textarea
+                      id="counter_terms"
+                      value={responseData.counter_terms}
+                      onChange={(e) => handleInputChange("counter_terms", e.target.value)}
+                      placeholder="Any modifications to the original terms, payment conditions, or additional requirements..."
+                      className="min-h-[100px]"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="special_requirements">Special Requirements</Label>
+                    <Textarea
+                      id="special_requirements"
+                      value={responseData.special_requirements}
+                      onChange={(e) => handleInputChange("special_requirements", e.target.value)}
+                      placeholder="Any special requirements, additional resources needed, or clarifications required..."
+                      className="min-h-[100px]"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-4">
+                    <Button
+                      variant="outline"
+                      onClick={() => navigate(`/jobs/${jobId}`)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      onClick={handleSubmitResponse}
+                      disabled={submitting}
+                    >
+                      <Send className="h-4 w-4 mr-2" />
+                      {submitting ? "Submitting..." : "Submit Response"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default JobResponse;

@@ -91,6 +91,63 @@ export type Database = {
           },
         ]
       }
+      job_responses: {
+        Row: {
+          counter_terms: string | null
+          created_at: string | null
+          estimated_hours: number | null
+          id: string
+          job_id: string | null
+          lawyer_id: string | null
+          proposed_rate: number | null
+          proposed_start_date: string | null
+          special_requirements: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          counter_terms?: string | null
+          created_at?: string | null
+          estimated_hours?: number | null
+          id?: string
+          job_id?: string | null
+          lawyer_id?: string | null
+          proposed_rate?: number | null
+          proposed_start_date?: string | null
+          special_requirements?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          counter_terms?: string | null
+          created_at?: string | null
+          estimated_hours?: number | null
+          id?: string
+          job_id?: string | null
+          lawyer_id?: string | null
+          proposed_rate?: number | null
+          proposed_start_date?: string | null
+          special_requirements?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_responses_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_responses_lawyer_id_fkey"
+            columns: ["lawyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       jobs: {
         Row: {
           budget_range_max: number | null
@@ -187,6 +244,80 @@ export type Database = {
         }
         Relationships: []
       }
+      matters: {
+        Row: {
+          accepted_response_id: string | null
+          actual_completion_date: string | null
+          created_at: string | null
+          estimated_completion_date: string | null
+          final_amount: number | null
+          id: string
+          instructing_lawyer_id: string | null
+          job_id: string | null
+          responding_lawyer_id: string | null
+          start_date: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          accepted_response_id?: string | null
+          actual_completion_date?: string | null
+          created_at?: string | null
+          estimated_completion_date?: string | null
+          final_amount?: number | null
+          id?: string
+          instructing_lawyer_id?: string | null
+          job_id?: string | null
+          responding_lawyer_id?: string | null
+          start_date?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          accepted_response_id?: string | null
+          actual_completion_date?: string | null
+          created_at?: string | null
+          estimated_completion_date?: string | null
+          final_amount?: number | null
+          id?: string
+          instructing_lawyer_id?: string | null
+          job_id?: string | null
+          responding_lawyer_id?: string | null
+          start_date?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matters_accepted_response_id_fkey"
+            columns: ["accepted_response_id"]
+            isOneToOne: false
+            referencedRelation: "job_responses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matters_instructing_lawyer_id_fkey"
+            columns: ["instructing_lawyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matters_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matters_responding_lawyer_id_fkey"
+            columns: ["responding_lawyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_threads: {
         Row: {
           created_at: string | null
@@ -268,6 +399,97 @@ export type Database = {
             columns: ["reply_to_id"]
             isOneToOne: false
             referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          content: string
+          created_at: string | null
+          id: string
+          read_at: string | null
+          related_id: string | null
+          title: string
+          type: string
+          user_id: string | null
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          id?: string
+          read_at?: string | null
+          related_id?: string | null
+          title: string
+          type: string
+          user_id?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          id?: string
+          read_at?: string | null
+          related_id?: string | null
+          title?: string
+          type?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_milestones: {
+        Row: {
+          amount: number
+          created_at: string | null
+          description: string | null
+          due_date: string | null
+          id: string
+          matter_id: string | null
+          milestone_type: string | null
+          paid_at: string | null
+          status: string | null
+          stripe_payment_intent_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          matter_id?: string | null
+          milestone_type?: string | null
+          paid_at?: string | null
+          status?: string | null
+          stripe_payment_intent_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          matter_id?: string | null
+          milestone_type?: string | null
+          paid_at?: string | null
+          status?: string | null
+          stripe_payment_intent_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_milestones_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
             referencedColumns: ["id"]
           },
         ]
@@ -519,6 +741,60 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      time_entries: {
+        Row: {
+          approved: boolean | null
+          created_at: string | null
+          date: string
+          description: string
+          hourly_rate: number
+          hours: number
+          id: string
+          lawyer_id: string | null
+          matter_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          approved?: boolean | null
+          created_at?: string | null
+          date: string
+          description: string
+          hourly_rate: number
+          hours: number
+          id?: string
+          lawyer_id?: string | null
+          matter_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          approved?: boolean | null
+          created_at?: string | null
+          date?: string
+          description?: string
+          hourly_rate?: number
+          hours?: number
+          id?: string
+          lawyer_id?: string | null
+          matter_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "time_entries_lawyer_id_fkey"
+            columns: ["lawyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_entries_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
             referencedColumns: ["id"]
           },
         ]
