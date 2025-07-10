@@ -818,7 +818,13 @@ export type Database = {
         | "accepted"
         | "rejected"
         | "withdrawn"
-      urgency_level: "low" | "medium" | "high" | "urgent"
+      urgency_level:
+        | "low"
+        | "medium"
+        | "high"
+        | "urgent"
+        | "standard"
+        | "flexible"
       verification_status: "verified" | "pending" | "unverified"
     }
     CompositeTypes: {
@@ -959,7 +965,14 @@ export const Constants = {
         "rejected",
         "withdrawn",
       ],
-      urgency_level: ["low", "medium", "high", "urgent"],
+      urgency_level: [
+        "low",
+        "medium",
+        "high",
+        "urgent",
+        "standard",
+        "flexible",
+      ],
       verification_status: ["verified", "pending", "unverified"],
     },
   },

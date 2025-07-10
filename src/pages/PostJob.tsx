@@ -82,23 +82,31 @@ const PostJob = () => {
 
     setLoading(true);
     try {
+      // Validation
+      if (!formData.job_title || !formData.job_description || !formData.practice_area_required) {
+        throw new Error("Please fill in all required fields");
+      }
+
       // Map the new form structure to database fields
       const jobData = {
         job_title: formData.job_title,
         job_description: formData.job_description,
         practice_area_required: formData.practice_area_required,
-        matter_type: formData.matter_type,
-        client_name_coded: formData.your_reference,
+        matter_type: formData.matter_type || null,
+        client_name_coded: formData.your_reference || null,
         urgency_level: formData.urgency_level,
         required_skills: formData.required_skills ? formData.required_skills.split(',').map(s => s.trim()) : [],
-        location_requirements: formData.location_requirements,
+        location_requirements: formData.location_requirements || null,
         preferred_start_date: formData.preferred_start_date || null,
-        special_requirements: formData.special_requirements,
-        client_industry: formData.client_industry,
+        special_requirements: formData.special_requirements || null,
+        client_industry: formData.client_industry || null,
         matter_complexity: formData.matter_complexity === "unknown" ? "moderate" : formData.matter_complexity,
-        document_requirements: formData.document_requirements,
+        document_requirements: formData.document_requirements || null,
         timeline_deadline: formData.timeline_deadline || null,
         posted_by: user.id,
+        confidentiality_level: "medium" as const,
+        communication_preferences: null,
+        estimated_hours: null,
         // Handle budget fields based on type
         budget_range_min: formData.budget_type === "hourly" && formData.hourly_min ? parseInt(formData.hourly_min) : 
                          formData.budget_type === "fixed_price" && formData.fixed_min ? parseInt(formData.fixed_min) : null,
