@@ -9,12 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Save, Upload, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 
 const PostJob = () => {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
@@ -24,31 +24,56 @@ const PostJob = () => {
     job_description: "",
     practice_area_required: "",
     matter_type: "",
-    client_name_coded: "",
-    budget_range_min: "",
-    budget_range_max: "",
+    your_reference: "",
+    scope: "",
+    budget_type: "hourly" as "hourly" | "fixed_price" | "open_to_offer",
+    hourly_min: "",
+    hourly_max: "",
+    fixed_min: "",
+    fixed_max: "",
     timeline_deadline: "",
-    urgency_level: "medium" as const,
+    urgency_level: "standard" as "urgent" | "standard" | "flexible",
     required_skills: "",
-    location_requirements: "",
-    confidentiality_level: "medium" as const,
-    estimated_hours: "",
+    location_requirements: "Remote",
     preferred_start_date: "",
     special_requirements: "",
     client_industry: "",
-    matter_complexity: "moderate" as const,
+    matter_complexity: "moderate" as "simple" | "moderate" | "complex" | "highly_complex" | "unknown",
     document_requirements: "",
-    communication_preferences: "",
+    payment_terms: "Net 30",
     distribution_method: "selected_members" as "selected_members" | "jobs_board",
     selected_members: [] as string[],
-    post_to_jobs_board: false
+    post_to_jobs_board: false,
+    documents: [] as File[]
   });
 
-  const handleInputChange = (field: string, value: string | boolean) => {
+  const handleInputChange = (field: string, value: string | boolean | File[]) => {
     setFormData(prev => ({ 
       ...prev, 
       [field]: field === 'post_to_jobs_board' ? value === 'true' || value === true : value 
     }));
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    setFormData(prev => ({ ...prev, documents: [...prev.documents, ...files] }));
+  };
+
+  const removeDocument = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      documents: prev.documents.filter((_, i) => i !== index)
+    }));
+  };
+
+  const getPaymentTermsOptions = () => {
+    const baseOptions = ["Net 7", "Net 14", "Net 30", "Net 60", "Net 90", "Monthly", "Quarterly"];
+    const fixedPriceOptions = ["Due on Receipt", "50% Upfront", "100% Upfront"];
+    
+    if (formData.budget_type === "fixed_price") {
+      return [...baseOptions, ...fixedPriceOptions];
+    }
+    return baseOptions;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -57,15 +82,28 @@ const PostJob = () => {
 
     setLoading(true);
     try {
+      // Map the new form structure to database fields
       const jobData = {
-        ...formData,
-        posted_by: user.id,
-        budget_range_min: formData.budget_range_min ? parseInt(formData.budget_range_min) : null,
-        budget_range_max: formData.budget_range_max ? parseInt(formData.budget_range_max) : null,
-        estimated_hours: formData.estimated_hours ? parseInt(formData.estimated_hours) : null,
-        timeline_deadline: formData.timeline_deadline || null,
+        job_title: formData.job_title,
+        job_description: formData.job_description,
+        practice_area_required: formData.practice_area_required,
+        matter_type: formData.matter_type,
+        client_name_coded: formData.your_reference,
+        urgency_level: formData.urgency_level,
+        required_skills: formData.required_skills ? formData.required_skills.split(',').map(s => s.trim()) : [],
+        location_requirements: formData.location_requirements,
         preferred_start_date: formData.preferred_start_date || null,
-        required_skills: formData.required_skills ? formData.required_skills.split(',').map(s => s.trim()) : []
+        special_requirements: formData.special_requirements,
+        client_industry: formData.client_industry,
+        matter_complexity: formData.matter_complexity === "unknown" ? "moderate" : formData.matter_complexity,
+        document_requirements: formData.document_requirements,
+        timeline_deadline: formData.timeline_deadline || null,
+        posted_by: user.id,
+        // Handle budget fields based on type
+        budget_range_min: formData.budget_type === "hourly" && formData.hourly_min ? parseInt(formData.hourly_min) : 
+                         formData.budget_type === "fixed_price" && formData.fixed_min ? parseInt(formData.fixed_min) : null,
+        budget_range_max: formData.budget_type === "hourly" && formData.hourly_max ? parseInt(formData.hourly_max) : 
+                         formData.budget_type === "fixed_price" && formData.fixed_max ? parseInt(formData.fixed_max) : null,
       };
 
       const { error } = await supabase
@@ -99,11 +137,9 @@ const PostJob = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Navigation */}
       <Navigation />
 
       <div className="max-w-4xl mx-auto px-6 py-8">
-        {/* Header */}
         <div className="mb-8">
           <Link to="/dashboard" className="inline-flex items-center text-muted-foreground hover:text-foreground mb-4">
             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -179,46 +215,118 @@ const PostJob = () => {
                   </div>
                 </div>
 
-                <div>
-                  <Label htmlFor="client_name_coded">Client Reference (Anonymized)</Label>
-                  <Input
-                    id="client_name_coded"
-                    value={formData.client_name_coded}
-                    onChange={(e) => handleInputChange('client_name_coded', e.target.value)}
-                    placeholder="e.g., Client A, Tech Startup, Manufacturing Company"
-                  />
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="your_reference">Your Reference</Label>
+                    <Input
+                      id="your_reference"
+                      value={formData.your_reference}
+                      onChange={(e) => handleInputChange('your_reference', e.target.value)}
+                      placeholder="e.g., Matter ID, Case Number, Internal Reference"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="scope">Scope *</Label>
+                    <Select value={formData.scope} onValueChange={(value) => handleInputChange('scope', value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select project scope" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="large">Large - Assistance on substantial projects with unpredictable timelines/costs</SelectItem>
+                        <SelectItem value="medium">Medium - Well-defined projects requiring substantial work (2+ weeks)</SelectItem>
+                        <SelectItem value="small">Small - Projects deliverable within 2 weeks or quick tasks</SelectItem>
+                        <SelectItem value="ongoing">Ongoing Work</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Project Details */}
+            {/* Budget & Timeline */}
             <Card>
               <CardHeader>
-                <CardTitle>Project Details</CardTitle>
-                <CardDescription>Specify timeline, budget, and complexity requirements</CardDescription>
+                <CardTitle>Budget & Timeline</CardTitle>
+                <CardDescription>Specify budget type, payment terms, and project timeline</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="budget_range_min">Minimum Budget (AUD)</Label>
-                    <Input
-                      id="budget_range_min"
-                      type="number"
-                      value={formData.budget_range_min}
-                      onChange={(e) => handleInputChange('budget_range_min', e.target.value)}
-                      placeholder="5000"
-                    />
+                <div>
+                  <Label htmlFor="budget_type">Budget Type *</Label>
+                  <Select value={formData.budget_type} onValueChange={(value) => handleInputChange('budget_type', value)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="hourly">Hourly</SelectItem>
+                      <SelectItem value="fixed_price">Fixed Price</SelectItem>
+                      <SelectItem value="open_to_offer">Open to Offer</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {formData.budget_type === "hourly" && (
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="hourly_min">Minimum Rate (AUD/hour)</Label>
+                      <Input
+                        id="hourly_min"
+                        type="number"
+                        value={formData.hourly_min}
+                        onChange={(e) => handleInputChange('hourly_min', e.target.value)}
+                        placeholder="150"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="hourly_max">Maximum Rate (AUD/hour)</Label>
+                      <Input
+                        id="hourly_max"
+                        type="number"
+                        value={formData.hourly_max}
+                        onChange={(e) => handleInputChange('hourly_max', e.target.value)}
+                        placeholder="300"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <Label htmlFor="budget_range_max">Maximum Budget (AUD)</Label>
-                    <Input
-                      id="budget_range_max"
-                      type="number"
-                      value={formData.budget_range_max}
-                      onChange={(e) => handleInputChange('budget_range_max', e.target.value)}
-                      placeholder="15000"
-                    />
+                )}
+
+                {formData.budget_type === "fixed_price" && (
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="fixed_min">Minimum Budget (AUD)</Label>
+                      <Input
+                        id="fixed_min"
+                        type="number"
+                        value={formData.fixed_min}
+                        onChange={(e) => handleInputChange('fixed_min', e.target.value)}
+                        placeholder="5000"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="fixed_max">Maximum Budget (AUD)</Label>
+                      <Input
+                        id="fixed_max"
+                        type="number"
+                        value={formData.fixed_max}
+                        onChange={(e) => handleInputChange('fixed_max', e.target.value)}
+                        placeholder="15000"
+                      />
+                    </div>
                   </div>
+                )}
+
+                <div>
+                  <Label htmlFor="payment_terms">Payment Terms</Label>
+                  <Select value={formData.payment_terms} onValueChange={(value) => handleInputChange('payment_terms', value)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {getPaymentTermsOptions().map((term) => (
+                        <SelectItem key={term} value={term}>{term}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-4">
@@ -242,7 +350,7 @@ const PostJob = () => {
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-3 gap-4">
+                <div className="grid md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="urgency_level">Urgency Level</Label>
                     <Select value={formData.urgency_level} onValueChange={(value) => handleInputChange('urgency_level', value)}>
@@ -250,10 +358,9 @@ const PostJob = () => {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
-                        <SelectItem value="urgent">Urgent</SelectItem>
+                        <SelectItem value="urgent">Urgent (1-5 business days) - Immediate legal needs</SelectItem>
+                        <SelectItem value="standard">Standard (5+ business days) - Ongoing or complex matters</SelectItem>
+                        <SelectItem value="flexible">Flexible - No specific timeframe</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -269,29 +376,19 @@ const PostJob = () => {
                         <SelectItem value="moderate">Moderate</SelectItem>
                         <SelectItem value="complex">Complex</SelectItem>
                         <SelectItem value="highly_complex">Highly Complex</SelectItem>
+                        <SelectItem value="unknown">Unknown</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="estimated_hours">Estimated Hours</Label>
-                    <Input
-                      id="estimated_hours"
-                      type="number"
-                      value={formData.estimated_hours}
-                      onChange={(e) => handleInputChange('estimated_hours', e.target.value)}
-                      placeholder="40"
-                    />
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Requirements & Preferences */}
+            {/* Requirements & Documents */}
             <Card>
               <CardHeader>
-                <CardTitle>Requirements & Preferences</CardTitle>
-                <CardDescription>Specify skills, location, and confidentiality requirements</CardDescription>
+                <CardTitle>Requirements & Documents</CardTitle>
+                <CardDescription>Specify skills, location requirements, and attach relevant documents</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
@@ -304,31 +401,14 @@ const PostJob = () => {
                   />
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="location_requirements">Location Requirements</Label>
-                    <Input
-                      id="location_requirements"
-                      value={formData.location_requirements}
-                      onChange={(e) => handleInputChange('location_requirements', e.target.value)}
-                      placeholder="Sydney CBD, Remote, Australia-wide"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="confidentiality_level">Confidentiality Level</Label>
-                    <Select value={formData.confidentiality_level} onValueChange={(value) => handleInputChange('confidentiality_level', value)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
-                        <SelectItem value="strict">Strict</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div>
+                  <Label htmlFor="location_requirements">Location Requirements</Label>
+                  <Input
+                    id="location_requirements"
+                    value={formData.location_requirements}
+                    onChange={(e) => handleInputChange('location_requirements', e.target.value)}
+                    placeholder="Remote, Sydney CBD, Court appearances required"
+                  />
                 </div>
 
                 <div>
@@ -364,13 +444,33 @@ const PostJob = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="communication_preferences">Communication Preferences</Label>
-                  <Input
-                    id="communication_preferences"
-                    value={formData.communication_preferences}
-                    onChange={(e) => handleInputChange('communication_preferences', e.target.value)}
-                    placeholder="Email, Phone, Video calls, In-person meetings"
-                  />
+                  <Label htmlFor="documents">Document Attachments</Label>
+                  <div className="space-y-2">
+                    <Input
+                      id="documents"
+                      type="file"
+                      multiple
+                      onChange={handleFileUpload}
+                      className="file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                    />
+                    {formData.documents.length > 0 && (
+                      <div className="space-y-2">
+                        {formData.documents.map((file, index) => (
+                          <div key={index} className="flex items-center justify-between p-2 bg-muted rounded-md">
+                            <span className="text-sm truncate">{file.name}</span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeDocument(index)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -411,7 +511,10 @@ const PostJob = () => {
                 
                 {formData.distribution_method === "selected_members" && (
                   <div className="space-y-2">
-                    <Label>Also post to jobs board?</Label>
+                    <Label>Select Members (Feature coming soon)</Label>
+                    <div className="p-4 bg-muted rounded-md text-sm text-muted-foreground">
+                      Member selection functionality will be added soon. For now, your job will be posted to the jobs board.
+                    </div>
                     <div className="flex items-center space-x-2">
                       <input
                         type="checkbox"
