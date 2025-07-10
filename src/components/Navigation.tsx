@@ -22,7 +22,7 @@ const Navigation = () => {
   ];
 
   return (
-    <nav className="bg-card border-b px-6 py-4">
+    <nav className="bg-card border-b px-3 sm:px-6 py-4">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <Link to="/" className="flex items-center space-x-2">
@@ -33,7 +33,7 @@ const Navigation = () => {
             />
           </Link>
         </div>
-        <div className="flex items-center space-x-4">
+        <div className="hidden md:flex items-center space-x-4">
           {navItems.map((item) => (
             <Link key={item.path} to={item.path}>
               <Button 
@@ -46,6 +46,12 @@ const Navigation = () => {
           ))}
           <NotificationBell />
           <Button variant="outline" onClick={signOut}>
+            Sign Out
+          </Button>
+        </div>
+        <div className="md:hidden flex items-center space-x-2">
+          <NotificationBell />
+          <Button variant="outline" size="sm" onClick={signOut}>
             Sign Out
           </Button>
         </div>
