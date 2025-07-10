@@ -138,7 +138,7 @@ const JobDetails = () => {
     return (
       <div className="min-h-screen bg-background">
         <Navigation />
-        <div className="max-w-4xl mx-auto px-6 py-8">
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8">
           <p className="text-center text-muted-foreground">Loading job details...</p>
         </div>
       </div>
@@ -149,7 +149,7 @@ const JobDetails = () => {
     return (
       <div className="min-h-screen bg-background">
         <Navigation />
-        <div className="max-w-4xl mx-auto px-6 py-8">
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8">
           <p className="text-center text-muted-foreground">Job not found.</p>
         </div>
       </div>
@@ -160,7 +160,7 @@ const JobDetails = () => {
     <div className="min-h-screen bg-background">
       <Navigation />
       
-      <div className="max-w-4xl mx-auto px-6 py-8">
+      <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8">
         {/* Back button */}
         <Button variant="ghost" onClick={() => navigate("/jobs")} className="mb-6">
           <ArrowLeft className="h-4 w-4 mr-2" />

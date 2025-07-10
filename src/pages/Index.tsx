@@ -16,7 +16,7 @@ const Index = () => {
       {user ? (
         <Navigation />
       ) : (
-        <nav className="bg-card border-b px-6 py-4">
+        <nav className="bg-card border-b px-3 sm:px-6 py-4">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <img 
