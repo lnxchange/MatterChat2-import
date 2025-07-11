@@ -307,10 +307,10 @@ const JobNegotiation = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate("/dashboard")}
+              onClick={() => navigate(`/jobs/${jobId}/responses`)}
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Dashboard
+              Back to Job Responses
             </Button>
             <div>
               <h1 className="text-3xl font-bold">Job Negotiation</h1>
