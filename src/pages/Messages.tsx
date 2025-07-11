@@ -108,8 +108,8 @@ const Messages = () => {
         .from('message_threads')
         .select(`
           *,
-          participant_1:profiles!message_threads_participant_1_id_fkey(first_name, last_name, practice_name, user_id),
-          participant_2:profiles!message_threads_participant_2_id_fkey(first_name, last_name, practice_name, user_id)
+          participant_1:profiles!participant_1_id(first_name, last_name, practice_name, user_id),
+          participant_2:profiles!participant_2_id(first_name, last_name, practice_name, user_id)
         `)
         .or(`participant_1_id.eq.${userProfileId},participant_2_id.eq.${userProfileId}`)
         .order('last_activity', { ascending: false });
