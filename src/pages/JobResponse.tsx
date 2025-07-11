@@ -115,10 +115,10 @@ const JobResponse = () => {
       return;
     }
 
-    if (!responseData.estimated_hours) {
+    if (!responseData.estimated_hours && responseData.payment_type === "hourly") {
       toast({
         title: "Missing Information",
-        description: "Please provide estimated hours",
+        description: "Please provide estimated hours for hourly work",
         variant: "destructive"
       });
       return;
@@ -330,7 +330,9 @@ const JobResponse = () => {
                     )}
                     
                     <div>
-                      <Label htmlFor="estimated_hours">Estimated Hours *</Label>
+                      <Label htmlFor="estimated_hours">
+                        {responseData.payment_type === "hourly" ? "Estimated Hours *" : "Estimated Hours"}
+                      </Label>
                       <Input
                         id="estimated_hours"
                         type="number"
@@ -353,7 +355,7 @@ const JobResponse = () => {
                         <SelectItem value="Net 30">Net 30</SelectItem>
                         <SelectItem value="Net 60">Net 60</SelectItem>
                         <SelectItem value="Net 90">Net 90</SelectItem>
-                        <SelectItem value="Due on Receipt">Due on Receipt</SelectItem>
+                        <SelectItem value="Due on delivery">Due on delivery</SelectItem>
                         <SelectItem value="50% Upfront">50% Upfront</SelectItem>
                         <SelectItem value="100% Upfront">100% Upfront</SelectItem>
                       </SelectContent>
