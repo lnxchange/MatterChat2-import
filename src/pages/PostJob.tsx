@@ -449,12 +449,12 @@ const PostJob = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="client_industry">Client Industry</Label>
+                  <Label htmlFor="client_industry">Client Background</Label>
                   <Input
                     id="client_industry"
                     value={formData.client_industry}
                     onChange={(e) => handleInputChange('client_industry', e.target.value)}
-                    placeholder="Technology, Healthcare, Manufacturing, Finance"
+                    placeholder="Technology, Healthcare, Manufacturing, Finance, Family, Individual"
                   />
                 </div>
 
@@ -483,13 +483,18 @@ const PostJob = () => {
                 <div>
                   <Label htmlFor="documents">Document Attachments</Label>
                   <div className="space-y-2">
-                    <Input
-                      id="documents"
-                      type="file"
-                      multiple
-                      onChange={handleFileUpload}
-                      className="file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
-                    />
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="documents"
+                        type="file"
+                        multiple
+                        onChange={handleFileUpload}
+                        className="flex-1 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                      />
+                      <span className="text-sm text-muted-foreground whitespace-nowrap">
+                        {formData.documents.length === 0 ? "No file chosen" : `${formData.documents.length} file(s) selected`}
+                      </span>
+                    </div>
                     {formData.documents.length > 0 && (
                       <div className="space-y-2">
                         {formData.documents.map((file, index) => (

@@ -125,6 +125,11 @@ const MemberSelector = ({ selectedMembers, onMembersChange }: MemberSelectorProp
               placeholder="Search by name, email, firm, or specialization..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                }
+              }}
               className="pl-10"
             />
           </div>
