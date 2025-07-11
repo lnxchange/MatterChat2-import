@@ -49,18 +49,21 @@ interface Thread {
 }
 
 const Messages = () => {
-  const { user, signOut } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [threads, setThreads] = useState<Thread[]>([]);
   const [selectedThread, setSelectedThread] = useState<Thread | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [threadsLoading, setThreadsLoading] = useState(true);
   const [sendingMessage, setSendingMessage] = useState(false);
   const [userProfileId, setUserProfileId] = useState<string | null>(null);
 
   useEffect(() => {
+    // Don't redirect during loading state
+    if (loading) return;
+    
     if (user === null) {
       navigate("/auth");
       return;
@@ -68,7 +71,7 @@ const Messages = () => {
     if (user) {
       getUserProfile();
     }
-  }, [user, navigate]);
+  }, [user, loading, navigate]);
 
   useEffect(() => {
     if (user?.id) {
@@ -177,7 +180,7 @@ const Messages = () => {
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      setThreadsLoading(false);
     }
   };
 
@@ -276,7 +279,7 @@ const Messages = () => {
     }
   };
 
-  if (!user) return null;
+  if (loading || !user) return null;
 
   return (
     <div className="min-h-screen bg-background">
@@ -295,7 +298,7 @@ const Messages = () => {
             </CardHeader>
             <CardContent className="p-0">
               <ScrollArea className="h-[500px]">
-                {loading ? (
+                {threadsLoading ? (
                   <div className="p-4 text-center text-muted-foreground">
                     Loading conversations...
                   </div>
