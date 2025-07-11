@@ -58,14 +58,41 @@ const Messages = () => {
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [sendingMessage, setSendingMessage] = useState(false);
+  const [userProfileId, setUserProfileId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
       navigate("/auth");
       return;
     }
-    loadThreads();
+    getUserProfile();
   }, [user, navigate]);
+
+  useEffect(() => {
+    if (userProfileId) {
+      loadThreads();
+    }
+  }, [userProfileId]);
+
+  const getUserProfile = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('user_id', user?.id)
+        .single();
+
+      if (error) throw error;
+      setUserProfileId(data.id);
+    } catch (error) {
+      console.error('Error getting user profile:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load user profile",
+        variant: "destructive",
+      });
+    }
+  };
 
   useEffect(() => {
     if (selectedThread) {
@@ -74,6 +101,8 @@ const Messages = () => {
   }, [selectedThread]);
 
   const loadThreads = async () => {
+    if (!userProfileId) return;
+    
     try {
       const { data, error } = await supabase
         .from('message_threads')
@@ -82,7 +111,7 @@ const Messages = () => {
           participant_1:profiles!message_threads_participant_1_id_fkey(first_name, last_name, practice_name, user_id),
           participant_2:profiles!message_threads_participant_2_id_fkey(first_name, last_name, practice_name, user_id)
         `)
-        .or(`participant_1_id.eq.${user?.id},participant_2_id.eq.${user?.id}`)
+        .or(`participant_1_id.eq.${userProfileId},participant_2_id.eq.${userProfileId}`)
         .order('last_activity', { ascending: false });
 
       if (error) throw error;
@@ -91,7 +120,7 @@ const Messages = () => {
         // Process threads to identify the other participant
         const processedThreads = await Promise.all(
           data.map(async (thread: any) => {
-            const otherParticipant = thread.participant_1_id === user?.id 
+            const otherParticipant = thread.participant_1_id === userProfileId 
               ? thread.participant_2 
               : thread.participant_1;
 
