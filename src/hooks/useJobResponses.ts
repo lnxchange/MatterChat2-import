@@ -62,13 +62,17 @@ const useJobResponses = (jobId: string | undefined) => {
       if (responsesError) throw responsesError;
 
       // Group responses by lawyer to create negotiation threads
+      // Exclude responses where the lawyer_id matches the current user (job poster's counter-offers)
       const negotiationThreads = new Map<string, JobResponse[]>();
       allResponsesData?.forEach((response) => {
         const lawyerId = response.lawyer_id;
-        if (!negotiationThreads.has(lawyerId)) {
-          negotiationThreads.set(lawyerId, []);
+        // Skip responses from the job poster themselves (counter-offers)
+        if (lawyerId !== currentUserProfile.id) {
+          if (!negotiationThreads.has(lawyerId)) {
+            negotiationThreads.set(lawyerId, []);
+          }
+          negotiationThreads.get(lawyerId)!.push(response);
         }
-        negotiationThreads.get(lawyerId)!.push(response);
       });
 
       // Process each thread to determine current state and latest response

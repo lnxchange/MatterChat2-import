@@ -70,7 +70,7 @@ const ResponseActionsSection = ({
       
       <Button
         variant="outline"
-        onClick={() => onViewProfile(response.profiles.id)}
+        onClick={() => onViewProfile(response.profiles.user_id)}
         className="hover-scale"
       >
         <FileText className="h-4 w-4 mr-2" />
