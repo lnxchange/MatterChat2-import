@@ -71,10 +71,10 @@ const Messages = () => {
   }, [user, navigate]);
 
   useEffect(() => {
-    if (userProfileId) {
+    if (user?.id) {
       loadThreads();
     }
-  }, [userProfileId]);
+  }, [user?.id]);
 
   const getUserProfile = async () => {
     try {
@@ -103,44 +103,44 @@ const Messages = () => {
   }, [selectedThread]);
 
   const loadThreads = async () => {
-    if (!userProfileId) return;
+    if (!user?.id) return;
     
     try {
-      // Get all message threads for the current user
+      // Get all message threads for the current user (using auth user ID)
       const { data: threadsData, error: threadsError } = await supabase
         .from('message_threads')
         .select('*')
-        .or(`participant_1_id.eq.${userProfileId},participant_2_id.eq.${userProfileId}`)
+        .or(`participant_1_id.eq.${user.id},participant_2_id.eq.${user.id}`)
         .order('last_activity', { ascending: false });
 
       if (threadsError) throw threadsError;
 
       if (threadsData) {
-        // Get profile IDs for all participants
+        // Get auth user IDs for all participants
         const participantIds = new Set<string>();
         threadsData.forEach(thread => {
           participantIds.add(thread.participant_1_id);
           participantIds.add(thread.participant_2_id);
         });
 
-        // Fetch all profiles for participants
+        // Fetch all profiles for participants (using user_id to match auth users)
         const { data: profilesData, error: profilesError } = await supabase
           .from('profiles')
           .select('id, first_name, last_name, practice_name, user_id')
-          .in('id', Array.from(participantIds));
+          .in('user_id', Array.from(participantIds));
 
         if (profilesError) throw profilesError;
 
-        // Create a profile lookup map
+        // Create a profile lookup map by user_id
         const profilesMap = new Map();
         profilesData?.forEach(profile => {
-          profilesMap.set(profile.id, profile);
+          profilesMap.set(profile.user_id, profile);
         });
 
         // Process threads to identify the other participant
         const processedThreads = await Promise.all(
           threadsData.map(async (thread: any) => {
-            const otherParticipantId = thread.participant_1_id === userProfileId 
+            const otherParticipantId = thread.participant_1_id === user.id 
               ? thread.participant_2_id 
               : thread.participant_1_id;
             
@@ -150,8 +150,8 @@ const Messages = () => {
             const { count } = await supabase
               .from('messages')
               .select('*', { count: 'exact', head: true })
-              .eq('recipient_id', user?.id)
-              .eq('sender_id', otherParticipant?.user_id)
+              .eq('recipient_id', user.id)
+              .eq('sender_id', otherParticipantId)
               .eq('is_read', false);
 
             return {
@@ -160,7 +160,7 @@ const Messages = () => {
                 first_name: 'Unknown',
                 last_name: 'User',
                 practice_name: '',
-                user_id: ''
+                user_id: otherParticipantId
               },
               unread_count: count || 0
             };
