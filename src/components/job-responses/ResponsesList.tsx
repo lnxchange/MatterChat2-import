@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import JobResponseCard from "@/components/JobResponseCard";
-import { JobResponse } from "@/hooks/useJobResponses";
+import { JobResponse } from "@/types/jobResponse";
 
 interface ResponsesListProps {
   responses: JobResponse[];

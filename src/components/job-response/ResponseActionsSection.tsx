@@ -1,0 +1,83 @@
+import { Button } from "@/components/ui/button";
+import { Check, X, Reply, MessageSquare, FileText } from "lucide-react";
+import { JobResponse } from "@/types/jobResponse";
+
+interface ResponseActionsSectionProps {
+  response: JobResponse;
+  onAccept: (responseId: string, lawyerId: string) => void;
+  onReject: (responseId: string) => void;
+  onCounterOffer: (response: JobResponse) => void;
+  onMessage: (response: JobResponse) => void;
+  onViewProfile: (lawyerId: string) => void;
+  processingResponse: string | null;
+}
+
+const ResponseActionsSection = ({
+  response,
+  onAccept,
+  onReject,
+  onCounterOffer,
+  onMessage,
+  onViewProfile,
+  processingResponse
+}: ResponseActionsSectionProps) => {
+  const showActions = response.status === 'submitted' && response.negotiationStatus === 'awaiting_your_response';
+
+  return (
+    <div className="flex flex-wrap gap-3 pt-4 border-t">
+      {/* Show Accept/Reject/Counter if awaiting poster's response */}
+      {showActions && (
+        <>
+          <Button
+            onClick={() => onAccept(response.id, response.profiles.id)}
+            disabled={processingResponse === response.id}
+            className="flex-1 min-w-[140px] hover-scale"
+          >
+            <Check className="h-4 w-4 mr-2" />
+            Accept Response
+          </Button>
+          
+          <Button
+            variant="outline"
+            onClick={() => onReject(response.id)}
+            disabled={processingResponse === response.id}
+            className="hover-scale"
+          >
+            <X className="h-4 w-4 mr-2" />
+            Reject
+          </Button>
+          
+          <Button
+            variant="outline"
+            onClick={() => onCounterOffer(response)}
+            className="hover-scale"
+          >
+            <Reply className="h-4 w-4 mr-2" />
+            Counter Offer
+          </Button>
+        </>
+      )}
+
+      {/* Always show Message and View Profile */}
+      <Button
+        variant="outline"
+        onClick={() => onMessage(response)}
+        className="hover-scale"
+      >
+        <MessageSquare className="h-4 w-4 mr-2" />
+        Message
+      </Button>
+      
+      <Button
+        variant="outline"
+        onClick={() => onViewProfile(response.lawyer_id)}
+        className="hover-scale"
+      >
+        <FileText className="h-4 w-4 mr-2" />
+        View Profile
+      </Button>
+    </div>
+  );
+};
+
+export default ResponseActionsSection;

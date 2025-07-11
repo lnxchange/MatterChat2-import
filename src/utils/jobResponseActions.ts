@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { JobResponse } from "@/hooks/useJobResponses";
+import { JobResponse } from "@/types/jobResponse";
 
 export const acceptJobResponse = async (
   responseId: string, 

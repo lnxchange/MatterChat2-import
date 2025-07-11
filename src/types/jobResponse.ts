@@ -1,0 +1,38 @@
+export interface JobResponse {
+  id: string;
+  payment_type: string;
+  proposed_rate: number;
+  fixed_price_amount: number;
+  estimated_hours: number;
+  proposed_start_date: string;
+  estimated_delivery_date: string;
+  payment_terms: string;
+  counter_terms: string;
+  special_requirements: string;
+  status: string;
+  created_at: string;
+  lawyer_id: string;
+  negotiationStatus?: string;
+  threadCount?: number;
+  negotiationThread?: JobResponse[];
+  profiles: {
+    id: string;
+    user_id: string;
+    first_name: string;
+    last_name: string;
+    practice_areas: string[];
+    rating_score: number;
+    review_count: number;
+    practice_description: string;
+  };
+}
+
+export interface JobResponseCardProps {
+  response: JobResponse;
+  onAccept: (responseId: string, lawyerId: string) => void;
+  onReject: (responseId: string) => void;
+  onCounterOffer: (response: JobResponse) => void;
+  onMessage: (response: JobResponse) => void;
+  onViewProfile: (lawyerId: string) => void;
+  processingResponse: string | null;
+}

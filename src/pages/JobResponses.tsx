@@ -8,7 +8,8 @@ import MessageDialog from "@/components/MessageDialog";
 import JobResponsesHeader from "@/components/job-responses/JobResponsesHeader";
 import JobSummaryCard from "@/components/job-responses/JobSummaryCard";
 import ResponsesList from "@/components/job-responses/ResponsesList";
-import { useJobResponses, JobResponse } from "@/hooks/useJobResponses";
+import { useJobResponses } from "@/hooks/useJobResponses";
+import { JobResponse } from "@/types/jobResponse";
 import { 
   acceptJobResponse,
   rejectJobResponse,

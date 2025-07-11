@@ -2,37 +2,9 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { JobResponse } from "@/types/jobResponse";
 
-export interface JobResponse {
-  id: string;
-  payment_type: string;
-  proposed_rate: number;
-  fixed_price_amount: number;
-  estimated_hours: number;
-  proposed_start_date: string;
-  estimated_delivery_date: string;
-  payment_terms: string;
-  counter_terms: string;
-  special_requirements: string;
-  status: string;
-  created_at: string;
-  lawyer_id: string;
-  negotiationStatus?: string;
-  threadCount?: number;
-  negotiationThread?: JobResponse[];
-  profiles: {
-    id: string;
-    user_id: string;
-    first_name: string;
-    last_name: string;
-    practice_areas: string[];
-    rating_score: number;
-    review_count: number;
-    practice_description: string;
-  };
-}
-
-export const useJobResponses = (jobId: string | undefined) => {
+const useJobResponses = (jobId: string | undefined) => {
   const { user } = useAuth();
   const { toast } = useToast();
   
@@ -164,3 +136,5 @@ export const useJobResponses = (jobId: string | undefined) => {
     refetch: fetchJobAndResponses
   };
 };
+
+export { useJobResponses };
