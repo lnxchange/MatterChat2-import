@@ -61,11 +61,13 @@ const Messages = () => {
   const [userProfileId, setUserProfileId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) {
+    if (user === null) {
       navigate("/auth");
       return;
     }
-    getUserProfile();
+    if (user) {
+      getUserProfile();
+    }
   }, [user, navigate]);
 
   useEffect(() => {
@@ -104,37 +106,62 @@ const Messages = () => {
     if (!userProfileId) return;
     
     try {
-      const { data, error } = await supabase
+      // Get all message threads for the current user
+      const { data: threadsData, error: threadsError } = await supabase
         .from('message_threads')
-        .select(`
-          *,
-          participant_1:profiles!participant_1_id(first_name, last_name, practice_name, user_id),
-          participant_2:profiles!participant_2_id(first_name, last_name, practice_name, user_id)
-        `)
+        .select('*')
         .or(`participant_1_id.eq.${userProfileId},participant_2_id.eq.${userProfileId}`)
         .order('last_activity', { ascending: false });
 
-      if (error) throw error;
+      if (threadsError) throw threadsError;
 
-      if (data) {
+      if (threadsData) {
+        // Get profile IDs for all participants
+        const participantIds = new Set<string>();
+        threadsData.forEach(thread => {
+          participantIds.add(thread.participant_1_id);
+          participantIds.add(thread.participant_2_id);
+        });
+
+        // Fetch all profiles for participants
+        const { data: profilesData, error: profilesError } = await supabase
+          .from('profiles')
+          .select('id, first_name, last_name, practice_name, user_id')
+          .in('id', Array.from(participantIds));
+
+        if (profilesError) throw profilesError;
+
+        // Create a profile lookup map
+        const profilesMap = new Map();
+        profilesData?.forEach(profile => {
+          profilesMap.set(profile.id, profile);
+        });
+
         // Process threads to identify the other participant
         const processedThreads = await Promise.all(
-          data.map(async (thread: any) => {
-            const otherParticipant = thread.participant_1_id === userProfileId 
-              ? thread.participant_2 
-              : thread.participant_1;
+          threadsData.map(async (thread: any) => {
+            const otherParticipantId = thread.participant_1_id === userProfileId 
+              ? thread.participant_2_id 
+              : thread.participant_1_id;
+            
+            const otherParticipant = profilesMap.get(otherParticipantId);
 
             // Count unread messages
             const { count } = await supabase
               .from('messages')
               .select('*', { count: 'exact', head: true })
               .eq('recipient_id', user?.id)
-              .eq('sender_id', otherParticipant.user_id)
+              .eq('sender_id', otherParticipant?.user_id)
               .eq('is_read', false);
 
             return {
               ...thread,
-              other_participant: otherParticipant,
+              other_participant: otherParticipant || {
+                first_name: 'Unknown',
+                last_name: 'User',
+                practice_name: '',
+                user_id: ''
+              },
               unread_count: count || 0
             };
           })
