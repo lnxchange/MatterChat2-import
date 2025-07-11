@@ -53,7 +53,7 @@ const MemberSelector = ({ selectedMembers, onMembersChange }: MemberSelectorProp
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
-        .eq('member_status', 'active')
+        .in('member_status', ['active', 'pending'])
         .order('first_name');
 
       if (error) throw error;
