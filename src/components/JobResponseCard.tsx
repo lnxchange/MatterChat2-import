@@ -5,7 +5,7 @@ import { JobResponse, JobResponseCardProps } from "@/types/jobResponse";
 import ResponseStatusBadge from "./job-response/ResponseStatusBadge";
 import PaymentProposalSection from "./job-response/PaymentProposalSection";
 import TimelineSection from "./job-response/TimelineSection";
-import NegotiationHistoryModal from "./job-response/NegotiationHistoryModal";
+import NegotiationHistorySection from "./job-response/NegotiationHistorySection";
 import ResponseActionsSection from "./job-response/ResponseActionsSection";
 import LawyerInfoSection from "./job-response/LawyerInfoSection";
 
@@ -67,7 +67,7 @@ const JobResponseCard = ({
 
         <LawyerInfoSection response={response} />
 
-        <NegotiationHistoryModal response={response} />
+        <NegotiationHistorySection response={response} />
 
         <ResponseActionsSection
           response={response}

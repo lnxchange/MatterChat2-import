@@ -45,6 +45,7 @@ const JobNegotiation = () => {
   const { toast } = useToast();
   
   const [job, setJob] = useState<any>(null);
+  const [jobPoster, setJobPoster] = useState<any>(null);
   const [myResponses, setMyResponses] = useState<JobResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [showJobDetails, setShowJobDetails] = useState(false);
@@ -70,6 +71,15 @@ const JobNegotiation = () => {
         .single();
 
       if (jobError) throw jobError;
+
+      // Fetch job poster's profile
+      const { data: posterProfile, error: posterError } = await supabase
+        .from("profiles")
+        .select("id, first_name, last_name, practice_name")
+        .eq("user_id", jobData.posted_by)
+        .single();
+
+      if (posterError) throw posterError;
 
       // Get current user's profile
       const { data: profile, error: profileError } = await supabase
@@ -103,6 +113,7 @@ const JobNegotiation = () => {
       if (responsesError) throw responsesError;
 
       setJob(jobData);
+      setJobPoster(posterProfile);
       setMyResponses(responsesData || []);
     } catch (error) {
       console.error("Error fetching data:", error);
@@ -186,7 +197,7 @@ const JobNegotiation = () => {
 
       toast({
         title: "Counter Offer Sent",
-        description: "Your counter offer has been sent to the job poster"
+        description: `Your counter offer has been sent to ${jobPoster?.first_name || 'the job poster'}`
       });
 
       setShowCounterOfferDialog(false);
@@ -221,7 +232,7 @@ const JobNegotiation = () => {
 
       toast({
         title: "Message Sent",
-        description: "Your message has been sent to the job poster",
+        description: `Your message has been sent to ${jobPoster?.first_name || 'the job poster'}`,
       });
 
       setShowMessageDialog(false);
@@ -304,7 +315,7 @@ const JobNegotiation = () => {
             <div>
               <h1 className="text-3xl font-bold">Job Negotiation</h1>
               <p className="text-muted-foreground">
-                Managing negotiations for "{job.job_title}"
+                Managing negotiations with {jobPoster?.first_name} {jobPoster?.last_name} for "{job.job_title}"
               </p>
             </div>
           </div>
@@ -335,7 +346,7 @@ const JobNegotiation = () => {
                   className="flex items-center gap-2"
                 >
                   <MessageSquare className="h-4 w-4" />
-                  Message Job Poster
+                  Message {jobPoster?.first_name || 'Job Poster'}
                 </Button>
                 {myResponses.length > 0 && getNegotiationStatus() !== "Accepted" && (
                   <Button onClick={() => setShowCounterOfferDialog(true)}>
@@ -480,7 +491,7 @@ const JobNegotiation = () => {
               isOpen={showCounterOfferDialog}
               onClose={() => setShowCounterOfferDialog(false)}
               onSubmit={handleSubmitCounterOffer}
-              recipientName="Job Poster"
+              recipientName={`${jobPoster?.first_name || ''} ${jobPoster?.last_name || ''}`.trim() || "Job Poster"}
               initialData={getCounterOfferData()}
               isSubmitting={submittingCounterOffer}
             />
@@ -491,7 +502,7 @@ const JobNegotiation = () => {
               isOpen={showMessageDialog}
               onClose={() => setShowMessageDialog(false)}
               onSend={handleSendMessage}
-              recipientName="Job Poster"
+              recipientName={`${jobPoster?.first_name || ''} ${jobPoster?.last_name || ''}`.trim() || "Job Poster"}
               jobTitle={job.job_title}
               isSending={sendingMessage}
             />
