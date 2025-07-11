@@ -82,8 +82,17 @@ const JobResponses = () => {
         return;
       }
 
-      // Fetch responses with lawyer profiles - group by lawyer to show only latest response
-      const { data: responsesData, error: responsesError } = await supabase
+      // Get current user's profile to determine who they are
+      const { data: currentUserProfile, error: profileError } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("user_id", user?.id)
+        .single();
+
+      if (profileError) throw profileError;
+
+      // Fetch ALL responses for this job, ordered chronologically
+      const { data: allResponsesData, error: responsesError } = await supabase
         .from("job_responses")
         .select(`
           *,
@@ -99,24 +108,59 @@ const JobResponses = () => {
           )
         `)
         .eq("job_id", jobId)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: true });
 
       if (responsesError) throw responsesError;
 
-      // Group responses by lawyer and show only the latest response from each
-      const groupedResponses = new Map<string, JobResponse>();
-      responsesData?.forEach((response) => {
+      // Group responses by lawyer to create negotiation threads
+      const negotiationThreads = new Map<string, JobResponse[]>();
+      allResponsesData?.forEach((response) => {
         const lawyerId = response.lawyer_id;
-        if (!groupedResponses.has(lawyerId) || 
-            new Date(response.created_at) > new Date(groupedResponses.get(lawyerId)!.created_at)) {
-          groupedResponses.set(lawyerId, response);
+        if (!negotiationThreads.has(lawyerId)) {
+          negotiationThreads.set(lawyerId, []);
         }
+        negotiationThreads.get(lawyerId)!.push(response);
       });
 
-      const latestResponses = Array.from(groupedResponses.values());
+      // Process each thread to determine current state and latest response
+      const processedResponses: JobResponse[] = [];
+      negotiationThreads.forEach((thread, lawyerId) => {
+        const latestResponse = thread[thread.length - 1];
+        
+        // Determine who made the last response
+        const lastResponseByPoster = thread.filter(r => r.lawyer_id === currentUserProfile.id).length > 0;
+        const lastResponseByLawyer = !lastResponseByPoster || 
+          (thread.length > 1 && thread[thread.length - 1].lawyer_id === lawyerId);
+        
+        // Calculate negotiation status
+        let negotiationStatus = "new_response";
+        if (latestResponse.status === "accepted") {
+          negotiationStatus = "accepted";
+        } else if (latestResponse.status === "rejected") {
+          negotiationStatus = "rejected";
+        } else if (lastResponseByPoster) {
+          negotiationStatus = "awaiting_their_response";
+        } else if (lastResponseByLawyer) {
+          negotiationStatus = "awaiting_your_response";
+        }
+
+        // Add negotiation metadata to the response
+        const processedResponse = {
+          ...latestResponse,
+          negotiationThread: thread,
+          negotiationStatus,
+          threadCount: thread.length
+        } as JobResponse & { 
+          negotiationThread: JobResponse[];
+          negotiationStatus: string;
+          threadCount: number;
+        };
+
+        processedResponses.push(processedResponse);
+      });
 
       setJob(jobData);
-      setResponses(latestResponses);
+      setResponses(processedResponses);
     } catch (error) {
       console.error("Error fetching data:", error);
       toast({
