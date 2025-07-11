@@ -198,6 +198,7 @@ export type Database = {
       }
       jobs: {
         Row: {
+          auto_timeout_hours: number | null
           budget_range_max: number | null
           budget_range_min: number | null
           client_industry: string | null
@@ -226,10 +227,12 @@ export type Database = {
           required_skills: string[] | null
           special_requirements: string | null
           timeline_deadline: string | null
+          timeout_date: string | null
           updated_at: string | null
           urgency_level: Database["public"]["Enums"]["urgency_level"] | null
         }
         Insert: {
+          auto_timeout_hours?: number | null
           budget_range_max?: number | null
           budget_range_min?: number | null
           client_industry?: string | null
@@ -258,10 +261,12 @@ export type Database = {
           required_skills?: string[] | null
           special_requirements?: string | null
           timeline_deadline?: string | null
+          timeout_date?: string | null
           updated_at?: string | null
           urgency_level?: Database["public"]["Enums"]["urgency_level"] | null
         }
         Update: {
+          auto_timeout_hours?: number | null
           budget_range_max?: number | null
           budget_range_min?: number | null
           client_industry?: string | null
@@ -290,6 +295,7 @@ export type Database = {
           required_skills?: string[] | null
           special_requirements?: string | null
           timeline_deadline?: string | null
+          timeout_date?: string | null
           updated_at?: string | null
           urgency_level?: Database["public"]["Enums"]["urgency_level"] | null
         }
@@ -855,7 +861,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      auto_cancel_expired_jobs: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       collaboration_interest: "instructing" | "picking_up_work" | "both"

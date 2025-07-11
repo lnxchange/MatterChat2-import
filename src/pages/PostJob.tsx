@@ -45,7 +45,8 @@ const PostJob = () => {
     distribution_method: "jobs_board" as "selected_members" | "jobs_board" | "both",
     selected_members: [] as string[],
     post_to_jobs_board: false,
-    documents: [] as File[]
+    documents: [] as File[],
+    job_expiry: "no_expiry" as "no_expiry" | "7_days" | "14_days" | "30_days" | "60_days"
   });
 
   const handleInputChange = (field: string, value: string | boolean | File[] | string[]) => {
@@ -92,6 +93,23 @@ const PostJob = () => {
         throw new Error("Please select at least one member to send the job to");
       }
 
+      // Calculate timeout date based on expiry selection
+      let timeout_date = null;
+      let auto_timeout_hours = null;
+      
+      if (formData.job_expiry !== "no_expiry") {
+        const hoursMap = {
+          "7_days": 7 * 24,
+          "14_days": 14 * 24,
+          "30_days": 30 * 24,
+          "60_days": 60 * 24
+        };
+        
+        auto_timeout_hours = hoursMap[formData.job_expiry as keyof typeof hoursMap];
+        const now = new Date();
+        timeout_date = new Date(now.getTime() + auto_timeout_hours * 60 * 60 * 1000);
+      }
+
       // Map the new form structure to database fields
       const jobData = {
         job_title: formData.job_title,
@@ -113,6 +131,8 @@ const PostJob = () => {
         communication_preferences: null,
         estimated_hours: null,
         distribution_method: formData.distribution_method,
+        auto_timeout_hours,
+        timeout_date,
         // Handle budget fields based on type
         budget_range_min: formData.budget_type === "hourly" && formData.hourly_min ? parseInt(formData.hourly_min) : 
                          formData.budget_type === "fixed_price" && formData.fixed_min ? parseInt(formData.fixed_min) : null,
@@ -387,7 +407,7 @@ const PostJob = () => {
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-4">
+                <div className="grid md:grid-cols-3 gap-4">
                   <div>
                     <Label htmlFor="urgency_level">Urgency Level</Label>
                     <Select value={formData.urgency_level} onValueChange={(value) => handleInputChange('urgency_level', value)}>
@@ -414,6 +434,22 @@ const PostJob = () => {
                         <SelectItem value="complex">Complex</SelectItem>
                         <SelectItem value="highly_complex">Highly Complex</SelectItem>
                         <SelectItem value="unknown">Unknown</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="job_expiry">Job Expiry</Label>
+                    <Select value={formData.job_expiry} onValueChange={(value) => handleInputChange('job_expiry', value)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="no_expiry">No expiry (open until cancelled)</SelectItem>
+                        <SelectItem value="7_days">7 days</SelectItem>
+                        <SelectItem value="14_days">14 days</SelectItem>
+                        <SelectItem value="30_days">30 days</SelectItem>
+                        <SelectItem value="60_days">60 days</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
