@@ -76,20 +76,15 @@ const useJobResponses = (jobId: string | undefined) => {
       negotiationThreads.forEach((thread, lawyerId) => {
         const latestResponse = thread[thread.length - 1];
         
-        // Determine who made the last response
-        const lastResponseByPoster = thread.filter(r => r.lawyer_id === currentUserProfile.id).length > 0;
-        const lastResponseByLawyer = !lastResponseByPoster || 
-          (thread.length > 1 && thread[thread.length - 1].lawyer_id === lawyerId);
-        
-        // Calculate negotiation status
+        // For job posters viewing responses, the negotiation status depends on the latest response status
+        // and whether they need to take action
         let negotiationStatus = "new_response";
         if (latestResponse.status === "accepted") {
           negotiationStatus = "accepted";
         } else if (latestResponse.status === "rejected") {
           negotiationStatus = "rejected";
-        } else if (lastResponseByPoster) {
-          negotiationStatus = "awaiting_their_response";
-        } else if (lastResponseByLawyer) {
+        } else {
+          // If status is "submitted", the poster needs to review it
           negotiationStatus = "awaiting_your_response";
         }
 
