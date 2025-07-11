@@ -162,7 +162,11 @@ const Dashboard = () => {
                   ) : (
                     <div className="space-y-4">
                       {myJobs.map((job) => (
-                        <div key={job.id} className="flex items-center justify-between p-4 border rounded-lg">
+                        <div 
+                          key={job.id} 
+                          className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors cursor-pointer"
+                          onClick={() => navigate(`/jobs/${job.id}`)}
+                        >
                           <div className="flex-1">
                             <h4 className="font-medium">{job.job_title}</h4>
                             <p className="text-sm text-muted-foreground">{job.practice_area_required}</p>
@@ -265,7 +269,11 @@ const Dashboard = () => {
                 <CardContent>
                   <div className="space-y-3">
                     {recentJobs.slice(0, 4).map((job) => (
-                      <div key={job.id} className="p-3 border rounded-lg hover:bg-accent/50 transition-colors">
+                      <div 
+                        key={job.id} 
+                        className="p-3 border rounded-lg hover:bg-accent/50 transition-colors cursor-pointer"
+                        onClick={() => navigate(`/jobs/${job.id}`)}
+                      >
                         <h5 className="font-medium text-sm mb-1">{job.job_title}</h5>
                         <p className="text-xs text-muted-foreground mb-2">{job.practice_area_required}</p>
                         <div className="flex items-center justify-between">

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +21,7 @@ interface Notification {
 
 const NotificationBell = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
@@ -129,6 +131,25 @@ const NotificationBell = () => {
     }
   };
 
+  const handleNotificationClick = (notification: Notification) => {
+    if (!notification.read_at) {
+      markAsRead(notification.id);
+    }
+    
+    // Navigate based on notification type
+    if (notification.type === 'job_opportunity' && notification.related_id) {
+      navigate(`/jobs/${notification.related_id}`);
+    } else if (notification.type === 'job_response' && notification.related_id) {
+      navigate(`/jobs/${notification.related_id}/responses`);
+    } else if (notification.type === 'response_accepted' && notification.related_id) {
+      // For matter-related notifications, navigate to the original job
+      // Could be enhanced to navigate to a matter details page if available
+      navigate(`/jobs`);
+    }
+    
+    setOpen(false);
+  };
+
   if (!user) return null;
 
   return (
@@ -177,7 +198,7 @@ const NotificationBell = () => {
                       className={`p-3 border-b cursor-pointer hover:bg-muted/50 transition-colors ${
                         !notification.read_at ? 'bg-muted/30' : ''
                       }`}
-                      onClick={() => !notification.read_at && markAsRead(notification.id)}
+                      onClick={() => handleNotificationClick(notification)}
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
