@@ -131,19 +131,38 @@ const NotificationBell = () => {
     }
   };
 
-  const handleNotificationClick = (notification: Notification) => {
+  const handleNotificationClick = async (notification: Notification) => {
     if (!notification.read_at) {
       markAsRead(notification.id);
     }
     
-    // Navigate based on notification type
+    // Navigate based on notification type and user role
     if (notification.type === 'job_opportunity' && notification.related_id) {
       navigate(`/jobs/${notification.related_id}`);
     } else if (notification.type === 'job_response' && notification.related_id) {
       navigate(`/jobs/${notification.related_id}/responses`);
+    } else if (notification.type === 'counter_offer' && notification.related_id) {
+      // Check if the current user is the job poster or the responding lawyer
+      try {
+        const { data: job } = await supabase
+          .from('jobs')
+          .select('posted_by')
+          .eq('id', notification.related_id)
+          .single();
+        
+        if (job?.posted_by === user?.id) {
+          // Job poster sees responses page
+          navigate(`/jobs/${notification.related_id}/responses`);
+        } else {
+          // Responding lawyer sees negotiation page
+          navigate(`/jobs/${notification.related_id}/negotiation`);
+        }
+      } catch (error) {
+        console.error('Error checking job poster:', error);
+        navigate(`/jobs/${notification.related_id}`);
+      }
     } else if (notification.type === 'response_accepted' && notification.related_id) {
       // For matter-related notifications, navigate to the original job
-      // Could be enhanced to navigate to a matter details page if available
       navigate(`/jobs`);
     }
     

@@ -82,7 +82,7 @@ const JobResponses = () => {
         return;
       }
 
-      // Fetch responses with lawyer profiles
+      // Fetch responses with lawyer profiles - group by lawyer to show only latest response
       const { data: responsesData, error: responsesError } = await supabase
         .from("job_responses")
         .select(`
@@ -103,8 +103,20 @@ const JobResponses = () => {
 
       if (responsesError) throw responsesError;
 
+      // Group responses by lawyer and show only the latest response from each
+      const groupedResponses = new Map<string, JobResponse>();
+      responsesData?.forEach((response) => {
+        const lawyerId = response.lawyer_id;
+        if (!groupedResponses.has(lawyerId) || 
+            new Date(response.created_at) > new Date(groupedResponses.get(lawyerId)!.created_at)) {
+          groupedResponses.set(lawyerId, response);
+        }
+      });
+
+      const latestResponses = Array.from(groupedResponses.values());
+
       setJob(jobData);
-      setResponses(responsesData || []);
+      setResponses(latestResponses);
     } catch (error) {
       console.error("Error fetching data:", error);
       toast({

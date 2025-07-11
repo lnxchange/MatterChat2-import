@@ -18,6 +18,7 @@ interface Job {
   budget_range_min?: number;
   budget_range_max?: number;
   posted_date: string;
+  negotiation_status?: string;
 }
 
 interface Proposal {
@@ -49,6 +50,13 @@ const Dashboard = () => {
 
   const loadDashboardData = async () => {
     try {
+      // Get current user's profile
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('user_id', user?.id)
+        .single();
+
       // Load user's posted jobs
       const { data: jobs } = await supabase
         .from('jobs')
@@ -75,7 +83,7 @@ const Dashboard = () => {
 
       if (proposals) setMyProposals(proposals);
 
-      // Load recent jobs from other users
+      // Load recent jobs from other users with negotiation status
       const { data: recent } = await supabase
         .from('jobs')
         .select('*')
@@ -84,7 +92,36 @@ const Dashboard = () => {
         .order('posted_date', { ascending: false })
         .limit(6);
 
-      if (recent) setRecentJobs(recent);
+      if (recent && profile) {
+        // Check negotiation status for each job
+        const jobsWithStatus = await Promise.all(
+          recent.map(async (job) => {
+            const { data: responses } = await supabase
+              .from('job_responses')
+              .select('status, created_at')
+              .eq('job_id', job.id)
+              .eq('lawyer_id', profile.id)
+              .order('created_at', { ascending: false })
+              .limit(1);
+
+            let negotiation_status = "New";
+            if (responses && responses.length > 0) {
+              const latest = responses[0];
+              switch (latest.status) {
+                case "submitted": negotiation_status = "Awaiting Review"; break;
+                case "accepted": negotiation_status = "Accepted"; break;
+                case "rejected": negotiation_status = "Rejected"; break;
+                default: negotiation_status = "Under Review"; break;
+              }
+            }
+
+            return { ...job, negotiation_status };
+          })
+        );
+        setRecentJobs(jobsWithStatus);
+      } else {
+        setRecentJobs(recent || []);
+      }
     } catch (error) {
       console.error('Error loading dashboard data:', error);
     } finally {
@@ -108,6 +145,27 @@ const Dashboard = () => {
       case 'under_review': return 'outline';
       case 'rejected': return 'destructive';
       default: return 'outline';
+    }
+  };
+
+  const getNegotiationStatusColor = (status: string) => {
+    switch (status) {
+      case 'New': return 'outline';
+      case 'Awaiting Review': return 'secondary';
+      case 'Under Review': return 'secondary';
+      case 'Accepted': return 'default';
+      case 'Rejected': return 'destructive';
+      default: return 'outline';
+    }
+  };
+
+  const handleRecentJobClick = (job: Job) => {
+    if (job.negotiation_status && job.negotiation_status !== "New") {
+      // User has responded, go to negotiation page
+      navigate(`/jobs/${job.id}/negotiation`);
+    } else {
+      // User hasn't responded, go to job details
+      navigate(`/jobs/${job.id}`);
     }
   };
 
@@ -272,9 +330,16 @@ const Dashboard = () => {
                       <div 
                         key={job.id} 
                         className="p-3 border rounded-lg hover:bg-accent/50 transition-colors cursor-pointer"
-                        onClick={() => navigate(`/jobs/${job.id}`)}
+                        onClick={() => handleRecentJobClick(job)}
                       >
-                        <h5 className="font-medium text-sm mb-1">{job.job_title}</h5>
+                        <div className="flex items-start justify-between mb-2">
+                          <h5 className="font-medium text-sm">{job.job_title}</h5>
+                          {job.negotiation_status && (
+                            <Badge variant={getNegotiationStatusColor(job.negotiation_status)} className="text-xs">
+                              {job.negotiation_status}
+                            </Badge>
+                          )}
+                        </div>
                         <p className="text-xs text-muted-foreground mb-2">{job.practice_area_required}</p>
                         <div className="flex items-center justify-between">
                           <Badge variant="outline" className="text-xs">

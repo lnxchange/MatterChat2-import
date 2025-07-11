@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, MapPin, Clock, DollarSign, Calendar, Users, FileText, Shield, Send, Eye } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, DollarSign, Calendar, Users, FileText, Shield, Send, Eye, MessageSquare } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import JobDistributionStatus from "@/components/JobDistributionStatus";
+import MessageDialog from "@/components/MessageDialog";
 
 interface Job {
   id: string;
@@ -46,6 +47,8 @@ const JobDetails = () => {
   const [responseCount, setResponseCount] = useState(0);
   const [userHasResponded, setUserHasResponded] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [showMessageDialog, setShowMessageDialog] = useState(false);
+  const [sendingMessage, setSendingMessage] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -131,6 +134,40 @@ const JobDetails = () => {
       case 'high': return 'secondary';
       case 'medium': return 'outline';
       default: return 'outline';
+    }
+  };
+
+  const handleSendMessage = async (messageContent: string) => {
+    if (!messageContent.trim()) return;
+
+    setSendingMessage(true);
+    try {
+      const { error } = await supabase
+        .from('messages')
+        .insert({
+          sender_id: user?.id,
+          recipient_id: job?.posted_by,
+          subject: job?.job_title,
+          content: messageContent.trim(),
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "Message Sent",
+        description: "Your message has been sent to the job poster",
+      });
+
+      setShowMessageDialog(false);
+    } catch (error) {
+      console.error('Error sending message:', error);
+      toast({
+        title: "Error",
+        description: "Failed to send message",
+        variant: "destructive",
+      });
+    } finally {
+      setSendingMessage(false);
     }
   };
 
@@ -283,23 +320,45 @@ const JobDetails = () => {
                 // Potential responder view
                 <>
                   {userHasResponded ? (
-                    <div className="text-center">
+                    <div className="text-center space-y-2">
                       <div className="text-sm text-muted-foreground mb-2">
                         You have already responded to this job
                       </div>
-                      <Button variant="outline" className="w-full">
+                      <Button 
+                        variant="outline" 
+                        className="w-full"
+                        onClick={() => navigate(`/jobs/${jobId}/negotiation`)}
+                      >
                         <Eye className="h-4 w-4 mr-2" />
-                        View Your Response
+                        View Negotiation
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        className="w-full"
+                        onClick={() => setShowMessageDialog(true)}
+                      >
+                        <MessageSquare className="h-4 w-4 mr-2" />
+                        Message Job Poster
                       </Button>
                     </div>
                   ) : (
-                    <Button 
-                      className="w-full"
-                      onClick={() => navigate(`/jobs/${jobId}/respond`)}
-                    >
-                      <Send className="h-4 w-4 mr-2" />
-                      Submit Response
-                    </Button>
+                    <div className="space-y-2">
+                      <Button 
+                        className="w-full"
+                        onClick={() => navigate(`/jobs/${jobId}/respond`)}
+                      >
+                        <Send className="h-4 w-4 mr-2" />
+                        Submit Response
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        className="w-full"
+                        onClick={() => setShowMessageDialog(true)}
+                      >
+                        <MessageSquare className="h-4 w-4 mr-2" />
+                        Message Job Poster
+                      </Button>
+                    </div>
                   )}
                   <div className="text-sm text-muted-foreground text-center">
                     {responseCount} other response{responseCount !== 1 ? 's' : ''} submitted
@@ -368,6 +427,18 @@ const JobDetails = () => {
         {/* Distribution Status - Only show for job poster */}
         {job.posted_by === user?.id && (
           <JobDistributionStatus jobId={job.id} />
+        )}
+
+        {/* Message Dialog */}
+        {showMessageDialog && (
+          <MessageDialog
+            isOpen={showMessageDialog}
+            onClose={() => setShowMessageDialog(false)}
+            onSend={handleSendMessage}
+            recipientName="Job Poster"
+            jobTitle={job.job_title}
+            isSending={sendingMessage}
+          />
         )}
       </div>
     </div>

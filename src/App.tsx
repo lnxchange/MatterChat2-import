@@ -16,6 +16,7 @@ import Profile from "./pages/Profile";
 import MemberProfile from "./pages/MemberProfile";
 import JobResponse from "./pages/JobResponse";
 import JobResponses from "./pages/JobResponses";
+import JobNegotiation from "./pages/JobNegotiation";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -35,6 +36,7 @@ const App = () => (
             <Route path="/jobs/:jobId" element={<JobDetails />} />
             <Route path="/jobs/:jobId/respond" element={<JobResponse />} />
             <Route path="/jobs/:jobId/responses" element={<JobResponses />} />
+            <Route path="/jobs/:jobId/negotiation" element={<JobNegotiation />} />
             <Route path="/post-job" element={<PostJob />} />
             <Route path="/members" element={<Members />} />
             <Route path="/members/:userId" element={<MemberProfile />} />
