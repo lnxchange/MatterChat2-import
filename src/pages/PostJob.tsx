@@ -36,7 +36,7 @@ const PostJob = () => {
     urgency_level: "standard" as "urgent" | "standard" | "flexible",
     required_skills: "",
     location_requirements: "Remote",
-    preferred_start_date: "",
+    preferred_start_date: new Date().toISOString().split('T')[0], // Set to today's date
     special_requirements: "",
     client_industry: "",
     matter_complexity: "moderate" as "simple" | "moderate" | "complex" | "highly_complex" | "unknown",

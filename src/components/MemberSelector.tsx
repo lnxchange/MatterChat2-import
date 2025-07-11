@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +28,7 @@ interface MemberSelectorProps {
 }
 
 const MemberSelector = ({ selectedMembers, onMembersChange }: MemberSelectorProps) => {
+  const { user } = useAuth();
   const [members, setMembers] = useState<Profile[]>([]);
   const [filteredMembers, setFilteredMembers] = useState<Profile[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -41,8 +43,10 @@ const MemberSelector = ({ selectedMembers, onMembersChange }: MemberSelectorProp
   ];
 
   useEffect(() => {
-    fetchMembers();
-  }, []);
+    if (user?.id) {
+      fetchMembers();
+    }
+  }, [user?.id]);
 
   useEffect(() => {
     filterMembers();
@@ -54,6 +58,7 @@ const MemberSelector = ({ selectedMembers, onMembersChange }: MemberSelectorProp
         .from('profiles')
         .select('*')
         .in('member_status', ['active', 'pending'])
+        .neq('user_id', user?.id) // Exclude current user
         .order('first_name');
 
       if (error) throw error;
