@@ -55,6 +55,7 @@ const Jobs = () => {
         .from('jobs')
         .select('*')
         .eq('job_status', 'posted')
+        .or('timeout_date.is.null,timeout_date.gt.' + new Date().toISOString())
         .order('posted_date', { ascending: false });
 
       if (error) throw error;

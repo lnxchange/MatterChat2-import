@@ -143,10 +143,14 @@ export type Database = {
         Row: {
           counter_terms: string | null
           created_at: string | null
+          estimated_delivery_date: string | null
           estimated_hours: number | null
+          fixed_price_amount: number | null
           id: string
           job_id: string | null
           lawyer_id: string | null
+          payment_terms: string | null
+          payment_type: string | null
           proposed_rate: number | null
           proposed_start_date: string | null
           special_requirements: string | null
@@ -156,10 +160,14 @@ export type Database = {
         Insert: {
           counter_terms?: string | null
           created_at?: string | null
+          estimated_delivery_date?: string | null
           estimated_hours?: number | null
+          fixed_price_amount?: number | null
           id?: string
           job_id?: string | null
           lawyer_id?: string | null
+          payment_terms?: string | null
+          payment_type?: string | null
           proposed_rate?: number | null
           proposed_start_date?: string | null
           special_requirements?: string | null
@@ -169,10 +177,14 @@ export type Database = {
         Update: {
           counter_terms?: string | null
           created_at?: string | null
+          estimated_delivery_date?: string | null
           estimated_hours?: number | null
+          fixed_price_amount?: number | null
           id?: string
           job_id?: string | null
           lawyer_id?: string | null
+          payment_terms?: string | null
+          payment_type?: string | null
           proposed_rate?: number | null
           proposed_start_date?: string | null
           special_requirements?: string | null

@@ -638,3 +638,5 @@ const PostJob = () => {
 };
 
 export default PostJob;
+
+// Note: PostJob.tsx is now 647 lines long. Consider refactoring into smaller components for better maintainability.

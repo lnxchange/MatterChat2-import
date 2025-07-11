@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Send, DollarSign, Clock, Calendar } from "lucide-react";
 import Navigation from "@/components/Navigation";
@@ -25,9 +26,13 @@ const JobResponse = () => {
   const [submitting, setSubmitting] = useState(false);
   
   const [responseData, setResponseData] = useState({
+    payment_type: "hourly" as "hourly" | "fixed_price",
     proposed_rate: "",
+    fixed_price_amount: "",
     estimated_hours: "",
     proposed_start_date: "",
+    estimated_delivery_date: "",
+    payment_terms: "Net 30",
     counter_terms: "",
     special_requirements: ""
   });
@@ -91,11 +96,29 @@ const JobResponse = () => {
   const handleSubmitResponse = async () => {
     if (!profile?.id || !jobId) return;
 
-    // Validate required fields
-    if (!responseData.proposed_rate || !responseData.estimated_hours) {
+    // Validate required fields based on payment type
+    if (responseData.payment_type === "hourly" && !responseData.proposed_rate) {
       toast({
         title: "Missing Information",
-        description: "Please provide at least a proposed rate and estimated hours",
+        description: "Please provide a proposed hourly rate",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (responseData.payment_type === "fixed_price" && !responseData.fixed_price_amount) {
+      toast({
+        title: "Missing Information", 
+        description: "Please provide a fixed price amount",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!responseData.estimated_hours) {
+      toast({
+        title: "Missing Information",
+        description: "Please provide estimated hours",
         variant: "destructive"
       });
       return;
@@ -109,9 +132,13 @@ const JobResponse = () => {
         .insert([{
           job_id: jobId,
           lawyer_id: profile.id,
-          proposed_rate: parseFloat(responseData.proposed_rate),
+          payment_type: responseData.payment_type,
+          proposed_rate: responseData.payment_type === "hourly" ? parseFloat(responseData.proposed_rate) : null,
+          fixed_price_amount: responseData.payment_type === "fixed_price" ? parseFloat(responseData.fixed_price_amount) : null,
+          payment_terms: responseData.payment_terms,
           estimated_hours: parseInt(responseData.estimated_hours),
           proposed_start_date: responseData.proposed_start_date || null,
+          estimated_delivery_date: responseData.estimated_delivery_date || null,
           counter_terms: responseData.counter_terms || null,
           special_requirements: responseData.special_requirements || null
         }]);
@@ -262,18 +289,45 @@ const JobResponse = () => {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
+                  <div>
+                    <Label htmlFor="payment_type">Payment Type *</Label>
+                    <Select value={responseData.payment_type} onValueChange={(value) => handleInputChange("payment_type", value)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="hourly">Hourly Rate</SelectItem>
+                        <SelectItem value="fixed_price">Fixed Price</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="proposed_rate">Proposed Rate ($/hour) *</Label>
-                      <Input
-                        id="proposed_rate"
-                        type="number"
-                        step="0.01"
-                        value={responseData.proposed_rate}
-                        onChange={(e) => handleInputChange("proposed_rate", e.target.value)}
-                        placeholder="250.00"
-                      />
-                    </div>
+                    {responseData.payment_type === "hourly" ? (
+                      <div>
+                        <Label htmlFor="proposed_rate">Proposed Rate ($/hour) *</Label>
+                        <Input
+                          id="proposed_rate"
+                          type="number"
+                          step="0.01"
+                          value={responseData.proposed_rate}
+                          onChange={(e) => handleInputChange("proposed_rate", e.target.value)}
+                          placeholder="250.00"
+                        />
+                      </div>
+                    ) : (
+                      <div>
+                        <Label htmlFor="fixed_price_amount">Fixed Price Amount ($) *</Label>
+                        <Input
+                          id="fixed_price_amount"
+                          type="number"
+                          step="0.01"
+                          value={responseData.fixed_price_amount}
+                          onChange={(e) => handleInputChange("fixed_price_amount", e.target.value)}
+                          placeholder="10000.00"
+                        />
+                      </div>
+                    )}
                     
                     <div>
                       <Label htmlFor="estimated_hours">Estimated Hours *</Label>
@@ -288,13 +342,44 @@ const JobResponse = () => {
                   </div>
 
                   <div>
-                    <Label htmlFor="proposed_start_date">Proposed Start Date</Label>
-                    <Input
-                      id="proposed_start_date"
-                      type="date"
-                      value={responseData.proposed_start_date}
-                      onChange={(e) => handleInputChange("proposed_start_date", e.target.value)}
-                    />
+                    <Label htmlFor="payment_terms">Payment Terms</Label>
+                    <Select value={responseData.payment_terms} onValueChange={(value) => handleInputChange("payment_terms", value)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Net 7">Net 7</SelectItem>
+                        <SelectItem value="Net 14">Net 14</SelectItem>
+                        <SelectItem value="Net 30">Net 30</SelectItem>
+                        <SelectItem value="Net 60">Net 60</SelectItem>
+                        <SelectItem value="Net 90">Net 90</SelectItem>
+                        <SelectItem value="Due on Receipt">Due on Receipt</SelectItem>
+                        <SelectItem value="50% Upfront">50% Upfront</SelectItem>
+                        <SelectItem value="100% Upfront">100% Upfront</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="proposed_start_date">Proposed Start Date</Label>
+                      <Input
+                        id="proposed_start_date"
+                        type="date"
+                        value={responseData.proposed_start_date}
+                        onChange={(e) => handleInputChange("proposed_start_date", e.target.value)}
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="estimated_delivery_date">Estimated Delivery Date</Label>
+                      <Input
+                        id="estimated_delivery_date"
+                        type="date"
+                        value={responseData.estimated_delivery_date}
+                        onChange={(e) => handleInputChange("estimated_delivery_date", e.target.value)}
+                      />
+                    </div>
                   </div>
 
                   <div>
