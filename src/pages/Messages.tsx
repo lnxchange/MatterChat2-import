@@ -398,44 +398,61 @@ const Messages = () => {
                                 ? 'bg-primary text-primary-foreground'
                                 : 'bg-muted'
                             }`}
-                          >
-                            <p className="text-sm">{message.content}</p>
-                            <p className={`text-xs mt-1 ${
-                              message.sender_id === user?.id
-                                ? 'text-primary-foreground/70'
-                                : 'text-muted-foreground'
-                            }`}>
-                              {formatDate(message.created_at)}
-                            </p>
-                          </div>
+                           >
+                             {message.subject && message.subject !== "Reply" && (
+                               <p className="text-sm font-semibold mb-1">{message.subject}</p>
+                             )}
+                             <p className="text-sm">{message.content}</p>
+                             <p className={`text-xs mt-1 ${
+                               message.sender_id === user?.id
+                                 ? 'text-primary-foreground/70'
+                                 : 'text-muted-foreground'
+                             }`}>
+                               {formatDate(message.created_at)}
+                             </p>
+                           </div>
                         </div>
                       ))}
                     </div>
                   </ScrollArea>
                   
-                  <div className="border-t p-4">
-                    <div className="flex space-x-2">
-                      <Textarea
-                        placeholder="Type your message..."
-                        value={newMessage}
-                        onChange={(e) => setNewMessage(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !e.shiftKey) {
-                            e.preventDefault();
-                            handleSendMessage();
-                          }
-                        }}
-                        rows={3}
-                        className="flex-1"
-                      />
-                      <Button
-                        onClick={handleSendMessage}
-                        disabled={!newMessage.trim() || sendingMessage}
-                      >
-                        <Send className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
+                   <div className="border-t p-4">
+                     <div className="flex space-x-2">
+                       <Textarea
+                         placeholder="Type your message..."
+                         value={newMessage}
+                         onChange={(e) => setNewMessage(e.target.value)}
+                         onKeyDown={(e) => {
+                           if (e.key === 'Enter' && !e.shiftKey) {
+                             e.preventDefault();
+                             handleSendMessage();
+                           }
+                           if (e.key === 'Escape') {
+                             setNewMessage("");
+                           }
+                         }}
+                         rows={3}
+                         className="flex-1"
+                       />
+                       <div className="flex flex-col space-y-2">
+                         {newMessage.trim() && (
+                           <Button
+                             variant="outline"
+                             size="sm"
+                             onClick={() => setNewMessage("")}
+                           >
+                             Cancel
+                           </Button>
+                         )}
+                         <Button
+                           onClick={handleSendMessage}
+                           disabled={!newMessage.trim() || sendingMessage}
+                         >
+                           <Send className="h-4 w-4" />
+                         </Button>
+                       </div>
+                     </div>
+                   </div>
                 </CardContent>
               </>
             ) : (
