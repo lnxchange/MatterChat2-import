@@ -450,11 +450,13 @@ const Messages = () => {
                       <CardTitle className="text-lg">
                         {selectedThread.other_participant.first_name} {selectedThread.other_participant.last_name}
                       </CardTitle>
-                      {selectedThread.other_participant.practice_name && (
-                        <CardDescription>
-                          {selectedThread.other_participant.practice_name}
-                        </CardDescription>
-                      )}
+                      <CardDescription>
+                        {selectedThread.subject && (
+                          <span className="font-medium">{selectedThread.subject}</span>
+                        )}
+                        {selectedThread.other_participant.practice_name && selectedThread.subject && " • "}
+                        {selectedThread.other_participant.practice_name}
+                      </CardDescription>
                     </div>
                   </div>
                 </CardHeader>
@@ -468,15 +470,12 @@ const Messages = () => {
                           className={`flex ${message.sender_id === user?.id ? 'justify-end' : 'justify-start'}`}
                         >
                           <div
-                            className={`max-w-[70%] p-3 rounded-lg ${
-                              message.sender_id === user?.id
-                                ? 'bg-primary text-primary-foreground'
-                                : 'bg-muted'
-                            }`}
+                             className={`max-w-[70%] p-3 rounded-lg ${
+                               message.sender_id === user?.id
+                                 ? 'bg-primary text-primary-foreground'
+                                 : 'bg-muted'
+                             }`}
                            >
-                             {message.subject && message.subject !== "Reply" && (
-                               <p className="text-sm font-semibold mb-1">{message.subject}</p>
-                             )}
                              <p className="text-sm">{message.content}</p>
                              <p className={`text-xs mt-1 ${
                                message.sender_id === user?.id
