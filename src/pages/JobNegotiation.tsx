@@ -7,14 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ArrowLeft, ChevronDown, MessageSquare, FileText } from "lucide-react";
+import { ArrowLeft, ChevronDown, MessageSquare, FileText, UserCheck, Ban } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import CounterOfferDialog from "@/components/CounterOfferDialog";
 import MessageDialog from "@/components/MessageDialog";
-import { submitCounterOffer, getCounterOfferInitialData } from "@/utils/jobResponseActions";
+import { submitCounterOffer, getCounterOfferInitialData, acceptJobResponse, rejectJobResponse } from "@/utils/jobResponseActions";
 
 interface JobResponse {
   id: string;
+  job_id: string;
   payment_type: string;
   proposed_rate: number;
   fixed_price_amount: number;
@@ -60,6 +61,7 @@ const JobNegotiation = () => {
   const [showMessageDialog, setShowMessageDialog] = useState(false);
   const [submittingCounterOffer, setSubmittingCounterOffer] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
+  const [processingResponse, setProcessingResponse] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user || !jobId) return;
@@ -255,6 +257,64 @@ const JobNegotiation = () => {
     }
   };
 
+  const handleAcceptLatest = async () => {
+    const latest = getLatestResponse();
+    if (!latest) return;
+
+    setProcessingResponse(latest.id);
+    try {
+      await acceptJobResponse(latest.id, latest.lawyer_id, jobId!, job);
+      
+      toast({
+        title: "Response Accepted",
+        description: "The response has been accepted and a matter has been created",
+      });
+
+      // Refresh data
+      setTimeout(() => {
+        fetchJobAndNegotiations();
+      }, 500);
+    } catch (error) {
+      console.error("Error accepting response:", error);
+      toast({
+        title: "Error",
+        description: "Failed to accept response",
+        variant: "destructive",
+      });
+    } finally {
+      setProcessingResponse(null);
+    }
+  };
+
+  const handleRejectLatest = async () => {
+    const latest = getLatestResponse();
+    if (!latest) return;
+
+    setProcessingResponse(latest.id);
+    try {
+      await rejectJobResponse(latest.id);
+      
+      toast({
+        title: "Response Rejected",
+        description: "The response has been rejected",
+      });
+
+      // Refresh data
+      setTimeout(() => {
+        fetchJobAndNegotiations();
+      }, 500);
+    } catch (error) {
+      console.error("Error rejecting response:", error);
+      toast({
+        title: "Error",
+        description: "Failed to reject response",
+        variant: "destructive",
+      });
+    } finally {
+      setProcessingResponse(null);
+    }
+  };
+
   const getCounterOfferData = () => {
     const latest = getLatestResponse();
     return getCounterOfferInitialData(latest);
@@ -333,10 +393,34 @@ const JobNegotiation = () => {
                   <MessageSquare className="h-4 w-4" />
                   Message {jobPoster?.first_name || 'Job Poster'}
                 </Button>
-                {myResponses.length > 0 && getNegotiationStatus() !== "Accepted" && (
-                  <Button onClick={() => setShowCounterOfferDialog(true)}>
-                    Submit Counter Offer
-                  </Button>
+                {myResponses.length > 0 && getNegotiationStatus() !== "Accepted" && getNegotiationStatus() !== "Rejected" && (
+                  <>
+                    {getNegotiationStatus() === "Your Turn" && (
+                      <>
+                        <Button
+                          variant="default"
+                          onClick={handleAcceptLatest}
+                          disabled={!!processingResponse}
+                          className="flex items-center gap-2"
+                        >
+                          <UserCheck className="h-4 w-4" />
+                          Accept
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={handleRejectLatest}
+                          disabled={!!processingResponse}
+                          className="flex items-center gap-2"
+                        >
+                          <Ban className="h-4 w-4" />
+                          Reject
+                        </Button>
+                      </>
+                    )}
+                    <Button onClick={() => setShowCounterOfferDialog(true)}>
+                      Submit Counter Offer
+                    </Button>
+                  </>
                 )}
               </div>
             </CardContent>

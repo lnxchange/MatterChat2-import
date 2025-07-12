@@ -1,5 +1,6 @@
 export interface JobResponse {
   id: string;
+  job_id: string;
   payment_type: string;
   proposed_rate: number;
   fixed_price_amount: number;

@@ -86,6 +86,7 @@ const JobResponseCard = ({
           onMessage={onMessage}
           onViewProfile={onViewProfile}
           processingResponse={processingResponse}
+          showViewNegotiation={true}
         />
       </CardContent>
     </Card>
