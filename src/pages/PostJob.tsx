@@ -133,11 +133,14 @@ const PostJob = () => {
         distribution_method: formData.distribution_method,
         auto_timeout_hours,
         timeout_date,
-        // Handle budget fields based on type
-        budget_range_min: formData.budget_type === "hourly" && formData.hourly_min ? parseInt(formData.hourly_min) : 
-                         formData.budget_type === "fixed_price" && formData.fixed_min ? parseInt(formData.fixed_min) : null,
-        budget_range_max: formData.budget_type === "hourly" && formData.hourly_max ? parseInt(formData.hourly_max) : 
-                         formData.budget_type === "fixed_price" && formData.fixed_max ? parseInt(formData.fixed_max) : null,
+        // Payment information
+        payment_type: formData.budget_type,
+        payment_terms: formData.payment_terms,
+        // Handle budget and hourly rate fields based on type
+        budget_range_min: formData.budget_type === "fixed_price" && formData.fixed_min ? parseInt(formData.fixed_min) : null,
+        budget_range_max: formData.budget_type === "fixed_price" && formData.fixed_max ? parseInt(formData.fixed_max) : null,
+        hourly_rate_min: formData.budget_type === "hourly" && formData.hourly_min ? parseInt(formData.hourly_min) : null,
+        hourly_rate_max: formData.budget_type === "hourly" && formData.hourly_max ? parseInt(formData.hourly_max) : null,
       };
 
       const { data: jobResult, error } = await supabase

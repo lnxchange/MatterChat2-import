@@ -34,6 +34,7 @@ export interface JobResponse {
 
 export interface JobResponseCardProps {
   response: JobResponse;
+  job?: any; // Job data for payment comparison
   onAccept: (responseId: string, lawyerId: string) => void;
   onReject: (responseId: string) => void;
   onCounterOffer: (response: JobResponse) => void;

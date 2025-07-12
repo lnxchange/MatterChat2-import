@@ -245,6 +245,8 @@ export type Database = {
           distribution_method: string | null
           document_requirements: string | null
           estimated_hours: number | null
+          hourly_rate_max: number | null
+          hourly_rate_min: number | null
           id: string
           job_description: string
           job_status: Database["public"]["Enums"]["job_status"] | null
@@ -254,6 +256,8 @@ export type Database = {
             | Database["public"]["Enums"]["matter_complexity"]
             | null
           matter_type: string | null
+          payment_terms: string | null
+          payment_type: string | null
           posted_by: string
           posted_date: string | null
           practice_area_required: string
@@ -279,6 +283,8 @@ export type Database = {
           distribution_method?: string | null
           document_requirements?: string | null
           estimated_hours?: number | null
+          hourly_rate_max?: number | null
+          hourly_rate_min?: number | null
           id?: string
           job_description: string
           job_status?: Database["public"]["Enums"]["job_status"] | null
@@ -288,6 +294,8 @@ export type Database = {
             | Database["public"]["Enums"]["matter_complexity"]
             | null
           matter_type?: string | null
+          payment_terms?: string | null
+          payment_type?: string | null
           posted_by: string
           posted_date?: string | null
           practice_area_required: string
@@ -313,6 +321,8 @@ export type Database = {
           distribution_method?: string | null
           document_requirements?: string | null
           estimated_hours?: number | null
+          hourly_rate_max?: number | null
+          hourly_rate_min?: number | null
           id?: string
           job_description?: string
           job_status?: Database["public"]["Enums"]["job_status"] | null
@@ -322,6 +332,8 @@ export type Database = {
             | Database["public"]["Enums"]["matter_complexity"]
             | null
           matter_type?: string | null
+          payment_terms?: string | null
+          payment_type?: string | null
           posted_by?: string
           posted_date?: string | null
           practice_area_required?: string

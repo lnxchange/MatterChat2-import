@@ -199,6 +199,7 @@ const JobResponses = () => {
 
           <ResponsesList
             responses={responses}
+            job={job}
             onAccept={handleAcceptResponse}
             onReject={handleRejectResponse}
             onCounterOffer={handleCounterOffer}

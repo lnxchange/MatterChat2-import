@@ -343,14 +343,41 @@ const JobNegotiation = () => {
                       >
                         {job.urgency_level} priority
                       </Badge>
-                      {job.budget_range_min && job.budget_range_max && (
-                        <span className="text-sm text-muted-foreground">
-                          Budget: ${job.budget_range_min?.toLocaleString()} - ${job.budget_range_max?.toLocaleString()}
-                        </span>
-                      )}
                     </div>
-                  </div>
-                </CardContent>
+                    
+                    {/* Payment Information */}
+                    {job.payment_type && (
+                      <div className="mt-3 p-3 bg-muted/50 rounded-lg">
+                        <h5 className="font-medium mb-2">Job Payment Requirements</h5>
+                        <div className="space-y-1 text-sm">
+                          <div>
+                            <span className="font-medium">Payment Type:</span> {
+                              job.payment_type === 'hourly' ? 'Hourly Rate' : 
+                              job.payment_type === 'fixed_price' ? 'Fixed Price' : 'Open to Offer'
+                            }
+                          </div>
+                          {job.payment_type === 'hourly' && job.hourly_rate_min && (
+                            <div>
+                              <span className="font-medium">Expected Rate:</span> ${job.hourly_rate_min.toLocaleString()}/hour
+                              {job.hourly_rate_max && ` - $${job.hourly_rate_max.toLocaleString()}/hour`}
+                            </div>
+                          )}
+                          {job.payment_type === 'fixed_price' && job.budget_range_min && (
+                            <div>
+                              <span className="font-medium">Budget Range:</span> ${job.budget_range_min?.toLocaleString()}
+                              {job.budget_range_max && ` - $${job.budget_range_max?.toLocaleString()}`}
+                            </div>
+                          )}
+                          {job.payment_terms && (
+                            <div>
+                              <span className="font-medium">Payment Terms:</span> {job.payment_terms}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                     )}
+                   </div>
+                 </CardContent>
               </CollapsibleContent>
             </Card>
           </Collapsible>

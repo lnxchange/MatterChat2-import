@@ -4,6 +4,7 @@ import { JobResponse } from "@/types/jobResponse";
 
 interface ResponsesListProps {
   responses: JobResponse[];
+  job?: any; // Job data for payment comparison
   onAccept: (responseId: string, lawyerId: string) => void;
   onReject: (responseId: string) => void;
   onCounterOffer: (response: JobResponse) => void;
@@ -14,6 +15,7 @@ interface ResponsesListProps {
 
 const ResponsesList = ({
   responses,
+  job,
   onAccept,
   onReject,
   onCounterOffer,
@@ -37,6 +39,7 @@ const ResponsesList = ({
         <JobResponseCard
           key={response.id}
           response={response}
+          job={job}
           onAccept={onAccept}
           onReject={onReject}
           onCounterOffer={onCounterOffer}

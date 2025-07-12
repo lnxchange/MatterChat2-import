@@ -33,6 +33,10 @@ interface Job {
   posted_by: string;
   budget_range_min?: number;
   budget_range_max?: number;
+  hourly_rate_min?: number;
+  hourly_rate_max?: number;
+  payment_type?: string;
+  payment_terms?: string;
   posted_date: string;
   location_requirements?: string;
   confidentiality_level: string;
@@ -283,15 +287,45 @@ const JobDetails = () => {
               <div className="flex items-center">
                 <Badge variant="outline">{job.matter_complexity} complexity</Badge>
               </div>
-              {job.budget_range_min && (
-                <div className="flex items-center">
-                  <DollarSign className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <span>
-                    ${job.budget_range_min.toLocaleString()}
-                    {job.budget_range_max && ` - $${job.budget_range_max.toLocaleString()}`}
-                  </span>
+              
+              {/* Payment Information */}
+              {job.payment_type && (
+                <div className="space-y-2">
+                  <div className="flex items-center">
+                    <DollarSign className="h-4 w-4 mr-2 text-muted-foreground" />
+                    <span className="font-medium">Payment Type: </span>
+                    <Badge variant="outline" className="ml-2">
+                      {job.payment_type === 'hourly' ? 'Hourly Rate' : 
+                       job.payment_type === 'fixed_price' ? 'Fixed Price' : 'Open to Offer'}
+                    </Badge>
+                  </div>
+                  
+                  {job.payment_type === 'hourly' && job.hourly_rate_min && (
+                    <div className="flex items-center ml-6">
+                      <span>
+                        ${job.hourly_rate_min.toLocaleString()}/hour
+                        {job.hourly_rate_max && ` - $${job.hourly_rate_max.toLocaleString()}/hour`}
+                      </span>
+                    </div>
+                  )}
+                  
+                  {job.payment_type === 'fixed_price' && job.budget_range_min && (
+                    <div className="flex items-center ml-6">
+                      <span>
+                        ${job.budget_range_min.toLocaleString()}
+                        {job.budget_range_max && ` - $${job.budget_range_max.toLocaleString()}`}
+                      </span>
+                    </div>
+                  )}
+                  
+                  {job.payment_terms && (
+                    <div className="flex items-center ml-6 text-sm text-muted-foreground">
+                      Payment Terms: {job.payment_terms}
+                    </div>
+                  )}
                 </div>
               )}
+              
               {job.estimated_hours && (
                 <div className="flex items-center">
                   <Clock className="h-4 w-4 mr-2 text-muted-foreground" />

@@ -4,6 +4,7 @@ import { History } from "lucide-react";
 import { JobResponse, JobResponseCardProps } from "@/types/jobResponse";
 import ResponseStatusBadge from "./job-response/ResponseStatusBadge";
 import PaymentProposalSection from "./job-response/PaymentProposalSection";
+import PaymentComparisonSection from "./job-response/PaymentComparisonSection";
 import TimelineSection from "./job-response/TimelineSection";
 import NegotiationHistorySection from "./job-response/NegotiationHistorySection";
 import ResponseActionsSection from "./job-response/ResponseActionsSection";
@@ -11,6 +12,7 @@ import LawyerInfoSection from "./job-response/LawyerInfoSection";
 
 const JobResponseCard = ({
   response,
+  job,
   onAccept,
   onReject,
   onCounterOffer,
@@ -45,7 +47,11 @@ const JobResponseCard = ({
       <CardContent className="space-y-4">
         {/* Proposal Details */}
         <div className="space-y-4">
-          <PaymentProposalSection response={response} />
+          {job ? (
+            <PaymentComparisonSection job={job} response={response} />
+          ) : (
+            <PaymentProposalSection response={response} />
+          )}
           <TimelineSection response={response} />
         </div>
 
