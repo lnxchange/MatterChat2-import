@@ -164,6 +164,9 @@ const NotificationBell = () => {
     } else if (notification.type === 'response_accepted' && notification.related_id) {
       // For matter-related notifications, navigate to the original job
       navigate(`/jobs`);
+    } else if (notification.type === 'new_message') {
+      // Navigate to messages page for new message notifications
+      navigate('/messages');
     }
     
     setOpen(false);
