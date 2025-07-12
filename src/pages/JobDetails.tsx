@@ -7,10 +7,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, MapPin, Clock, DollarSign, Calendar, Users, FileText, Shield, Send, Eye, MessageSquare } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, DollarSign, Calendar, Users, FileText, Shield, Send, Eye, MessageSquare, X } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import JobDistributionStatus from "@/components/JobDistributionStatus";
 import MessageDialog from "@/components/MessageDialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface Job {
   id: string;
@@ -49,6 +60,7 @@ const JobDetails = () => {
   const [loading, setLoading] = useState(true);
   const [showMessageDialog, setShowMessageDialog] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
+  const [cancellingJob, setCancellingJob] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -168,6 +180,35 @@ const JobDetails = () => {
       });
     } finally {
       setSendingMessage(false);
+    }
+  };
+
+  const handleCancelJob = async () => {
+    setCancellingJob(true);
+    try {
+      const { error } = await supabase
+        .from('jobs')
+        .update({ job_status: 'cancelled' })
+        .eq('id', jobId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Job Cancelled",
+        description: "The job post has been cancelled successfully",
+      });
+
+      // Refresh the job data to show updated status
+      await loadJob();
+    } catch (error) {
+      console.error('Error cancelling job:', error);
+      toast({
+        title: "Error",
+        description: "Failed to cancel job",
+        variant: "destructive",
+      });
+    } finally {
+      setCancellingJob(false);
     }
   };
 
@@ -305,15 +346,50 @@ const JobDetails = () => {
                   <Button 
                     className="w-full"
                     onClick={() => navigate(`/jobs/${jobId}/responses`)}
+                    disabled={job.job_status === 'cancelled'}
                   >
                     <Eye className="h-4 w-4 mr-2" />
                     View Responses ({responseCount})
                   </Button>
+                  
+                  {job.job_status !== 'cancelled' && (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" className="w-full">
+                          <X className="h-4 w-4 mr-2" />
+                          Cancel Job
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Cancel Job Post</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Are you sure you want to cancel this job post? This action cannot be undone.
+                            All pending responses will be notified that the job has been cancelled.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Keep Job Active</AlertDialogCancel>
+                          <AlertDialogAction 
+                            onClick={handleCancelJob}
+                            disabled={cancellingJob}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          >
+                            {cancellingJob ? "Cancelling..." : "Cancel Job"}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
+                  
                   <div className="text-sm text-muted-foreground text-center">
-                    {responseCount === 0 
-                      ? "No responses yet" 
-                      : `${responseCount} response${responseCount > 1 ? 's' : ''} received`
-                    }
+                    {job.job_status === 'cancelled' ? (
+                      <span className="text-destructive font-medium">Job Cancelled</span>
+                    ) : responseCount === 0 ? (
+                      "No responses yet" 
+                    ) : (
+                      `${responseCount} response${responseCount > 1 ? 's' : ''} received`
+                    )}
                   </div>
                 </>
               ) : (
