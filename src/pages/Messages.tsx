@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Link } from "react-router-dom";
-import { MessageSquare, Send, ArrowLeft, Plus } from "lucide-react";
+import { MessageSquare, Send, ArrowLeft, Plus, Search, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 import MessageDialog from "@/components/MessageDialog";
@@ -64,6 +64,8 @@ const Messages = () => {
   const [userProfileId, setUserProfileId] = useState<string | null>(null);
   const [showNewMessageDialog, setShowNewMessageDialog] = useState(false);
   const [allUsers, setAllUsers] = useState<Array<{id: string, user_id: string, first_name: string, last_name: string, practice_name: string}>>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filteredThreads, setFilteredThreads] = useState<Thread[]>([]);
 
   useEffect(() => {
     // Don't redirect during loading state
@@ -84,6 +86,32 @@ const Messages = () => {
       loadAllUsers();
     }
   }, [user?.id]);
+
+  // Filter threads based on search query
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setFilteredThreads(threads);
+      return;
+    }
+
+    const filtered = threads.filter(thread => {
+      const query = searchQuery.toLowerCase();
+      
+      // Search by member name
+      const memberName = `${thread.other_participant.first_name} ${thread.other_participant.last_name}`.toLowerCase();
+      if (memberName.includes(query)) return true;
+      
+      // Search by practice name
+      if (thread.other_participant.practice_name?.toLowerCase().includes(query)) return true;
+      
+      // Search by subject
+      if (thread.subject?.toLowerCase().includes(query)) return true;
+      
+      return false;
+    });
+    
+    setFilteredThreads(filtered);
+  }, [threads, searchQuery]);
 
   const loadAllUsers = async () => {
     try {
@@ -337,6 +365,109 @@ const Messages = () => {
     }
   };
 
+  const searchInMessageContent = async (query: string) => {
+    if (!user?.id || !query.trim()) return [];
+    
+    try {
+      // Search for messages containing the query in content
+      const { data: messageData, error } = await supabase
+        .from('messages')
+        .select('*, sender_id, recipient_id, subject')
+        .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
+        .ilike('content', `%${query}%`)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error) throw error;
+
+      // Get unique participants from these messages
+      const participantIds = new Set<string>();
+      messageData?.forEach(msg => {
+        const otherParticipant = msg.sender_id === user.id ? msg.recipient_id : msg.sender_id;
+        participantIds.add(otherParticipant);
+      });
+
+      // Get profiles for these participants
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name, practice_name, user_id')
+        .in('user_id', Array.from(participantIds));
+
+      if (profilesError) throw profilesError;
+
+      // Create profile lookup
+      const profilesMap = new Map();
+      profilesData?.forEach(profile => {
+        profilesMap.set(profile.user_id, profile);
+      });
+
+      // Group messages by participant and subject to create virtual threads
+      const threadMap = new Map();
+      messageData?.forEach(msg => {
+        const otherParticipantId = msg.sender_id === user.id ? msg.recipient_id : msg.sender_id;
+        const key = `${otherParticipantId}-${msg.subject || ''}`;
+        
+        if (!threadMap.has(key)) {
+          const otherParticipant = profilesMap.get(otherParticipantId);
+          threadMap.set(key, {
+            id: `search-${key}`,
+            participant_1_id: user.id,
+            participant_2_id: otherParticipantId,
+            subject: msg.subject || '',
+            last_activity: msg.created_at,
+            other_participant: otherParticipant || {
+              first_name: 'Unknown',
+              last_name: 'User',
+              practice_name: '',
+              user_id: otherParticipantId
+            },
+            unread_count: 0
+          });
+        }
+      });
+
+      return Array.from(threadMap.values());
+    } catch (error) {
+      console.error('Error searching message content:', error);
+      return [];
+    }
+  };
+
+  const performSearch = async (query: string) => {
+    if (!query.trim()) {
+      setFilteredThreads(threads);
+      return;
+    }
+
+    // First filter existing threads
+    const threadResults = threads.filter(thread => {
+      const q = query.toLowerCase();
+      const memberName = `${thread.other_participant.first_name} ${thread.other_participant.last_name}`.toLowerCase();
+      return (
+        memberName.includes(q) ||
+        thread.other_participant.practice_name?.toLowerCase().includes(q) ||
+        thread.subject?.toLowerCase().includes(q)
+      );
+    });
+
+    // Then search message content
+    const contentResults = await searchInMessageContent(query);
+    
+    // Combine and deduplicate results
+    const allResults = [...threadResults];
+    contentResults.forEach(contentResult => {
+      const exists = allResults.some(existing => 
+        existing.other_participant.user_id === contentResult.other_participant.user_id &&
+        existing.subject === contentResult.subject
+      );
+      if (!exists) {
+        allResults.push(contentResult);
+      }
+    });
+
+    setFilteredThreads(allResults);
+  };
+
   if (loading || !user) return null;
 
   return (
@@ -362,6 +493,33 @@ const Messages = () => {
                   New
                 </Button>
               </div>
+              
+              {/* Search Bar */}
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search messages, members, subjects..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    performSearch(e.target.value);
+                  }}
+                  className="pl-10 pr-10"
+                />
+                {searchQuery && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setFilteredThreads(threads);
+                    }}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="p-0">
               <ScrollArea className="h-[500px]">
@@ -369,13 +527,13 @@ const Messages = () => {
                   <div className="p-4 text-center text-muted-foreground">
                     Loading conversations...
                   </div>
-                ) : threads.length === 0 ? (
+                ) : filteredThreads.length === 0 ? (
                   <div className="p-4 text-center text-muted-foreground">
-                    No conversations yet
+                    {searchQuery ? "No messages found" : "No conversations yet"}
                   </div>
                 ) : (
                   <div className="space-y-1">
-                    {threads.map((thread) => (
+                    {filteredThreads.map((thread) => (
                       <div
                         key={thread.id}
                         className={`p-4 border-b cursor-pointer hover:bg-accent/50 transition-colors ${
