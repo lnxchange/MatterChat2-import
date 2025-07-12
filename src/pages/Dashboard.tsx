@@ -222,7 +222,7 @@ const Dashboard = () => {
                       {myJobs.map((job) => (
                         <div 
                           key={job.id} 
-                          className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors cursor-pointer"
+                          className="flex items-center justify-between p-4 border rounded-lg bg-white hover:bg-accent/50 transition-colors cursor-pointer"
                           onClick={() => navigate(`/jobs/${job.id}`)}
                         >
                           <div className="flex-1">
