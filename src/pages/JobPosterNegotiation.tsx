@@ -392,15 +392,28 @@ const JobPosterNegotiation = () => {
                 </Button>
                 {responses.length > 0 && getNegotiationStatus() !== "Accepted" && getNegotiationStatus() !== "Rejected" && (
                   <>
-                    <Button
-                      variant="default"
-                      onClick={handleAccept}
-                      disabled={!!processingResponse}
-                      className="flex items-center gap-2"
-                    >
-                      <UserCheck className="h-4 w-4" />
-                      Accept
-                    </Button>
+                    {getNegotiationStatus() === "Your Turn" && (
+                      <>
+                        <Button
+                          variant="default"
+                          onClick={handleAccept}
+                          disabled={!!processingResponse}
+                          className="flex items-center gap-2"
+                        >
+                          <UserCheck className="h-4 w-4" />
+                          Accept
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={handleReject}
+                          disabled={!!processingResponse}
+                          className="flex items-center gap-2"
+                        >
+                          <Ban className="h-4 w-4" />
+                          Reject
+                        </Button>
+                      </>
+                    )}
                     <Button
                       variant="outline"
                       onClick={() => setShowCounterOfferDialog(true)}
@@ -409,15 +422,6 @@ const JobPosterNegotiation = () => {
                     >
                       <DollarSign className="h-4 w-4" />
                       Counter Offer
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={handleReject}
-                      disabled={!!processingResponse}
-                      className="flex items-center gap-2"
-                    >
-                      <Ban className="h-4 w-4" />
-                      Reject
                     </Button>
                   </>
                 )}
