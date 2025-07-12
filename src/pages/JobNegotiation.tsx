@@ -201,7 +201,11 @@ const JobNegotiation = () => {
       });
 
       setShowCounterOfferDialog(false);
-      fetchJobAndNegotiations();
+      
+      // Add a small delay to ensure database consistency before refetching
+      setTimeout(() => {
+        fetchJobAndNegotiations();
+      }, 500);
     } catch (error) {
       console.error("Error submitting counter offer:", error);
       toast({
