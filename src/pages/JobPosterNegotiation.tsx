@@ -249,7 +249,7 @@ const JobPosterNegotiation = () => {
     }
   };
 
-  const handleSendMessage = async (messageContent: string) => {
+  const handleSendMessage = async (messageContent: string, subject: string) => {
     if (!messageContent.trim()) return;
 
     setSendingMessage(true);
@@ -259,7 +259,7 @@ const JobPosterNegotiation = () => {
         .insert({
           sender_id: user?.id,
           recipient_id: lawyer.user_id,
-          subject: job.job_title,
+          subject: subject,
           content: messageContent.trim(),
         });
 
@@ -573,7 +573,8 @@ const JobPosterNegotiation = () => {
         onClose={() => setShowMessageDialog(false)}
         onSend={handleSendMessage}
         recipientName={`${lawyer?.first_name} ${lawyer?.last_name}`}
-        jobTitle={job?.job_title || ''}
+        defaultSubject={job?.job_title || ''}
+        allowCustomSubject={false}
         isSending={sendingMessage}
       />
     </div>

@@ -129,7 +129,7 @@ const JobResponses = () => {
     }
   };
 
-  const handleSendMessage = async (messageContent: string) => {
+  const handleSendMessage = async (messageContent: string, subject: string) => {
     if (!messageContent.trim() || !messagingResponse || !user?.id || !job) return;
 
     setSendingMessage(true);
@@ -137,7 +137,7 @@ const JobResponses = () => {
       await sendJobMessage(
         user.id,
         messagingResponse.profiles.user_id,
-        job.job_title,
+        subject,
         messageContent
       );
 
@@ -226,7 +226,8 @@ const JobResponses = () => {
               onClose={() => setMessagingResponse(null)}
               onSend={handleSendMessage}
               recipientName={`${messagingResponse.profiles.first_name} ${messagingResponse.profiles.last_name}`}
-              jobTitle={job.job_title}
+              defaultSubject={job.job_title}
+              allowCustomSubject={false}
               isSending={sendingMessage}
             />
           )}

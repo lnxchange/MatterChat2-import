@@ -429,6 +429,7 @@ export type Database = {
           last_message_id: string | null
           participant_1_id: string
           participant_2_id: string
+          subject: string
           updated_at: string | null
         }
         Insert: {
@@ -438,6 +439,7 @@ export type Database = {
           last_message_id?: string | null
           participant_1_id: string
           participant_2_id: string
+          subject?: string
           updated_at?: string | null
         }
         Update: {
@@ -447,6 +449,7 @@ export type Database = {
           last_message_id?: string | null
           participant_1_id?: string
           participant_2_id?: string
+          subject?: string
           updated_at?: string | null
         }
         Relationships: [

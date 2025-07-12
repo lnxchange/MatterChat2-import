@@ -2,14 +2,16 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 interface MessageDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onSend: (content: string) => Promise<void>;
+  onSend: (content: string, subject: string) => Promise<void>;
   recipientName: string;
-  jobTitle: string;
+  defaultSubject?: string;
+  allowCustomSubject?: boolean;
   isSending: boolean;
 }
 
@@ -18,21 +20,25 @@ const MessageDialog = ({
   onClose, 
   onSend, 
   recipientName, 
-  jobTitle, 
+  defaultSubject = "",
+  allowCustomSubject = true,
   isSending 
 }: MessageDialogProps) => {
   const [messageContent, setMessageContent] = useState("");
+  const [subject, setSubject] = useState(defaultSubject);
 
   const handleSend = async () => {
     if (!messageContent.trim()) return;
     
-    await onSend(messageContent.trim());
+    await onSend(messageContent.trim(), subject.trim());
     setMessageContent("");
+    setSubject(defaultSubject);
     onClose();
   };
 
   const handleClose = () => {
     setMessageContent("");
+    setSubject(defaultSubject);
     onClose();
   };
 
@@ -42,11 +48,23 @@ const MessageDialog = ({
         <DialogHeader>
           <DialogTitle>Message {recipientName}</DialogTitle>
           <DialogDescription>
-            Subject: {jobTitle}
+            Send a message about: {subject || "General"}
           </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4">
+          {allowCustomSubject && (
+            <div>
+              <Label htmlFor="subject">Subject</Label>
+              <Input
+                id="subject"
+                placeholder="Enter message subject..."
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+              />
+            </div>
+          )}
+
           <div>
             <Label htmlFor="content">Message</Label>
             <Textarea

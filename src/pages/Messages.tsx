@@ -10,9 +10,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Link } from "react-router-dom";
-import { MessageSquare, Send, ArrowLeft } from "lucide-react";
+import { MessageSquare, Send, ArrowLeft, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
+import MessageDialog from "@/components/MessageDialog";
+import NewMessageDialog from "@/components/NewMessageDialog";
 
 interface Message {
   id: string;
@@ -38,6 +40,7 @@ interface Thread {
   id: string;
   participant_1_id: string;
   participant_2_id: string;
+  subject: string;
   last_activity: string;
   other_participant: {
     first_name: string;
@@ -59,6 +62,8 @@ const Messages = () => {
   const [threadsLoading, setThreadsLoading] = useState(true);
   const [sendingMessage, setSendingMessage] = useState(false);
   const [userProfileId, setUserProfileId] = useState<string | null>(null);
+  const [showNewMessageDialog, setShowNewMessageDialog] = useState(false);
+  const [allUsers, setAllUsers] = useState<Array<{id: string, user_id: string, first_name: string, last_name: string, practice_name: string}>>([]);
 
   useEffect(() => {
     // Don't redirect during loading state
@@ -76,8 +81,23 @@ const Messages = () => {
   useEffect(() => {
     if (user?.id) {
       loadThreads();
+      loadAllUsers();
     }
   }, [user?.id]);
+
+  const loadAllUsers = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, user_id, first_name, last_name, practice_name')
+        .neq('user_id', user?.id);
+
+      if (error) throw error;
+      setAllUsers(data || []);
+    } catch (error) {
+      console.error('Error loading users:', error);
+    }
+  };
 
   const getUserProfile = async () => {
     try {
@@ -149,12 +169,13 @@ const Messages = () => {
             
             const otherParticipant = profilesMap.get(otherParticipantId);
 
-            // Count unread messages
+            // Count unread messages for this specific thread subject
             const { count } = await supabase
               .from('messages')
               .select('*', { count: 'exact', head: true })
               .eq('recipient_id', user.id)
               .eq('sender_id', otherParticipantId)
+              .eq('subject', thread.subject || '')
               .eq('is_read', false);
 
             return {
@@ -186,11 +207,12 @@ const Messages = () => {
 
   const loadMessages = async (threadId: string) => {
     try {
-      // Get messages between current user and selected thread participant
+      // Get messages between current user and selected thread participant with matching subject
       const { data, error } = await supabase
         .from('messages')
         .select('*')
         .or(`and(sender_id.eq.${user?.id},recipient_id.eq.${selectedThread?.other_participant.user_id}),and(sender_id.eq.${selectedThread?.other_participant.user_id},recipient_id.eq.${user?.id})`)
+        .eq('subject', selectedThread?.subject || '')
         .order('created_at', { ascending: true });
 
       if (error) throw error;
@@ -213,12 +235,13 @@ const Messages = () => {
         
         setMessages(transformedMessages);
         
-        // Mark messages as read
+        // Mark messages as read for this specific subject thread
         await supabase
           .from('messages')
           .update({ is_read: true })
           .eq('recipient_id', user?.id)
           .eq('sender_id', selectedThread?.other_participant.user_id)
+          .eq('subject', selectedThread?.subject || '')
           .eq('is_read', false);
 
         // Refresh threads to update unread count
@@ -244,7 +267,7 @@ const Messages = () => {
         .insert({
           sender_id: user?.id,
           recipient_id: selectedThread.other_participant.user_id,
-          subject: "Reply",
+          subject: selectedThread.subject || '',
           content: newMessage.trim(),
         });
 
@@ -279,6 +302,41 @@ const Messages = () => {
     }
   };
 
+  const handleStartNewMessage = async (messageContent: string, subject: string, recipientUserId: string) => {
+    if (!messageContent.trim() || !user?.id) return;
+
+    setSendingMessage(true);
+    try {
+      const { error } = await supabase
+        .from('messages')
+        .insert({
+          sender_id: user.id,
+          recipient_id: recipientUserId,
+          subject: subject.trim(),
+          content: messageContent.trim(),
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "Message Sent",
+        description: "Your message has been sent successfully",
+      });
+
+      setShowNewMessageDialog(false);
+      loadThreads(); // Refresh threads
+    } catch (error) {
+      console.error('Error sending message:', error);
+      toast({
+        title: "Error",
+        description: "Failed to send message",
+        variant: "destructive",
+      });
+    } finally {
+      setSendingMessage(false);
+    }
+  };
+
   if (loading || !user) return null;
 
   return (
@@ -291,10 +349,19 @@ const Messages = () => {
           {/* Threads List */}
           <Card className="lg:col-span-1">
             <CardHeader>
-              <CardTitle className="flex items-center">
-                <MessageSquare className="h-5 w-5 mr-2" />
-                Messages
-              </CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center">
+                  <MessageSquare className="h-5 w-5 mr-2" />
+                  Messages
+                </CardTitle>
+                <Button
+                  size="sm"
+                  onClick={() => setShowNewMessageDialog(true)}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  New
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="p-0">
               <ScrollArea className="h-[500px]">
@@ -328,6 +395,11 @@ const Messages = () => {
                               <p className="font-medium text-sm">
                                 {thread.other_participant.first_name} {thread.other_participant.last_name}
                               </p>
+                              {thread.subject && (
+                                <p className="text-xs text-muted-foreground truncate font-medium">
+                                  {thread.subject}
+                                </p>
+                              )}
                               {thread.other_participant.practice_name && (
                                 <p className="text-xs text-muted-foreground truncate">
                                   {thread.other_participant.practice_name}
@@ -468,6 +540,15 @@ const Messages = () => {
             )}
           </Card>
         </div>
+
+        {/* New Message Dialog */}
+        <NewMessageDialog
+          isOpen={showNewMessageDialog}
+          onClose={() => setShowNewMessageDialog(false)}
+          onSend={handleStartNewMessage}
+          users={allUsers}
+          isSending={sendingMessage}
+        />
       </div>
     </div>
   );
