@@ -64,48 +64,17 @@ const useJobResponses = (jobId: string | undefined) => {
 
       if (threadsError) throw threadsError;
 
-      // Fetch direct job responses that are not part of a negotiation thread yet
-      const { data: directResponses, error: directResponsesError } = await supabase
-        .from("job_responses")
-        .select(`
-          *,
-          profiles!inner (
-            id,
-            user_id,
-            first_name,
-            last_name,
-            practice_areas,
-            rating_score,
-            review_count,
-            practice_description
-          )
-        `)
-        .eq("job_id", jobId)
-        .eq("is_active", true)
-        .order("created_at", { ascending: false });
-
-      if (directResponsesError) throw directResponsesError;
-
-      // Get IDs of responses that are already in negotiation threads
-      const threadResponseIds = new Set(
-        (threadsData || [])
-          .map(thread => thread.current_active_response?.id)
-          .filter(Boolean)
+      // Get all lawyer IDs that have negotiation threads
+      const lawyersWithThreads = new Set(
+        (threadsData || []).map(thread => thread.lawyer_id).filter(Boolean)
       );
 
-      // Filter direct responses to exclude those already in threads
-      const newDirectResponses = (directResponses || []).filter(
-        response => !threadResponseIds.has(response.id)
-      );
-
-      const processedResponses: JobResponse[] = [];
+      // Fetch direct job responses that are NOT part of any negotiation thread
+      let directResponses = [];
       
-      // Process responses from negotiation threads
-      for (const thread of threadsData || []) {
-        if (!thread.current_active_response) continue;
-
-        // Fetch all responses in this thread for history
-        const { data: threadResponses, error: threadResponsesError } = await supabase
+      if (lawyersWithThreads.size === 0) {
+        // If no negotiation threads exist, get all active responses
+        const { data, error } = await supabase
           .from("job_responses")
           .select(`
             *,
@@ -121,10 +90,43 @@ const useJobResponses = (jobId: string | undefined) => {
             )
           `)
           .eq("job_id", jobId)
-          .eq("lawyer_id", thread.lawyer_id)
-          .order("negotiation_round", { ascending: true });
+          .eq("is_active", true)
+          .order("created_at", { ascending: false });
+        
+        if (error) throw error;
+        directResponses = data || [];
+      } else {
+        // If negotiation threads exist, exclude those lawyers
+        const lawyerIdArray = Array.from(lawyersWithThreads);
+        const { data, error } = await supabase
+          .from("job_responses")
+          .select(`
+            *,
+            profiles!inner (
+              id,
+              user_id,
+              first_name,
+              last_name,
+              practice_areas,
+              rating_score,
+              review_count,
+              practice_description
+            )
+          `)
+          .eq("job_id", jobId)
+          .eq("is_active", true)
+          .not("lawyer_id", "in", `(${lawyerIdArray.map(id => `"${id}"`).join(",")})`)
+          .order("created_at", { ascending: false });
+        
+        if (error && error.code !== 'PGRST116') throw error;
+        directResponses = data || [];
+      }
 
-        if (threadResponsesError) throw threadResponsesError;
+      const processedResponses: JobResponse[] = [];
+      
+      // Process responses from negotiation threads (current active position only)
+      for (const thread of threadsData || []) {
+        if (!thread.current_active_response) continue;
 
         const currentResponse = thread.current_active_response;
         
@@ -140,15 +142,20 @@ const useJobResponses = (jobId: string | undefined) => {
           negotiationStatus = "awaiting_lawyer_response";
         }
 
+        // Get total count of responses in this thread for display
+        const { data: threadResponseCount } = await supabase
+          .from("job_responses")
+          .select("id", { count: "exact" })
+          .eq("job_id", jobId)
+          .eq("lawyer_id", thread.lawyer_id);
+
         // Add negotiation metadata to the response
         const processedResponse = {
           ...currentResponse,
-          negotiationThread: threadResponses || [],
           negotiationStatus,
-          threadCount: threadResponses?.length || 1,
+          threadCount: threadResponseCount?.length || 1,
           whose_turn: thread.whose_turn
         } as JobResponse & { 
-          negotiationThread: JobResponse[];
           negotiationStatus: string;
           threadCount: number;
           whose_turn: string;
@@ -157,16 +164,14 @@ const useJobResponses = (jobId: string | undefined) => {
         processedResponses.push(processedResponse);
       }
 
-      // Process direct responses (not in negotiation threads yet)
-      for (const response of newDirectResponses) {
+      // Process direct responses (lawyers who haven't started negotiation threads yet)
+      for (const response of directResponses || []) {
         const processedResponse = {
           ...response,
-          negotiationThread: [response],
           negotiationStatus: "new_response",
           threadCount: 1,
           whose_turn: "job_poster"
         } as JobResponse & { 
-          negotiationThread: JobResponse[];
           negotiationStatus: string;
           threadCount: number;
           whose_turn: string;
