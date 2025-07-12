@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,32 +9,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Link } from "react-router-dom";
 import { Search, Filter, MapPin, Clock, DollarSign } from "lucide-react";
 import Navigation from "@/components/Navigation";
-
-interface Job {
-  id: string;
-  job_title: string;
-  job_description: string;
-  practice_area_required: string;
-  urgency_level: string;
-  job_status: string;
-  budget_range_min?: number;
-  budget_range_max?: number;
-  posted_date: string;
-  location_requirements?: string;
-  confidentiality_level: string;
-  estimated_hours?: number;
-  matter_complexity: string;
-}
+import { JobQueries } from "@/lib/api/queries/jobQueries";
+import { Job, JobSearchCriteria } from "@/types/domains";
+import { useToast } from "@/hooks/use-toast";
 
 const Jobs = () => {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [filteredJobs, setFilteredJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [practiceAreaFilter, setPracticeAreaFilter] = useState("");
-  const [urgencyFilter, setUrgencyFilter] = useState("");
+  const [searchCriteria, setSearchCriteria] = useState<JobSearchCriteria>({
+    query: "",
+    practice_area: "",
+    urgency_level: [],
+    status: ["posted"],
+    limit: 20,
+    offset: 0
+  });
 
   useEffect(() => {
     if (!user) {
@@ -46,50 +37,44 @@ const Jobs = () => {
   }, [user, navigate]);
 
   useEffect(() => {
-    filterJobs();
-  }, [jobs, searchTerm, practiceAreaFilter, urgencyFilter]);
+    loadJobs();
+  }, [searchCriteria]);
 
   const loadJobs = async () => {
     try {
-      const { data, error } = await supabase
-        .from('jobs')
-        .select('*')
-        .eq('job_status', 'posted')
-        .or('timeout_date.is.null,timeout_date.gt.' + new Date().toISOString())
-        .order('posted_date', { ascending: false });
-
-      if (error) throw error;
-      if (data) {
-        setJobs(data);
-        setFilteredJobs(data);
-      }
+      setLoading(true);
+      const result = await JobQueries.getJobs(searchCriteria);
+      setJobs(result.data);
     } catch (error) {
       console.error('Error loading jobs:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load jobs. Please try again.",
+        variant: "destructive"
+      });
     } finally {
       setLoading(false);
     }
   };
 
-  const filterJobs = () => {
-    let filtered = jobs;
+  const handleSearchChange = (value: string) => {
+    setSearchCriteria(prev => ({ ...prev, query: value, offset: 0 }));
+  };
 
-    if (searchTerm) {
-      filtered = filtered.filter(job => 
-        job.job_title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        job.job_description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        job.practice_area_required.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
+  const handlePracticeAreaChange = (value: string) => {
+    setSearchCriteria(prev => ({ 
+      ...prev, 
+      practice_area: value === "all" ? "" : value,
+      offset: 0 
+    }));
+  };
 
-    if (practiceAreaFilter && practiceAreaFilter !== "all") {
-      filtered = filtered.filter(job => job.practice_area_required === practiceAreaFilter);
-    }
-
-    if (urgencyFilter && urgencyFilter !== "all") {
-      filtered = filtered.filter(job => job.urgency_level === urgencyFilter);
-    }
-
-    setFilteredJobs(filtered);
+  const handleUrgencyChange = (value: string) => {
+    setSearchCriteria(prev => ({ 
+      ...prev, 
+      urgency_level: value === "all" ? [] : [value as any],
+      offset: 0 
+    }));
   };
 
   const getUrgencyColor = (urgency: string) => {
@@ -140,12 +125,12 @@ const Jobs = () => {
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search jobs, descriptions, or practice areas..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  value={searchCriteria.query || ""}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   className="pl-10"
                 />
               </div>
-              <Select value={practiceAreaFilter} onValueChange={setPracticeAreaFilter}>
+              <Select value={searchCriteria.practice_area || "all"} onValueChange={handlePracticeAreaChange}>
                 <SelectTrigger>
                   <SelectValue placeholder="Practice Area" />
                 </SelectTrigger>
@@ -156,7 +141,7 @@ const Jobs = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={urgencyFilter} onValueChange={setUrgencyFilter}>
+              <Select value={searchCriteria.urgency_level?.[0] || "all"} onValueChange={handleUrgencyChange}>
                 <SelectTrigger>
                   <SelectValue placeholder="Urgency Level" />
                 </SelectTrigger>
@@ -175,7 +160,7 @@ const Jobs = () => {
         {/* Results */}
         <div className="flex items-center justify-between mb-6">
           <p className="text-muted-foreground">
-            {filteredJobs.length} opportunities found
+            {jobs.length} opportunities found
           </p>
           <div className="flex items-center space-x-2">
             <Button variant="outline" size="sm">
@@ -193,7 +178,7 @@ const Jobs = () => {
           </div>
         ) : (
           <div className="grid gap-6">
-            {filteredJobs.length === 0 ? (
+            {jobs.length === 0 ? (
               <Card>
                 <CardContent className="text-center py-12">
                   <p className="text-muted-foreground">No opportunities found matching your criteria.</p>
@@ -203,7 +188,7 @@ const Jobs = () => {
                 </CardContent>
               </Card>
             ) : (
-              filteredJobs.map((job) => (
+              jobs.map((job) => (
                 <Card key={job.id} className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => navigate(`/jobs/${job.id}`)}>
                   <CardHeader>
                     <div className="flex items-start justify-between">

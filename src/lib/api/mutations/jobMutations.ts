@@ -6,6 +6,19 @@ import {
 } from "@/types/domains";
 
 export class JobMutations {
+
+  /**
+   * Create job distributions
+   */
+  static async createJobDistributions(distributions: Array<{ job_id: string; member_id: string }>) {
+    const { data, error } = await supabase
+      .from('job_distributions')
+      .insert(distributions)
+      .select();
+
+    if (error) throw error;
+    return data;
+  }
   
   /**
    * Create a new job

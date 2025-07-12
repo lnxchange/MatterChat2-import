@@ -1,18 +1,23 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Save, Upload, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 import MemberSelector from "@/components/MemberSelector";
+import { JobMutations } from "@/lib/api/mutations/jobMutations";
+import { CreateJobRequest } from "@/types/domains";
 
 const PostJob = () => {
   const { user } = useAuth();
@@ -143,13 +148,7 @@ const PostJob = () => {
         hourly_rate_max: formData.budget_type === "hourly" && formData.hourly_max ? parseInt(formData.hourly_max) : null,
       };
 
-      const { data: jobResult, error } = await supabase
-        .from('jobs')
-        .insert([jobData])
-        .select()
-        .single();
-
-      if (error) throw error;
+      const jobResult = await JobMutations.createJob(jobData as CreateJobRequest, user.id);
 
       // If sending to selected members, create job distributions
       if (formData.distribution_method === "selected_members" || formData.distribution_method === "both") {
@@ -158,11 +157,10 @@ const PostJob = () => {
           member_id: memberId
         }));
 
-        const { error: distributionError } = await supabase
-          .from('job_distributions')
-          .insert(distributions);
+        try {
+          await JobMutations.createJobDistributions(distributions);
+        } catch (distributionError) {
 
-        if (distributionError) {
           console.error('Error creating job distributions:', distributionError);
           // Don't fail the whole operation, just log the error
         }

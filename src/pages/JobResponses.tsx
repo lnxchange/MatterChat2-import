@@ -8,6 +8,7 @@ import MessageDialog from "@/components/MessageDialog";
 import JobResponsesHeader from "@/components/job-responses/JobResponsesHeader";
 import JobSummaryCard from "@/components/job-responses/JobSummaryCard";
 import ResponsesList from "@/components/job-responses/ResponsesList";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import { useJobResponses } from "@/hooks/useJobResponses";
 import { JobResponse } from "@/types/jobResponse";
 import { 
@@ -182,58 +183,60 @@ const JobResponses = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navigation />
-      <div className="container mx-auto py-8 px-4">
-        <div className="max-w-6xl mx-auto">
-          <JobResponsesHeader 
-            jobId={jobId!}
-            jobTitle={job.job_title}
-            responseCount={responses.length}
-          />
-
-          <JobSummaryCard 
-            job={job}
-            responseCount={responses.length}
-          />
-
-          <ResponsesList
-            responses={responses}
-            job={job}
-            onAccept={handleAcceptResponse}
-            onReject={handleRejectResponse}
-            onCounterOffer={handleCounterOffer}
-            onMessage={setMessagingResponse}
-            onViewProfile={(lawyerId) => navigate(`/members/${lawyerId}`)}
-            processingResponse={processingResponse}
-          />
-
-          {/* Dialogs */}
-          {counterOfferResponse && (
-            <CounterOfferDialog
-              isOpen={!!counterOfferResponse}
-              onClose={() => setCounterOfferResponse(null)}
-              onSubmit={handleSubmitCounterOffer}
-              recipientName={`${counterOfferResponse.profiles.first_name} ${counterOfferResponse.profiles.last_name}`}
-              initialData={getCounterOfferInitialData(counterOfferResponse)}
-              isSubmitting={submittingCounterOffer}
+    <ErrorBoundary>
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="container mx-auto py-8 px-4">
+          <div className="max-w-6xl mx-auto">
+            <JobResponsesHeader 
+              jobId={jobId!}
+              jobTitle={job.job_title}
+              responseCount={responses.length}
             />
-          )}
 
-          {messagingResponse && (
-            <MessageDialog
-              isOpen={!!messagingResponse}
-              onClose={() => setMessagingResponse(null)}
-              onSend={handleSendMessage}
-              recipientName={`${messagingResponse.profiles.first_name} ${messagingResponse.profiles.last_name}`}
-              defaultSubject={job.job_title}
-              allowCustomSubject={false}
-              isSending={sendingMessage}
+            <JobSummaryCard 
+              job={job}
+              responseCount={responses.length}
             />
-          )}
+
+            <ResponsesList
+              responses={responses}
+              job={job}
+              onAccept={handleAcceptResponse}
+              onReject={handleRejectResponse}
+              onCounterOffer={handleCounterOffer}
+              onMessage={setMessagingResponse}
+              onViewProfile={(lawyerId) => navigate(`/members/${lawyerId}`)}
+              processingResponse={processingResponse}
+            />
+
+            {/* Dialogs */}
+            {counterOfferResponse && (
+              <CounterOfferDialog
+                isOpen={!!counterOfferResponse}
+                onClose={() => setCounterOfferResponse(null)}
+                onSubmit={handleSubmitCounterOffer}
+                recipientName={`${counterOfferResponse.profiles.first_name} ${counterOfferResponse.profiles.last_name}`}
+                initialData={getCounterOfferInitialData(counterOfferResponse)}
+                isSubmitting={submittingCounterOffer}
+              />
+            )}
+
+            {messagingResponse && (
+              <MessageDialog
+                isOpen={!!messagingResponse}
+                onClose={() => setMessagingResponse(null)}
+                onSend={handleSendMessage}
+                recipientName={`${messagingResponse.profiles.first_name} ${messagingResponse.profiles.last_name}`}
+                defaultSubject={job.job_title}
+                allowCustomSubject={false}
+                isSending={sendingMessage}
+              />
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </ErrorBoundary>
   );
 };
 
