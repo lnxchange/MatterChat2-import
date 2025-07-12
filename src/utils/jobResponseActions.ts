@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { JobResponse } from "@/types/jobResponse";
+import { detectChanges, formatChangeForNotification } from "./negotiationHelpers";
 
 export const acceptJobResponse = async (
   responseId: string, 
@@ -15,14 +16,33 @@ export const acceptJobResponse = async (
 
   if (updateError) throw updateError;
 
-  // Reject all other responses for this job
+  // Update negotiation thread status to accepted
+  const { error: threadUpdateError } = await supabase
+    .from("negotiation_threads")
+    .update({ thread_status: "accepted" })
+    .eq("job_id", jobId)
+    .eq("lawyer_id", lawyerId);
+
+  if (threadUpdateError) throw threadUpdateError;
+
+  // Reject all other active responses for this job
   const { error: rejectError } = await supabase
     .from("job_responses")
-    .update({ status: "rejected" })
+    .update({ status: "rejected", is_active: false })
     .eq("job_id", jobId)
-    .neq("id", responseId);
+    .neq("id", responseId)
+    .eq("is_active", true);
 
   if (rejectError) throw rejectError;
+
+  // Mark other negotiation threads as rejected
+  const { error: otherThreadsError } = await supabase
+    .from("negotiation_threads")
+    .update({ thread_status: "rejected" })
+    .eq("job_id", jobId)
+    .neq("lawyer_id", lawyerId);
+
+  if (otherThreadsError) throw otherThreadsError;
 
   // Create a matter for the accepted response
   const { data: matterData, error: matterError } = await supabase
@@ -67,7 +87,7 @@ export const submitCounterOffer = async (
   jobId: string,
   userId: string,
   counterOfferData: any,
-  counterOfferResponse: JobResponse,
+  currentResponse: JobResponse,
   job: any
 ) => {
   // Get current user's profile
@@ -79,10 +99,36 @@ export const submitCounterOffer = async (
 
   if (profileError) throw profileError;
 
-  // Update the existing response instead of creating a new one
-  const { error } = await supabase
+  // Get current negotiation thread
+  const { data: thread, error: threadError } = await supabase
+    .from("negotiation_threads")
+    .select("*")
+    .eq("job_id", jobId)
+    .eq("lawyer_id", currentResponse.lawyer_id)
+    .single();
+
+  if (threadError) throw threadError;
+
+  // Determine who is making the counter offer
+  const isJobPosterCountering = userId === job.posted_by;
+  const newNegotiationRound = currentResponse.negotiation_round ? currentResponse.negotiation_round + 1 : 2;
+
+  // Mark current response as inactive
+  await supabase
     .from("job_responses")
-    .update({
+    .update({ is_active: false })
+    .eq("id", currentResponse.id);
+
+  // Create new counter offer response
+  const { data: newResponse, error: newResponseError } = await supabase
+    .from("job_responses")
+    .insert([{
+      job_id: jobId,
+      lawyer_id: currentResponse.lawyer_id,
+      response_type: "counter_offer",
+      parent_response_id: currentResponse.id,
+      negotiation_round: newNegotiationRound,
+      is_active: true,
       payment_type: counterOfferData.payment_type,
       proposed_rate: counterOfferData.payment_type === "hourly" ? parseFloat(counterOfferData.proposed_rate) : null,
       fixed_price_amount: counterOfferData.payment_type === "fixed_price" ? parseFloat(counterOfferData.fixed_price_amount) : null,
@@ -92,20 +138,53 @@ export const submitCounterOffer = async (
       estimated_delivery_date: counterOfferData.estimated_delivery_date || null,
       counter_terms: counterOfferData.counter_terms || null,
       special_requirements: counterOfferData.special_requirements || null,
-      status: "submitted",
+      status: "submitted"
+    }])
+    .select()
+    .single();
+
+  if (newResponseError) throw newResponseError;
+
+  // Track changes for detailed notifications
+  const changes = detectChanges(currentResponse, counterOfferData);
+
+  // Record changes in negotiation_changes table
+  if (changes.length > 0) {
+    const changeRecords = changes.map(change => ({
+      from_response_id: currentResponse.id,
+      to_response_id: newResponse.id,
+      field_name: change.field,
+      old_value: change.old,
+      new_value: change.new,
+      change_type: "modified"
+    }));
+
+    await supabase
+      .from("negotiation_changes")
+      .insert(changeRecords);
+  }
+
+  // Update negotiation thread
+  const newTurn = isJobPosterCountering ? "lawyer" : "job_poster";
+  await supabase
+    .from("negotiation_threads")
+    .update({
+      current_active_response_id: newResponse.id,
+      whose_turn: newTurn,
       updated_at: new Date().toISOString()
     })
-    .eq("id", counterOfferResponse.id);
+    .eq("id", thread.id);
 
-  if (error) throw error;
+  // Create detailed notification
+  const recipientId = isJobPosterCountering ? currentResponse.lawyer_id : job.posted_by;
+  const changesSummary = formatChangeForNotification(changes);
 
-  // Create notification for the responding lawyer
   await supabase
     .from("notifications")
     .insert([{
-      user_id: counterOfferResponse.profiles.id,
+      user_id: recipientId,
       title: "Counter Offer Received",
-      content: `${profile.first_name} ${profile.last_name} has sent a counter offer for "${job.job_title}"`,
+      content: `${profile.first_name} ${profile.last_name} has sent a counter offer for "${job.job_title}". Changes: ${changesSummary || "Terms updated"}. Round ${newNegotiationRound}.`,
       type: "counter_offer",
       related_id: jobId
     }]);

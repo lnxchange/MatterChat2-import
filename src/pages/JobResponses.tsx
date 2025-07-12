@@ -90,6 +90,16 @@ const JobResponses = () => {
   };
 
   const handleCounterOffer = (response: JobResponse) => {
+    // Only allow counter-offers if it's the user's turn
+    const canCounter = (response as any).whose_turn === "job_poster";
+    if (!canCounter) {
+      toast({
+        title: "Cannot Counter",
+        description: "It's the lawyer's turn to respond to your last counter-offer.",
+        variant: "destructive"
+      });
+      return;
+    }
     setCounterOfferResponse(response);
   };
 

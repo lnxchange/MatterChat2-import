@@ -12,6 +12,11 @@ export interface JobResponse {
   status: string;
   created_at: string;
   lawyer_id: string;
+  response_type?: string;
+  parent_response_id?: string;
+  negotiation_round?: number;
+  is_active?: boolean;
+  change_summary?: string;
   negotiationStatus?: string;
   threadCount?: number;
   negotiationThread?: JobResponse[];

@@ -22,60 +22,75 @@ const ResponseActionsSection = ({
   processingResponse
 }: ResponseActionsSectionProps) => {
   const showActions = response.status === 'submitted' && response.negotiationStatus === 'awaiting_your_response';
+  const whoseTurn = (response as any).whose_turn;
+  const isYourTurn = whoseTurn === 'job_poster';
 
   return (
-    <div className="flex flex-wrap gap-3 pt-4 border-t">
-      {/* Show Accept/Reject/Counter if awaiting poster's response */}
-      {showActions && (
-        <>
-          <Button
-            onClick={() => onAccept(response.id, response.profiles.id)}
-            disabled={processingResponse === response.id}
-            className="flex-1 min-w-[140px] hover-scale"
-          >
-            <Check className="h-4 w-4 mr-2" />
-            Accept Response
-          </Button>
-          
-          <Button
-            variant="outline"
-            onClick={() => onReject(response.id)}
-            disabled={processingResponse === response.id}
-            className="hover-scale"
-          >
-            <X className="h-4 w-4 mr-2" />
-            Reject
-          </Button>
-          
-          <Button
-            variant="outline"
-            onClick={() => onCounterOffer(response)}
-            className="hover-scale"
-          >
-            <Reply className="h-4 w-4 mr-2" />
-            Counter Offer
-          </Button>
-        </>
+    <div className="space-y-3 pt-4 border-t">
+      {/* Turn indicator */}
+      {whoseTurn && (
+        <div className="flex items-center gap-2 text-sm">
+          <div className={`w-2 h-2 rounded-full ${isYourTurn ? 'bg-primary' : 'bg-muted'}`} />
+          <span className={isYourTurn ? 'text-primary font-medium' : 'text-muted-foreground'}>
+            {isYourTurn ? "Your turn to respond" : "Waiting for lawyer's response"}
+          </span>
+        </div>
       )}
 
-      {/* Always show Message and View Profile */}
-      <Button
-        variant="outline"
-        onClick={() => onMessage(response)}
-        className="hover-scale"
-      >
-        <MessageSquare className="h-4 w-4 mr-2" />
-        Message
-      </Button>
-      
-      <Button
-        variant="outline"
-        onClick={() => onViewProfile(response.profiles.user_id)}
-        className="hover-scale"
-      >
-        <FileText className="h-4 w-4 mr-2" />
-        View Profile
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        {/* Show Accept/Reject/Counter if awaiting poster's response */}
+        {showActions && isYourTurn && (
+          <>
+            <Button
+              onClick={() => onAccept(response.id, response.profiles.id)}
+              disabled={processingResponse === response.id}
+              className="flex-1 min-w-[140px] hover-scale"
+            >
+              <Check className="h-4 w-4 mr-2" />
+              Accept Response
+            </Button>
+            
+            <Button
+              variant="outline"
+              onClick={() => onReject(response.id)}
+              disabled={processingResponse === response.id}
+              className="hover-scale"
+            >
+              <X className="h-4 w-4 mr-2" />
+              Reject
+            </Button>
+            
+            <Button
+              variant="outline"
+              onClick={() => onCounterOffer(response)}
+              disabled={!isYourTurn}
+              className="hover-scale"
+            >
+              <Reply className="h-4 w-4 mr-2" />
+              Counter Offer
+            </Button>
+          </>
+        )}
+
+        {/* Always show Message and View Profile */}
+        <Button
+          variant="outline"
+          onClick={() => onMessage(response)}
+          className="hover-scale"
+        >
+          <MessageSquare className="h-4 w-4 mr-2" />
+          Message
+        </Button>
+        
+        <Button
+          variant="outline"
+          onClick={() => onViewProfile(response.profiles.user_id)}
+          className="hover-scale"
+        >
+          <FileText className="h-4 w-4 mr-2" />
+          View Profile
+        </Button>
+      </div>
     </div>
   );
 };

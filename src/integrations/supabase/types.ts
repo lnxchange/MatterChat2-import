@@ -141,52 +141,67 @@ export type Database = {
       }
       job_responses: {
         Row: {
+          change_summary: string | null
           counter_terms: string | null
           created_at: string | null
           estimated_delivery_date: string | null
           estimated_hours: number | null
           fixed_price_amount: number | null
           id: string
+          is_active: boolean | null
           job_id: string | null
           lawyer_id: string | null
+          negotiation_round: number | null
+          parent_response_id: string | null
           payment_terms: string | null
           payment_type: string | null
           proposed_rate: number | null
           proposed_start_date: string | null
+          response_type: string | null
           special_requirements: string | null
           status: string | null
           updated_at: string | null
         }
         Insert: {
+          change_summary?: string | null
           counter_terms?: string | null
           created_at?: string | null
           estimated_delivery_date?: string | null
           estimated_hours?: number | null
           fixed_price_amount?: number | null
           id?: string
+          is_active?: boolean | null
           job_id?: string | null
           lawyer_id?: string | null
+          negotiation_round?: number | null
+          parent_response_id?: string | null
           payment_terms?: string | null
           payment_type?: string | null
           proposed_rate?: number | null
           proposed_start_date?: string | null
+          response_type?: string | null
           special_requirements?: string | null
           status?: string | null
           updated_at?: string | null
         }
         Update: {
+          change_summary?: string | null
           counter_terms?: string | null
           created_at?: string | null
           estimated_delivery_date?: string | null
           estimated_hours?: number | null
           fixed_price_amount?: number | null
           id?: string
+          is_active?: boolean | null
           job_id?: string | null
           lawyer_id?: string | null
+          negotiation_round?: number | null
+          parent_response_id?: string | null
           payment_terms?: string | null
           payment_type?: string | null
           proposed_rate?: number | null
           proposed_start_date?: string | null
+          response_type?: string | null
           special_requirements?: string | null
           status?: string | null
           updated_at?: string | null
@@ -204,6 +219,13 @@ export type Database = {
             columns: ["lawyer_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_responses_parent_response_id_fkey"
+            columns: ["parent_response_id"]
+            isOneToOne: false
+            referencedRelation: "job_responses"
             referencedColumns: ["id"]
           },
         ]
@@ -468,6 +490,95 @@ export type Database = {
             columns: ["reply_to_id"]
             isOneToOne: false
             referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      negotiation_changes: {
+        Row: {
+          change_type: string | null
+          created_at: string | null
+          field_name: string
+          from_response_id: string | null
+          id: string
+          new_value: string | null
+          old_value: string | null
+          to_response_id: string
+        }
+        Insert: {
+          change_type?: string | null
+          created_at?: string | null
+          field_name: string
+          from_response_id?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          to_response_id: string
+        }
+        Update: {
+          change_type?: string | null
+          created_at?: string | null
+          field_name?: string
+          from_response_id?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          to_response_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "negotiation_changes_from_response_id_fkey"
+            columns: ["from_response_id"]
+            isOneToOne: false
+            referencedRelation: "job_responses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "negotiation_changes_to_response_id_fkey"
+            columns: ["to_response_id"]
+            isOneToOne: false
+            referencedRelation: "job_responses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      negotiation_threads: {
+        Row: {
+          created_at: string | null
+          current_active_response_id: string | null
+          id: string
+          job_id: string
+          lawyer_id: string
+          thread_status: string | null
+          updated_at: string | null
+          whose_turn: string
+        }
+        Insert: {
+          created_at?: string | null
+          current_active_response_id?: string | null
+          id?: string
+          job_id: string
+          lawyer_id: string
+          thread_status?: string | null
+          updated_at?: string | null
+          whose_turn: string
+        }
+        Update: {
+          created_at?: string | null
+          current_active_response_id?: string | null
+          id?: string
+          job_id?: string
+          lawyer_id?: string
+          thread_status?: string | null
+          updated_at?: string | null
+          whose_turn?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "negotiation_threads_current_active_response_id_fkey"
+            columns: ["current_active_response_id"]
+            isOneToOne: false
+            referencedRelation: "job_responses"
             referencedColumns: ["id"]
           },
         ]

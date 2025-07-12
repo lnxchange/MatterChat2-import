@@ -40,72 +40,88 @@ const useJobResponses = (jobId: string | undefined) => {
 
       if (profileError) throw profileError;
 
-      // Fetch ALL responses for this job, ordered chronologically
-      const { data: allResponsesData, error: responsesError } = await supabase
-        .from("job_responses")
+      // Fetch negotiation threads with their current active responses
+      const { data: threadsData, error: threadsError } = await supabase
+        .from("negotiation_threads")
         .select(`
           *,
-          profiles!inner (
-            id,
-            user_id,
-            first_name,
-            last_name,
-            practice_areas,
-            rating_score,
-            review_count,
-            practice_description
+          current_active_response:job_responses!negotiation_threads_current_active_response_id_fkey (
+            *,
+            profiles!inner (
+              id,
+              user_id,
+              first_name,
+              last_name,
+              practice_areas,
+              rating_score,
+              review_count,
+              practice_description
+            )
           )
         `)
         .eq("job_id", jobId)
-        .order("created_at", { ascending: true });
+        .eq("thread_status", "negotiating");
 
-      if (responsesError) throw responsesError;
+      if (threadsError) throw threadsError;
 
-      // Group responses by lawyer to create negotiation threads
-      // Exclude responses where the lawyer_id matches the current user (job poster's counter-offers)
-      const negotiationThreads = new Map<string, JobResponse[]>();
-      allResponsesData?.forEach((response) => {
-        const lawyerId = response.lawyer_id;
-        // Skip responses from the job poster themselves (counter-offers)
-        if (lawyerId !== currentUserProfile.id) {
-          if (!negotiationThreads.has(lawyerId)) {
-            negotiationThreads.set(lawyerId, []);
-          }
-          negotiationThreads.get(lawyerId)!.push(response);
-        }
-      });
-
-      // Process each thread to determine current state and latest response
+      // Fetch all responses for each thread to show negotiation history
       const processedResponses: JobResponse[] = [];
-      negotiationThreads.forEach((thread, lawyerId) => {
-        const latestResponse = thread[thread.length - 1];
+      
+      for (const thread of threadsData || []) {
+        if (!thread.current_active_response) continue;
+
+        // Fetch all responses in this thread for history
+        const { data: threadResponses, error: threadResponsesError } = await supabase
+          .from("job_responses")
+          .select(`
+            *,
+            profiles!inner (
+              id,
+              user_id,
+              first_name,
+              last_name,
+              practice_areas,
+              rating_score,
+              review_count,
+              practice_description
+            )
+          `)
+          .eq("job_id", jobId)
+          .eq("lawyer_id", thread.lawyer_id)
+          .order("negotiation_round", { ascending: true });
+
+        if (threadResponsesError) throw threadResponsesError;
+
+        const currentResponse = thread.current_active_response;
         
-        // For job posters viewing responses, the negotiation status depends on the latest response status
-        // and whether they need to take action
+        // Determine negotiation status based on whose turn it is and thread status
         let negotiationStatus = "new_response";
-        if (latestResponse.status === "accepted") {
+        if (currentResponse.status === "accepted") {
           negotiationStatus = "accepted";
-        } else if (latestResponse.status === "rejected") {
+        } else if (currentResponse.status === "rejected") {
           negotiationStatus = "rejected";
-        } else {
-          // If status is "submitted", the poster needs to review it
+        } else if (thread.whose_turn === "job_poster") {
           negotiationStatus = "awaiting_your_response";
+        } else {
+          negotiationStatus = "awaiting_lawyer_response";
         }
 
         // Add negotiation metadata to the response
         const processedResponse = {
-          ...latestResponse,
-          negotiationThread: thread,
+          ...currentResponse,
+          negotiationThread: threadResponses || [],
           negotiationStatus,
-          threadCount: thread.length
+          threadCount: threadResponses?.length || 1,
+          whose_turn: thread.whose_turn
         } as JobResponse & { 
           negotiationThread: JobResponse[];
           negotiationStatus: string;
           threadCount: number;
+          whose_turn: string;
         };
 
         processedResponses.push(processedResponse);
-      });
+      }
 
       setJob(jobData);
       setResponses(processedResponses);

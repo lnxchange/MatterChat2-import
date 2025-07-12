@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Badge } from "@/components/ui/badge";
-import { ChevronDown, History } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { JobResponse } from "@/types/jobResponse";
-import PaymentProposalSection from "./PaymentProposalSection";
-import TimelineSection from "./TimelineSection";
+import { Badge } from "@/components/ui/badge";
+import { formatDistanceToNow } from "date-fns";
 
 interface NegotiationHistorySectionProps {
   response: JobResponse;
@@ -14,70 +13,124 @@ interface NegotiationHistorySectionProps {
 const NegotiationHistorySection = ({ response }: NegotiationHistorySectionProps) => {
   const [isOpen, setIsOpen] = useState(false);
   
-  if (!response.negotiationThread || response.negotiationThread.length <= 1) {
+  const negotiationThread = response.negotiationThread || [];
+  const hasMultipleRounds = negotiationThread.length > 1;
+
+  if (!hasMultipleRounds) {
     return null;
   }
 
-  // Get all previous responses (excluding the latest one)
-  const previousResponses = response.negotiationThread.slice(0, -1);
+  const formatPrice = (resp: JobResponse) => {
+    if (resp.payment_type === "fixed_price") {
+      return `$${resp.fixed_price_amount?.toLocaleString() || 0}`;
+    }
+    if (resp.payment_type === "hourly" && resp.proposed_rate) {
+      const total = resp.estimated_hours ? resp.proposed_rate * resp.estimated_hours : 0;
+      return `$${resp.proposed_rate}/hr${resp.estimated_hours ? ` (Est. $${total.toLocaleString()})` : ''}`;
+    }
+    return "Not specified";
+  };
+
+  const getRoundType = (round: JobResponse, index: number) => {
+    if (index === 0) return "Initial Response";
+    return round.response_type === "counter_offer" ? `Counter Offer ${round.negotiation_round || index + 1}` : "Response";
+  };
+
+  const getRoundStatus = (round: JobResponse, index: number) => {
+    if (index === negotiationThread.length - 1) {
+      return "current";
+    }
+    return "superseded";
+  };
 
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-      <CollapsibleTrigger asChild>
-        <div className="flex items-center gap-2 p-3 bg-muted/30 rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
-          <History className="h-4 w-4" />
-          <span className="text-sm font-medium">
-            Previous Exchanges ({previousResponses.length})
-          </span>
-          <ChevronDown className={`h-4 w-4 ml-auto transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-        </div>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="mt-3">
-        <div className="space-y-3">
-          {previousResponses.map((prevResponse, index) => (
-            <Card key={prevResponse.id} className="border-l-2 border-l-muted">
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm">
-                    Exchange #{index + 1}
-                  </CardTitle>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-xs">
-                      {prevResponse.status}
-                    </Badge>
+    <div className="border-t pt-4">
+      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+        <CollapsibleTrigger asChild>
+          <Button variant="ghost" size="sm" className="flex items-center gap-2 p-0 h-auto">
+            {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            <span className="text-sm text-muted-foreground">
+              View Negotiation History ({negotiationThread.length} rounds)
+            </span>
+          </Button>
+        </CollapsibleTrigger>
+        
+        <CollapsibleContent className="pt-4">
+          <div className="space-y-4">
+            {negotiationThread.map((round, index) => {
+              const isActive = index === negotiationThread.length - 1;
+              const roundType = getRoundType(round, index);
+              const status = getRoundStatus(round, index);
+              
+              return (
+                <div
+                  key={round.id}
+                  className={`p-4 rounded-lg border ${
+                    isActive 
+                      ? 'border-primary bg-primary/5' 
+                      : 'border-muted bg-muted/30'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-medium text-sm">{roundType}</h4>
+                      <Badge 
+                        variant={isActive ? "default" : "secondary"}
+                        className="text-xs"
+                      >
+                        {status === "current" ? "Current" : "Superseded"}
+                      </Badge>
+                    </div>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(prevResponse.created_at).toLocaleDateString()}
+                      {formatDistanceToNow(new Date(round.created_at), { addSuffix: true })}
                     </span>
                   </div>
+                  
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-muted-foreground">Price: </span>
+                      <span className="font-medium">{formatPrice(round)}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Payment: </span>
+                      <span className="font-medium capitalize">{round.payment_type?.replace('_', ' ')}</span>
+                    </div>
+                    {round.payment_terms && (
+                      <div className="col-span-2">
+                        <span className="text-muted-foreground">Terms: </span>
+                        <span className="font-medium">{round.payment_terms}</span>
+                      </div>
+                    )}
+                    {round.proposed_start_date && (
+                      <div>
+                        <span className="text-muted-foreground">Start: </span>
+                        <span className="font-medium">
+                          {new Date(round.proposed_start_date).toLocaleDateString()}
+                        </span>
+                      </div>
+                    )}
+                    {round.estimated_delivery_date && (
+                      <div>
+                        <span className="text-muted-foreground">Delivery: </span>
+                        <span className="font-medium">
+                          {new Date(round.estimated_delivery_date).toLocaleDateString()}
+                        </span>
+                      </div>
+                    )}
+                    {round.counter_terms && (
+                      <div className="col-span-2">
+                        <span className="text-muted-foreground">Notes: </span>
+                        <span className="font-medium">{round.counter_terms}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </CardHeader>
-              <CardContent className="pt-0 space-y-3">
-                <PaymentProposalSection response={prevResponse} />
-                <TimelineSection response={prevResponse} />
-                
-                {prevResponse.counter_terms && (
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Counter Terms</p>
-                    <p className="text-xs bg-muted p-2 rounded text-muted-foreground">
-                      {prevResponse.counter_terms}
-                    </p>
-                  </div>
-                )}
-
-                {prevResponse.special_requirements && (
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Special Requirements</p>
-                    <p className="text-xs bg-muted p-2 rounded text-muted-foreground">
-                      {prevResponse.special_requirements}
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+              );
+            })}
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
   );
 };
 
