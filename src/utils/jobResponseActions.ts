@@ -79,11 +79,10 @@ export const submitCounterOffer = async (
 
   if (profileError) throw profileError;
 
+  // Update the existing response instead of creating a new one
   const { error } = await supabase
     .from("job_responses")
-    .insert([{
-      job_id: jobId,
-      lawyer_id: profile.id,
+    .update({
       payment_type: counterOfferData.payment_type,
       proposed_rate: counterOfferData.payment_type === "hourly" ? parseFloat(counterOfferData.proposed_rate) : null,
       fixed_price_amount: counterOfferData.payment_type === "fixed_price" ? parseFloat(counterOfferData.fixed_price_amount) : null,
@@ -93,8 +92,10 @@ export const submitCounterOffer = async (
       estimated_delivery_date: counterOfferData.estimated_delivery_date || null,
       counter_terms: counterOfferData.counter_terms || null,
       special_requirements: counterOfferData.special_requirements || null,
-      status: "submitted"
-    }]);
+      status: "submitted",
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", counterOfferResponse.id);
 
   if (error) throw error;
 
