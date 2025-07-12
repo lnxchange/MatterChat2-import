@@ -61,16 +61,6 @@ const ResponseActionsSection = ({
               <DollarSign className="h-4 w-4 mr-2" />
               Counter Offer
             </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onReject(response.id)}
-              disabled={processingResponse === response.id}
-            >
-              <Ban className="h-4 w-4 mr-2" />
-              Reject
-            </Button>
           </>
         )}
 
