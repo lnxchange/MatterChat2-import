@@ -64,9 +64,43 @@ const useJobResponses = (jobId: string | undefined) => {
 
       if (threadsError) throw threadsError;
 
-      // Fetch all responses for each thread to show negotiation history
+      // Fetch direct job responses that are not part of a negotiation thread yet
+      const { data: directResponses, error: directResponsesError } = await supabase
+        .from("job_responses")
+        .select(`
+          *,
+          profiles!inner (
+            id,
+            user_id,
+            first_name,
+            last_name,
+            practice_areas,
+            rating_score,
+            review_count,
+            practice_description
+          )
+        `)
+        .eq("job_id", jobId)
+        .eq("is_active", true)
+        .order("created_at", { ascending: false });
+
+      if (directResponsesError) throw directResponsesError;
+
+      // Get IDs of responses that are already in negotiation threads
+      const threadResponseIds = new Set(
+        (threadsData || [])
+          .map(thread => thread.current_active_response?.id)
+          .filter(Boolean)
+      );
+
+      // Filter direct responses to exclude those already in threads
+      const newDirectResponses = (directResponses || []).filter(
+        response => !threadResponseIds.has(response.id)
+      );
+
       const processedResponses: JobResponse[] = [];
       
+      // Process responses from negotiation threads
       for (const thread of threadsData || []) {
         if (!thread.current_active_response) continue;
 
@@ -113,6 +147,24 @@ const useJobResponses = (jobId: string | undefined) => {
           negotiationStatus,
           threadCount: threadResponses?.length || 1,
           whose_turn: thread.whose_turn
+        } as JobResponse & { 
+          negotiationThread: JobResponse[];
+          negotiationStatus: string;
+          threadCount: number;
+          whose_turn: string;
+        };
+
+        processedResponses.push(processedResponse);
+      }
+
+      // Process direct responses (not in negotiation threads yet)
+      for (const response of newDirectResponses) {
+        const processedResponse = {
+          ...response,
+          negotiationThread: [response],
+          negotiationStatus: "new_response",
+          threadCount: 1,
+          whose_turn: "job_poster"
         } as JobResponse & { 
           negotiationThread: JobResponse[];
           negotiationStatus: string;
