@@ -1,3 +1,4 @@
+import React from "react";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, UserCheck, Ban, DollarSign, User, Eye } from "lucide-react";
 import { JobResponse } from "@/types/jobResponse";
