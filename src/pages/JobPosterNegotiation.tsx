@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ArrowLeft, ChevronDown, MessageSquare, FileText, UserCheck, Ban, DollarSign } from "lucide-react";
+import { ArrowLeft, ChevronDown, MessageSquare, FileText, UserCheck, DollarSign } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import CounterOfferDialog from "@/components/CounterOfferDialog";
 import MessageDialog from "@/components/MessageDialog";
-import { submitCounterOffer, getCounterOfferInitialData, acceptJobResponse, rejectJobResponse } from "@/utils/jobResponseActions";
+import { submitCounterOffer, getCounterOfferInitialData, acceptJobResponse } from "@/utils/jobResponseActions";
 
 interface JobResponse {
   id: string;
@@ -210,35 +210,6 @@ const JobPosterNegotiation = () => {
     }
   };
 
-  const handleReject = async () => {
-    const latest = getLatestResponse();
-    if (!latest) return;
-
-    setProcessingResponse(latest.id);
-    try {
-      await rejectJobResponse(latest.id);
-      
-      toast({
-        title: "Response Rejected",
-        description: "The response has been rejected",
-      });
-
-      // Refresh data
-      setTimeout(() => {
-        fetchJobAndNegotiations();
-      }, 500);
-    } catch (error) {
-      console.error("Error rejecting response:", error);
-      toast({
-        title: "Error",
-        description: "Failed to reject response",
-        variant: "destructive",
-      });
-    } finally {
-      setProcessingResponse(null);
-    }
-  };
-
   const handleSubmitCounterOffer = async (counterOfferData: any) => {
     setSubmittingCounterOffer(true);
     try {
@@ -393,26 +364,15 @@ const JobPosterNegotiation = () => {
                 {responses.length > 0 && getNegotiationStatus() !== "Accepted" && getNegotiationStatus() !== "Rejected" && (
                   <>
                     {getNegotiationStatus() === "Your Turn" && (
-                      <>
-                        <Button
-                          variant="default"
-                          onClick={handleAccept}
-                          disabled={!!processingResponse}
-                          className="flex items-center gap-2"
-                        >
-                          <UserCheck className="h-4 w-4" />
-                          Accept
-                        </Button>
-                        <Button
-                          variant="outline"
-                          onClick={handleReject}
-                          disabled={!!processingResponse}
-                          className="flex items-center gap-2"
-                        >
-                          <Ban className="h-4 w-4" />
-                          Reject
-                        </Button>
-                      </>
+                      <Button
+                        variant="default"
+                        onClick={handleAccept}
+                        disabled={!!processingResponse}
+                        className="flex items-center gap-2"
+                      >
+                        <UserCheck className="h-4 w-4" />
+                        Accept
+                      </Button>
                     )}
                     <Button
                       variant="outline"
