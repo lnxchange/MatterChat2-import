@@ -176,18 +176,33 @@ export const submitCounterOffer = async (
     .eq("id", thread.id);
 
   // Create detailed notification
-  const recipientId = isJobPosterCountering ? currentResponse.lawyer_id : job.posted_by;
-  const changesSummary = formatChangeForNotification(changes);
+  let recipientId;
+  if (isJobPosterCountering) {
+    // Job poster is countering, notify the lawyer (use lawyer's profile ID)
+    recipientId = currentResponse.lawyer_id;
+  } else {
+    // Lawyer is countering, notify the job poster (need to get job poster's profile ID)
+    const { data: jobPosterProfile } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("user_id", job.posted_by)
+      .single();
+    recipientId = jobPosterProfile?.id;
+  }
+  
+  if (recipientId) {
+    const changesSummary = formatChangeForNotification(changes);
 
-  await supabase
-    .from("notifications")
-    .insert([{
-      user_id: recipientId,
-      title: "Counter Offer Received",
-      content: `${profile.first_name} ${profile.last_name} has sent a counter offer for "${job.job_title}". Changes: ${changesSummary || "Terms updated"}. Round ${newNegotiationRound}.`,
-      type: "counter_offer",
-      related_id: jobId
-    }]);
+    await supabase
+      .from("notifications")
+      .insert([{
+        user_id: recipientId,
+        title: "Counter Offer Received",
+        content: `${profile.first_name} ${profile.last_name} has sent a counter offer for "${job.job_title}". Changes: ${changesSummary || "Terms updated"}. Round ${newNegotiationRound}.`,
+        type: "counter_offer",
+        related_id: jobId
+      }]);
+  }
 };
 
 export const sendJobMessage = async (

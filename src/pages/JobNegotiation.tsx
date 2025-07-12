@@ -11,6 +11,7 @@ import { ArrowLeft, ChevronDown, MessageSquare, FileText } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import CounterOfferDialog from "@/components/CounterOfferDialog";
 import MessageDialog from "@/components/MessageDialog";
+import { submitCounterOffer, getCounterOfferInitialData } from "@/utils/jobResponseActions";
 
 interface JobResponse {
   id: string;
@@ -26,6 +27,9 @@ interface JobResponse {
   status: string;
   created_at: string;
   lawyer_id: string;
+  negotiation_round?: number;
+  parent_response_id?: string;
+  response_type?: string;
   profiles: {
     id: string;
     user_id: string;
@@ -156,48 +160,22 @@ const JobNegotiation = () => {
   const handleSubmitCounterOffer = async (counterOfferData: any) => {
     setSubmittingCounterOffer(true);
     try {
-      // Get current user's profile
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("user_id", user?.id)
-        .single();
+      const latestResponse = getLatestResponse();
+      if (!latestResponse) {
+        throw new Error("No existing response found for counter-offer");
+      }
 
-      if (profileError) throw profileError;
-
-      const { error } = await supabase
-        .from("job_responses")
-        .insert([{
-          job_id: jobId,
-          lawyer_id: profile.id,
-          payment_type: counterOfferData.payment_type,
-          proposed_rate: counterOfferData.payment_type === "hourly" ? parseFloat(counterOfferData.proposed_rate) : null,
-          fixed_price_amount: counterOfferData.payment_type === "fixed_price" ? parseFloat(counterOfferData.fixed_price_amount) : null,
-          payment_terms: counterOfferData.payment_terms,
-          estimated_hours: parseInt(counterOfferData.estimated_hours) || null,
-          proposed_start_date: counterOfferData.proposed_start_date || null,
-          estimated_delivery_date: counterOfferData.estimated_delivery_date || null,
-          counter_terms: counterOfferData.counter_terms || null,
-          special_requirements: counterOfferData.special_requirements || null,
-          status: "submitted"
-        }]);
-
-      if (error) throw error;
-
-      // Create notification for the job poster
-      await supabase
-        .from("notifications")
-        .insert([{
-          user_id: job.posted_by,
-          title: "Counter Offer Received",
-          content: `${profile.first_name} ${profile.last_name} has sent a counter offer for "${job.job_title}"`,
-          type: "counter_offer",
-          related_id: jobId
-        }]);
+      await submitCounterOffer(
+        jobId!,
+        user!.id,
+        counterOfferData,
+        latestResponse,
+        job
+      );
 
       toast({
         title: "Counter Offer Sent",
-        description: `Your counter offer has been sent to ${jobPoster?.first_name || 'the job poster'}`
+        description: `Your counter offer has been sent successfully`
       });
 
       setShowCounterOfferDialog(false);
@@ -254,29 +232,7 @@ const JobNegotiation = () => {
 
   const getCounterOfferData = () => {
     const latest = getLatestResponse();
-    if (!latest) return {
-      payment_type: "hourly" as "hourly" | "fixed_price",
-      proposed_rate: "",
-      fixed_price_amount: "",
-      estimated_hours: "",
-      proposed_start_date: "",
-      estimated_delivery_date: "",
-      payment_terms: "Net 30",
-      counter_terms: "",
-      special_requirements: ""
-    };
-
-    return {
-      payment_type: latest.payment_type as "hourly" | "fixed_price",
-      proposed_rate: latest.proposed_rate?.toString() || "",
-      fixed_price_amount: latest.fixed_price_amount?.toString() || "",
-      estimated_hours: latest.estimated_hours?.toString() || "",
-      proposed_start_date: latest.proposed_start_date || "",
-      estimated_delivery_date: latest.estimated_delivery_date || "",
-      payment_terms: latest.payment_terms || "Net 30",
-      counter_terms: "",
-      special_requirements: ""
-    };
+    return getCounterOfferInitialData(latest);
   };
 
   if (loading) {
