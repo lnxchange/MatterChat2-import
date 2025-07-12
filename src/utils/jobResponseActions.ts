@@ -99,15 +99,38 @@ export const submitCounterOffer = async (
 
   if (profileError) throw profileError;
 
-  // Get current negotiation thread
-  const { data: thread, error: threadError } = await supabase
+  // Get or create negotiation thread
+  let thread;
+  const { data: existingThread, error: threadError } = await supabase
     .from("negotiation_threads")
     .select("*")
     .eq("job_id", jobId)
     .eq("lawyer_id", currentResponse.lawyer_id)
     .single();
 
-  if (threadError) throw threadError;
+  if (threadError && threadError.code !== 'PGRST116') {
+    throw threadError;
+  }
+
+  if (!existingThread) {
+    // Create negotiation thread if it doesn't exist
+    const { data: newThread, error: createThreadError } = await supabase
+      .from("negotiation_threads")
+      .insert([{
+        job_id: jobId,
+        lawyer_id: currentResponse.lawyer_id,
+        current_active_response_id: currentResponse.id,
+        whose_turn: "job_poster",
+        thread_status: "negotiating"
+      }])
+      .select()
+      .single();
+
+    if (createThreadError) throw createThreadError;
+    thread = newThread;
+  } else {
+    thread = existingThread;
+  }
 
   // Determine who is making the counter offer
   const isJobPosterCountering = userId === job.posted_by;

@@ -127,7 +127,8 @@ const JobResponse = () => {
     setSubmitting(true);
 
     try {
-      const { error } = await supabase
+      // Create the job response
+      const { data: responseResult, error: responseError } = await supabase
         .from("job_responses")
         .insert([{
           job_id: jobId,
@@ -140,10 +141,27 @@ const JobResponse = () => {
           proposed_start_date: responseData.proposed_start_date || null,
           estimated_delivery_date: responseData.estimated_delivery_date || null,
           counter_terms: responseData.counter_terms || null,
-          special_requirements: responseData.special_requirements || null
+          special_requirements: responseData.special_requirements || null,
+          response_type: "initial",
+          status: "submitted"
+        }])
+        .select()
+        .single();
+
+      if (responseError) throw responseError;
+
+      // Create negotiation thread for this response
+      const { error: threadError } = await supabase
+        .from("negotiation_threads")
+        .insert([{
+          job_id: jobId,
+          lawyer_id: profile.id,
+          current_active_response_id: responseResult.id,
+          whose_turn: "job_poster",
+          thread_status: "negotiating"
         }]);
 
-      if (error) throw error;
+      if (threadError) throw threadError;
 
       // Create notification for job poster
       await supabase

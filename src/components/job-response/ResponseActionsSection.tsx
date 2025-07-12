@@ -21,9 +21,16 @@ const ResponseActionsSection = ({
   onViewProfile,
   processingResponse
 }: ResponseActionsSectionProps) => {
-  const showActions = response.status === 'submitted' && response.negotiationStatus === 'awaiting_your_response';
   const whoseTurn = (response as any).whose_turn;
   const isYourTurn = whoseTurn === 'job_poster';
+  const negotiationStatus = response.negotiationStatus;
+  
+  // Show actions for job posters when it's their turn or for new responses
+  const showJobPosterActions = response.status === 'submitted' && (
+    negotiationStatus === 'awaiting_your_response' || 
+    negotiationStatus === 'new_response' || 
+    isYourTurn
+  );
 
   return (
     <div className="space-y-3 pt-4 border-t">
@@ -38,8 +45,8 @@ const ResponseActionsSection = ({
       )}
 
       <div className="flex flex-wrap gap-3">
-        {/* Show Accept/Reject/Counter if awaiting poster's response */}
-        {showActions && isYourTurn && (
+        {/* Show Accept/Reject/Counter for job posters when appropriate */}
+        {showJobPosterActions && isYourTurn && (
           <>
             <Button
               onClick={() => onAccept(response.id, response.profiles.id)}
@@ -63,7 +70,7 @@ const ResponseActionsSection = ({
             <Button
               variant="outline"
               onClick={() => onCounterOffer(response)}
-              disabled={!isYourTurn}
+              disabled={processingResponse === response.id}
               className="hover-scale"
             >
               <Reply className="h-4 w-4 mr-2" />
