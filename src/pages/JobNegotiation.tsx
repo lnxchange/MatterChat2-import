@@ -51,6 +51,7 @@ const JobNegotiation = () => {
   const [job, setJob] = useState<any>(null);
   const [jobPoster, setJobPoster] = useState<any>(null);
   const [myResponses, setMyResponses] = useState<JobResponse[]>([]);
+  const [negotiationThread, setNegotiationThread] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showJobDetails, setShowJobDetails] = useState(false);
   
@@ -94,7 +95,20 @@ const JobNegotiation = () => {
 
       if (profileError) throw profileError;
 
-      // Fetch my responses to this job
+      // Check if there's a negotiation thread for this user
+      const { data: threadData, error: threadError } = await supabase
+        .from("negotiation_threads")
+        .select("*")
+        .eq("job_id", jobId)
+        .eq("lawyer_id", profile.id)
+        .single();
+
+      let negotiationThread = null;
+      if (!threadError && threadData) {
+        negotiationThread = threadData;
+      }
+
+      // Fetch my responses to this job (ordered newest first)
       const { data: responsesData, error: responsesError } = await supabase
         .from("job_responses")
         .select(`
@@ -112,13 +126,14 @@ const JobNegotiation = () => {
         `)
         .eq("job_id", jobId)
         .eq("lawyer_id", profile.id)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: false }); // Changed to descending for newest first
 
       if (responsesError) throw responsesError;
 
       setJob(jobData);
       setJobPoster(posterProfile);
       setMyResponses(responsesData || []);
+      setNegotiationThread(negotiationThread);
     } catch (error) {
       console.error("Error fetching data:", error);
       toast({
@@ -132,19 +147,29 @@ const JobNegotiation = () => {
   };
 
   const getLatestResponse = () => {
-    return myResponses[myResponses.length - 1];
+    return myResponses[0]; // Now that responses are ordered newest first
   };
 
   const getNegotiationStatus = () => {
     if (myResponses.length === 0) return "Not Responded";
     
     const latest = getLatestResponse();
-    switch (latest.status) {
-      case "submitted": return "Awaiting Review";
-      case "accepted": return "Accepted";
-      case "rejected": return "Rejected";
-      default: return "Under Review";
+    
+    // Check if the response was accepted or rejected
+    if (latest.status === "accepted") return "Accepted";
+    if (latest.status === "rejected") return "Rejected";
+    
+    // Check negotiation thread status if available
+    if (negotiationThread) {
+      if (negotiationThread.whose_turn === "lawyer") {
+        return "Your Turn";
+      } else if (negotiationThread.whose_turn === "job_poster") {
+        return "Awaiting Response";
+      }
     }
+    
+    // Fallback for responses not in a thread yet
+    return "Awaiting Review";
   };
 
   const getStatusColor = (status: string) => {
@@ -399,22 +424,36 @@ const JobNegotiation = () => {
                   </Button>
                 </div>
               ) : (
-                <div className="space-y-4">
-                  {myResponses.map((response, index) => (
-                    <div key={response.id} className="border rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <h4 className="font-medium">
-                          Response #{index + 1}
-                        </h4>
-                        <div className="flex items-center gap-2">
-                          <Badge variant={getStatusColor(response.status)}>
-                            {response.status}
-                          </Badge>
-                          <span className="text-sm text-muted-foreground">
-                            {new Date(response.created_at).toLocaleDateString()}
-                          </span>
-                        </div>
-                      </div>
+                 <div className="space-y-4">
+                   {myResponses.map((response, index) => {
+                     const isLatest = index === 0; // Since responses are now ordered newest first
+                     const roundNumber = myResponses.length - index;
+                     const responseType = response.response_type === "counter_offer" ? "Counter Offer" : "Response";
+                     const roundTitle = roundNumber === 1 ? "Initial Response" : `${responseType} #${roundNumber - 1}`;
+                     
+                     return (
+                       <div 
+                         key={response.id} 
+                         className={`border rounded-lg p-4 ${isLatest ? 'border-primary bg-primary/5' : 'border-muted'}`}
+                       >
+                         <div className="flex items-center justify-between mb-3">
+                           <div className="flex items-center gap-2">
+                             <h4 className="font-medium">{roundTitle}</h4>
+                             {isLatest && (
+                               <Badge variant="default" className="text-xs">
+                                 Current Position
+                               </Badge>
+                             )}
+                           </div>
+                           <div className="flex items-center gap-2">
+                             <Badge variant={getStatusColor(response.status)}>
+                               {response.status}
+                             </Badge>
+                             <span className="text-sm text-muted-foreground">
+                               {new Date(response.created_at).toLocaleDateString()}
+                             </span>
+                           </div>
+                         </div>
                       
                       <div className="grid md:grid-cols-2 gap-4 text-sm">
                         <div>
@@ -465,9 +504,10 @@ const JobNegotiation = () => {
                           <p className="text-muted-foreground mt-1">{response.special_requirements}</p>
                         </div>
                       )}
-                    </div>
-                  ))}
-                </div>
+                     </div>
+                     );
+                   })}
+                 </div>
               )}
             </CardContent>
           </Card>

@@ -136,7 +136,7 @@ const useJobResponses = (jobId: string | undefined) => {
           negotiationStatus = "rejected";
         } else if (thread.whose_turn === "job_poster") {
           negotiationStatus = "awaiting_your_response";
-        } else {
+        } else if (thread.whose_turn === "lawyer") {
           negotiationStatus = "awaiting_lawyer_response";
         }
 

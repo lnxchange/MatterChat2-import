@@ -14,8 +14,8 @@ const ResponseStatusBadge = ({ response }: ResponseStatusBadgeProps) => {
     switch (response.negotiationStatus) {
       case 'awaiting_your_response':
         return { variant: 'default', text: 'Your Turn' };
-      case 'awaiting_their_response':
-        return { variant: 'secondary', text: 'Awaiting Response' };
+      case 'awaiting_lawyer_response':
+        return { variant: 'secondary', text: 'Awaiting Lawyer Response' };
       case 'new_response':
         return { variant: 'outline', text: 'New Response' };
       default:

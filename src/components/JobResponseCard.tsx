@@ -36,6 +36,9 @@ const JobResponseCard = ({
                   {response.threadCount} exchanges
                 </Badge>
               )}
+              <Badge variant="secondary" className="text-xs">
+                Current Position
+              </Badge>
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">

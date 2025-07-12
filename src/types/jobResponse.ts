@@ -20,6 +20,7 @@ export interface JobResponse {
   negotiationStatus?: string;
   threadCount?: number;
   negotiationThread?: JobResponse[];
+  whose_turn?: string;
   profiles: {
     id: string;
     user_id: string;

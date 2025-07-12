@@ -14,9 +14,11 @@ const NegotiationHistorySection = ({ response }: NegotiationHistorySectionProps)
   const [isOpen, setIsOpen] = useState(false);
   
   const negotiationThread = response.negotiationThread || [];
-  const hasMultipleRounds = negotiationThread.length > 1;
+  // Exclude the current active response from history to avoid duplication
+  const historyThread = negotiationThread.slice(0, -1).reverse(); // Show newest first, excluding current
+  const hasHistory = historyThread.length > 0;
 
-  if (!hasMultipleRounds) {
+  if (!hasHistory) {
     return null;
   }
 
@@ -31,16 +33,18 @@ const NegotiationHistorySection = ({ response }: NegotiationHistorySectionProps)
     return "Not specified";
   };
 
-  const getRoundType = (round: JobResponse, index: number) => {
-    if (index === 0) return "Initial Response";
-    return round.response_type === "counter_offer" ? `Counter Offer ${round.negotiation_round || index + 1}` : "Response";
+  const getRoundType = (round: JobResponse, originalIndex: number) => {
+    if (originalIndex === 0) return "Initial Response";
+    return round.response_type === "counter_offer" ? `Counter Offer ${round.negotiation_round || originalIndex + 1}` : "Response";
   };
 
-  const getRoundStatus = (round: JobResponse, index: number) => {
-    if (index === negotiationThread.length - 1) {
-      return "current";
+  const getResponseAuthor = (round: JobResponse) => {
+    // Check if this is a job poster's counter-offer (response_type is counter_offer and it's not from lawyer)
+    if (round.response_type === "counter_offer" && !round.lawyer_id) {
+      return "Job Poster";
     }
-    return "superseded";
+    // Otherwise it's from the lawyer
+    return round.profiles ? `${round.profiles.first_name} ${round.profiles.last_name}` : "Lawyer";
   };
 
   return (
@@ -50,35 +54,29 @@ const NegotiationHistorySection = ({ response }: NegotiationHistorySectionProps)
           <Button variant="ghost" size="sm" className="flex items-center gap-2 p-0 h-auto">
             {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             <span className="text-sm text-muted-foreground">
-              View Negotiation History ({negotiationThread.length} rounds)
+              View Negotiation History ({historyThread.length} previous round{historyThread.length !== 1 ? 's' : ''})
             </span>
           </Button>
         </CollapsibleTrigger>
         
         <CollapsibleContent className="pt-4">
           <div className="space-y-4">
-            {negotiationThread.map((round, index) => {
-              const isActive = index === negotiationThread.length - 1;
-              const roundType = getRoundType(round, index);
-              const status = getRoundStatus(round, index);
+            {historyThread.map((round, historyIndex) => {
+              // Calculate original index in the full thread
+              const originalIndex = negotiationThread.length - 2 - historyIndex;
+              const roundType = getRoundType(round, originalIndex);
+              const author = getResponseAuthor(round);
               
               return (
                 <div
                   key={round.id}
-                  className={`p-4 rounded-lg border ${
-                    isActive 
-                      ? 'border-primary bg-primary/5' 
-                      : 'border-muted bg-muted/30'
-                  }`}
+                  className="p-4 rounded-lg border border-muted bg-muted/30"
                 >
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                       <h4 className="font-medium text-sm">{roundType}</h4>
-                      <Badge 
-                        variant={isActive ? "default" : "secondary"}
-                        className="text-xs"
-                      >
-                        {status === "current" ? "Current" : "Superseded"}
+                      <Badge variant="secondary" className="text-xs">
+                        by {author}
                       </Badge>
                     </div>
                     <span className="text-xs text-muted-foreground">
