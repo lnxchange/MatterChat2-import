@@ -22,9 +22,14 @@ export default {
 				// Core system colors
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
+				'input-border': 'hsl(var(--input-border))',
 				ring: 'hsl(var(--ring))',
 				background: 'hsl(var(--background))',
 				foreground: 'hsl(var(--foreground))',
+				
+				// Pure white utility for forms and content
+				white: '#ffffff',
+				'pure-white': '#ffffff',
 				
 				// Brand colors
 				pristine: 'hsl(var(--pristine))',

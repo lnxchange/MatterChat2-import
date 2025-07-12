@@ -32,7 +32,8 @@
     --destructive: 0 84% 60%;                   /* Error red */
     --destructive-foreground: 0 0% 100%;
     --border: 194 25% 45%;                      /* Parlour variant for borders */
-    --input: 0 0% 100%;                         /* Pure white inputs */
+    --input: 0 0% 100%;                         /* Pure white inputs for clarity */
+    --input-border: 0 0% 85%;                   /* Light gray input borders */
     --ring: var(--gatsby);                      /* Gold focus rings */
     --radius: 0.5rem;
     
@@ -65,7 +66,8 @@
     --destructive: 0 62% 50%;                   /* Darker error red */
     --destructive-foreground: 0 0% 100%;
     --border: 226 18% 40%;                      /* Lighter deco for borders */
-    --input: 226 18% 18%;                       /* Dark inputs */
+    --input: 0 0% 100%;                         /* Pure white inputs in dark mode too */
+    --input-border: 226 18% 50%;                /* Lighter borders for dark mode inputs */
     --ring: var(--gatsby);                      /* Gold focus rings */
     
     /* Dark mode brand variants */
@@ -155,10 +157,19 @@
     @apply bg-parlour/10 text-parlour border border-parlour/20;
   }
 
-  /* Enhanced form controls */
+  /* Enhanced form controls with pure white backgrounds */
   .input-elegant {
-    @apply border-2 border-border/30 focus:border-gatsby focus:ring-2 focus:ring-gatsby/20;
-    @apply transition-all duration-200 bg-input;
+    @apply border-2 border-input-border focus:border-gatsby focus:ring-2 focus:ring-gatsby/20;
+    @apply transition-all duration-200 bg-white text-foreground;
+  }
+  
+  /* Force white backgrounds on all input types */
+  input, textarea, select {
+    @apply bg-white border-input-border;
+  }
+  
+  input:focus, textarea:focus, select:focus {
+    @apply bg-white border-gatsby ring-2 ring-gatsby/20;
   }
 
   /* Navigation enhancements */
