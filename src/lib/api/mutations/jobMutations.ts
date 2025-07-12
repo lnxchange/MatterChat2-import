@@ -1,0 +1,226 @@
+import { supabase } from "@/integrations/supabase/client";
+import { 
+  CreateJobRequest, 
+  UpdateJobRequest, 
+  Job 
+} from "@/types/domains";
+
+export class JobMutations {
+  
+  /**
+   * Create a new job
+   */
+  static async createJob(jobData: CreateJobRequest, postedBy: string): Promise<Job> {
+    const { data, error } = await supabase
+      .from('jobs')
+      .insert({
+        ...jobData,
+        posted_by: postedBy,
+        posted_date: new Date().toISOString(),
+        job_status: 'posted'
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Update an existing job
+   */
+  static async updateJob(jobData: UpdateJobRequest): Promise<Job> {
+    const { id, ...updateData } = jobData;
+    
+    const { data, error } = await supabase
+      .from('jobs')
+      .update({
+        ...updateData,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Delete a job
+   */
+  static async deleteJob(jobId: string, userId: string): Promise<void> {
+    const { error } = await supabase
+      .from('jobs')
+      .delete()
+      .eq('id', jobId)
+      .eq('posted_by', userId); // Ensure only owner can delete
+
+    if (error) throw error;
+  }
+
+  /**
+   * Update job status
+   */
+  static async updateJobStatus(
+    jobId: string, 
+    status: 'posted' | 'in_progress' | 'completed' | 'cancelled',
+    userId: string
+  ): Promise<Job> {
+    const { data, error } = await supabase
+      .from('jobs')
+      .update({ 
+        job_status: status,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', jobId)
+      .eq('posted_by', userId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Cancel expired jobs (admin function)
+   */
+  static async cancelExpiredJobs(): Promise<number> {
+    const now = new Date().toISOString();
+    
+    const { data, error } = await supabase
+      .from('jobs')
+      .update({ 
+        job_status: 'cancelled',
+        updated_at: now
+      })
+      .lte('timeout_date', now)
+      .eq('job_status', 'posted')
+      .select('id');
+
+    if (error) throw error;
+    return data?.length || 0;
+  }
+
+  /**
+   * Extend job deadline
+   */
+  static async extendJobDeadline(
+    jobId: string, 
+    newDeadline: string,
+    userId: string
+  ): Promise<Job> {
+    const { data, error } = await supabase
+      .from('jobs')
+      .update({ 
+        timeline_deadline: newDeadline,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', jobId)
+      .eq('posted_by', userId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Update job budget
+   */
+  static async updateJobBudget(
+    jobId: string,
+    budgetMin: number | null,
+    budgetMax: number | null,
+    userId: string
+  ): Promise<Job> {
+    const { data, error } = await supabase
+      .from('jobs')
+      .update({ 
+        budget_range_min: budgetMin,
+        budget_range_max: budgetMax,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', jobId)
+      .eq('posted_by', userId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Add required skills to job
+   */
+  static async updateJobSkills(
+    jobId: string,
+    skills: string[],
+    userId: string
+  ): Promise<Job> {
+    const { data, error } = await supabase
+      .from('jobs')
+      .update({ 
+        required_skills: skills,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', jobId)
+      .eq('posted_by', userId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Mark job as featured (admin function)
+   */
+  static async markJobAsFeatured(jobId: string, featured: boolean = true): Promise<Job> {
+    // Note: This would require adding a 'featured' column to jobs table
+    const { data, error } = await supabase
+      .from('jobs')
+      .update({ 
+        updated_at: new Date().toISOString()
+        // featured: featured // Uncomment when column is added
+      })
+      .eq('id', jobId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Clone a job (create copy with new ID)
+   */
+  static async cloneJob(jobId: string, userId: string): Promise<Job> {
+    // First get the original job
+    const { data: originalJob, error: fetchError } = await supabase
+      .from('jobs')
+      .select('*')
+      .eq('id', jobId)
+      .eq('posted_by', userId)
+      .single();
+
+    if (fetchError) throw fetchError;
+
+    // Create new job with modified data
+    const { id, created_at, updated_at, posted_date, ...jobData } = originalJob;
+    
+    const { data, error } = await supabase
+      .from('jobs')
+      .insert({
+        ...jobData,
+        job_title: `${jobData.job_title} (Copy)`,
+        posted_date: new Date().toISOString(),
+        job_status: 'posted'
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+}
