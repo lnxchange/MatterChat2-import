@@ -250,7 +250,7 @@ const MemberProfile = () => {
                      originalSrc={member.original_profile_picture}
                      alt={`${member.first_name} ${member.last_name}`}
                      fallbackText={`${member.first_name} ${member.last_name}`}
-                     size="md"
+                     size="xl"
                    />
                   <div>
                     <CardTitle className="text-2xl">
