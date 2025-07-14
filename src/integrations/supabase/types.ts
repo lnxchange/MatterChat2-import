@@ -709,6 +709,7 @@ export type Database = {
           linkedin: string | null
           member_status: Database["public"]["Enums"]["member_status"] | null
           membership_since: string | null
+          original_profile_picture: string | null
           phone: string | null
           practice_areas: string[] | null
           practice_description: string | null
@@ -746,6 +747,7 @@ export type Database = {
           linkedin?: string | null
           member_status?: Database["public"]["Enums"]["member_status"] | null
           membership_since?: string | null
+          original_profile_picture?: string | null
           phone?: string | null
           practice_areas?: string[] | null
           practice_description?: string | null
@@ -783,6 +785,7 @@ export type Database = {
           linkedin?: string | null
           member_status?: Database["public"]["Enums"]["member_status"] | null
           membership_since?: string | null
+          original_profile_picture?: string | null
           phone?: string | null
           practice_areas?: string[] | null
           practice_description?: string | null

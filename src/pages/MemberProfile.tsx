@@ -13,6 +13,7 @@ import { ArrowLeft, MessageSquare, Star, CheckCircle, MapPin, Calendar, User, Ma
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 import { ProfileImage } from "@/components/ProfileImage";
+import { ProfileImageDialog } from "@/components/ProfileImageDialog";
 
 interface MemberProfile {
   id: string;
@@ -30,6 +31,7 @@ interface MemberProfile {
   membership_since: string;
   specialization_tags: string[];
   profile_picture?: string;
+  original_profile_picture?: string;
   email: string;
   phone?: string;
   website?: string;
@@ -242,13 +244,14 @@ const MemberProfile = () => {
           <Card>
             <CardHeader>
               <div className="flex items-start justify-between">
-                <div className="flex items-start space-x-4">
-                  <ProfileImage
-                    src={member.profile_picture}
-                    alt={`${member.first_name} ${member.last_name}`}
-                    fallbackText={`${member.first_name} ${member.last_name}`}
-                    size="md"
-                  />
+                 <div className="flex items-start space-x-4">
+                   <ProfileImageDialog
+                     src={member.profile_picture}
+                     originalSrc={member.original_profile_picture}
+                     alt={`${member.first_name} ${member.last_name}`}
+                     fallbackText={`${member.first_name} ${member.last_name}`}
+                     size="md"
+                   />
                   <div>
                     <CardTitle className="text-2xl">
                       {member.first_name} {member.last_name}

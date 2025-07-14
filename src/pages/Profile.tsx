@@ -10,6 +10,7 @@ import { ArrowLeft, User, CheckCircle, MapPin, Calendar, Mail, Phone, Globe, Lin
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 import { ProfileImage } from "@/components/ProfileImage";
+import { ProfileImageDialog } from "@/components/ProfileImageDialog";
 
 interface Profile {
   id: string;
@@ -27,6 +28,7 @@ interface Profile {
   membership_since?: string;
   specialization_tags?: string[];
   profile_picture?: string;
+  original_profile_picture?: string;
   email: string;
   phone?: string;
   website?: string;
@@ -168,26 +170,13 @@ const Profile = () => {
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div className="flex items-start space-x-6">
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <div>
-                        <ProfileImage
-                          src={profile.profile_picture}
-                          alt={`${profile.first_name} ${profile.last_name}`}
-                          fallbackText={`${profile.first_name} ${profile.last_name}`}
-                          size="lg"
-                          onClick={() => {}}
-                        />
-                      </div>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-2xl">
-                      <img 
-                        src={profile.profile_picture || ''} 
-                        alt={`${profile.first_name} ${profile.last_name}`}
-                        className="w-full h-auto rounded-lg"
-                      />
-                    </DialogContent>
-                  </Dialog>
+                  <ProfileImageDialog
+                    src={profile.profile_picture}
+                    originalSrc={profile.original_profile_picture}
+                    alt={`${profile.first_name} ${profile.last_name}`}
+                    fallbackText={`${profile.first_name} ${profile.last_name}`}
+                    size="lg"
+                  />
                   <div>
                     <CardTitle className="text-2xl">
                       {profile.first_name} {profile.last_name}

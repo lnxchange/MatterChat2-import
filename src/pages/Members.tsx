@@ -15,6 +15,7 @@ import { Users, Search, MessageSquare, Star, MapPin, Calendar, User } from "luci
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 import { ProfileImage } from "@/components/ProfileImage";
+import { ProfileImageDialog } from "@/components/ProfileImageDialog";
 
 interface Member {
   id: string;
@@ -32,6 +33,7 @@ interface Member {
   membership_since: string;
   specialization_tags: string[];
   profile_picture?: string;
+  original_profile_picture?: string;
 }
 
 const Members = () => {
@@ -265,13 +267,14 @@ const Members = () => {
               <Card key={member.id} className="hover:shadow-lg transition-shadow">
                  <CardHeader>
                    <div className="flex items-start justify-between">
-                      <div className="flex items-start space-x-3">
-                        <ProfileImage
-                          src={member.profile_picture}
-                          alt={`${member.first_name} ${member.last_name}`}
-                          fallbackText={`${member.first_name} ${member.last_name}`}
-                          size="sm"
-                        />
+                       <div className="flex items-start space-x-3">
+                         <ProfileImageDialog
+                           src={member.profile_picture}
+                           originalSrc={member.original_profile_picture}
+                           alt={`${member.first_name} ${member.last_name}`}
+                           fallbackText={`${member.first_name} ${member.last_name}`}
+                           size="sm"
+                         />
                        <div>
                          <CardTitle className="text-lg">
                            {member.first_name} {member.last_name}

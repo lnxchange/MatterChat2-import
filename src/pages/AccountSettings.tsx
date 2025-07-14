@@ -341,36 +341,56 @@ const AccountSettings = () => {
   };
 
   const handleCropComplete = async (croppedImageBlob: Blob) => {
-    if (!user) return;
+    if (!user || !selectedImageFile) return;
 
     try {
       setUploading(true);
       
-      // Create unique filename with user folder structure
-      const fileName = `${user.id}/${Date.now()}.jpg`;
-      
-      // Upload cropped image to Supabase Storage
-      const { data: uploadData, error: uploadError } = await supabase.storage
+      // Upload original image first
+      const originalFileName = `${user.id}/original-${Date.now()}.jpg`;
+      const { error: originalUploadError } = await supabase.storage
         .from('profile-images')
-        .upload(fileName, croppedImageBlob, {
+        .upload(originalFileName, selectedImageFile, {
+          cacheControl: '3600',
+          upsert: false,
+          contentType: selectedImageFile.type
+        });
+
+      if (originalUploadError) {
+        throw originalUploadError;
+      }
+
+      // Get original image public URL
+      const { data: { publicUrl: originalPublicUrl } } = supabase.storage
+        .from('profile-images')
+        .getPublicUrl(originalFileName);
+
+      // Upload cropped image
+      const croppedFileName = `${user.id}/${Date.now()}.jpg`;
+      const { error: croppedUploadError } = await supabase.storage
+        .from('profile-images')
+        .upload(croppedFileName, croppedImageBlob, {
           cacheControl: '3600',
           upsert: false,
           contentType: 'image/jpeg'
         });
 
-      if (uploadError) {
-        throw uploadError;
+      if (croppedUploadError) {
+        throw croppedUploadError;
       }
 
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
+      // Get cropped image public URL
+      const { data: { publicUrl: croppedPublicUrl } } = supabase.storage
         .from('profile-images')
-        .getPublicUrl(fileName);
+        .getPublicUrl(croppedFileName);
 
-      // Update profile in database
+      // Update profile in database with both URLs
       const { error: updateError } = await supabase
         .from('profiles')
-        .update({ profile_picture: publicUrl })
+        .update({ 
+          profile_picture: croppedPublicUrl,
+          original_profile_picture: originalPublicUrl
+        })
         .eq('user_id', user.id);
 
       if (updateError) {
@@ -378,7 +398,7 @@ const AccountSettings = () => {
       }
 
       // Update local state
-      setProfilePicture(publicUrl);
+      setProfilePicture(croppedPublicUrl);
       
       toast({
         title: "Success",
