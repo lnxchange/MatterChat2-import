@@ -22,6 +22,7 @@ const Navigation = () => {
     { path: '/members', label: 'Members' },
     { path: '/messages', label: 'Messages' },
     { path: '/profile', label: 'Profile' },
+    { path: '/account-settings', label: 'Settings' },
   ];
 
   const handleNavClick = () => {
