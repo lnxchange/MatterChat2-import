@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { ArrowLeft, User, CheckCircle, MapPin, Calendar, Mail, Phone, Globe, Linkedin, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
@@ -165,16 +166,27 @@ const Profile = () => {
           <Card>
             <CardHeader>
               <div className="flex items-start justify-between">
-                <div className="flex items-start space-x-4">
-                  <div className="h-20 w-20 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
+                <div className="flex items-start space-x-6">
+                  <div className="h-32 w-32 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
                     {profile.profile_picture ? (
-                      <img 
-                        src={profile.profile_picture} 
-                        alt={`${profile.first_name} ${profile.last_name}`}
-                        className="h-full w-full object-cover"
-                      />
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <img 
+                            src={profile.profile_picture} 
+                            alt={`${profile.first_name} ${profile.last_name}`}
+                            className="h-full w-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                          />
+                        </DialogTrigger>
+                        <DialogContent className="max-w-2xl">
+                          <img 
+                            src={profile.profile_picture} 
+                            alt={`${profile.first_name} ${profile.last_name}`}
+                            className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
+                          />
+                        </DialogContent>
+                      </Dialog>
                     ) : (
-                      <User className="h-10 w-10 text-primary" />
+                      <User className="h-16 w-16 text-primary" />
                     )}
                   </div>
                   <div>
