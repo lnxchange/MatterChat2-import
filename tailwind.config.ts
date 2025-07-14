@@ -18,6 +18,9 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: {
+				ojuju: ['Ojuju', 'sans-serif'],
+			},
 			colors: {
 				// Core system colors
 				border: 'hsl(var(--border))',
