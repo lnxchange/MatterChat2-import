@@ -11,7 +11,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
-import { ArrowLeft, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Save, Trash2, Eye, Camera, User } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 interface Profile {
@@ -27,6 +28,15 @@ interface Profile {
   website: string | null;
   address: string | null;
   preferred_communication: string | null;
+  practice_description: string | null;
+  collaboration_interest: 'instructing' | 'picking_up_work' | 'both' | null;
+  abn: string | null;
+  work_specialties: string | null;
+  education: string | null;
+  interests: string | null;
+  achievements: string | null;
+  profile_picture: string | null;
+  specialization_tags: string[] | null;
 }
 
 const AccountSettings = () => {
@@ -37,7 +47,7 @@ const AccountSettings = () => {
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   
-  // Form states
+  // Form states - expanded to include all profile fields
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -49,6 +59,16 @@ const AccountSettings = () => {
   const [website, setWebsite] = useState("");
   const [address, setAddress] = useState("");
   const [preferredCommunication, setPreferredCommunication] = useState("");
+  const [practiceDescription, setPracticeDescription] = useState("");
+  const [collaborationInterest, setCollaborationInterest] = useState<'instructing' | 'picking_up_work' | 'both'>('both');
+  const [abn, setAbn] = useState("");
+  const [workSpecialties, setWorkSpecialties] = useState("");
+  const [education, setEducation] = useState("");
+  const [interests, setInterests] = useState("");
+  const [achievements, setAchievements] = useState("");
+  const [profilePicture, setProfilePicture] = useState("");
+  const [specializationTags, setSpecializationTags] = useState("");
+  const [uploading, setUploading] = useState(false);
   
   // Password change
   const [currentPassword, setCurrentPassword] = useState("");
@@ -99,6 +119,15 @@ const AccountSettings = () => {
         setWebsite(data.website || "");
         setAddress(data.address || "");
         setPreferredCommunication(data.preferred_communication || "");
+        setPracticeDescription(data.practice_description || "");
+        setCollaborationInterest(data.collaboration_interest || 'both');
+        setAbn(data.abn || "");
+        setWorkSpecialties(data.work_specialties || "");
+        setEducation(data.education || "");
+        setInterests(data.interests || "");
+        setAchievements(data.achievements || "");
+        setProfilePicture(data.profile_picture || "");
+        setSpecializationTags(data.specialization_tags?.join(", ") || "");
       }
     } catch (error) {
       console.error('Error loading profile:', error);
@@ -121,6 +150,15 @@ const AccountSettings = () => {
         website,
         address,
         preferred_communication: preferredCommunication,
+        practice_description: practiceDescription,
+        collaboration_interest: collaborationInterest,
+        abn,
+        work_specialties: workSpecialties,
+        education,
+        interests,
+        achievements,
+        profile_picture: profilePicture,
+        specialization_tags: specializationTags ? specializationTags.split(",").map(tag => tag.trim()) : null,
         updated_at: new Date().toISOString(),
       };
 
@@ -265,6 +303,77 @@ const AccountSettings = () => {
     }
   };
 
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    // Check file size (limit to 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "File Too Large",
+        description: "Please select an image smaller than 5MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Check file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid File Type",
+        description: "Please select an image file.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      // Delete old profile image if exists
+      if (profilePicture) {
+        const oldImagePath = profilePicture.split('/').pop();
+        if (oldImagePath) {
+          await supabase.storage
+            .from('profile-images')
+            .remove([`${user.id}/${oldImagePath}`]);
+        }
+      }
+
+      // Upload new image
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}.${fileExt}`;
+      const filePath = `${user.id}/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('profile-images')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('profile-images')
+        .getPublicUrl(filePath);
+
+      // Update state
+      setProfilePicture(publicUrl);
+
+      toast({
+        title: "Profile Image Updated",
+        description: "Your profile image has been uploaded. Don't forget to save your changes.",
+      });
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast({
+        title: "Upload Failed",
+        description: "Failed to upload profile image. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   if (!user) return null;
 
   if (loading) {
@@ -293,10 +402,17 @@ const AccountSettings = () => {
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Dashboard
           </Button>
-          <div>
+          <div className="flex-1">
             <h1 className="text-3xl font-bold">Account Settings</h1>
             <p className="text-muted-foreground">Manage your account preferences and profile information</p>
           </div>
+          <Button
+            variant="outline"
+            onClick={() => navigate("/profile")}
+          >
+            <Eye className="h-4 w-4 mr-2" />
+            View Profile
+          </Button>
         </div>
 
         <Tabs defaultValue="profile" className="space-y-6">
@@ -316,6 +432,44 @@ const AccountSettings = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
+                {/* Profile Picture Section */}
+                <div className="flex items-center space-x-4">
+                  <div className="relative">
+                    <div className="h-20 w-20 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden">
+                      {profilePicture ? (
+                        <img 
+                          src={profilePicture} 
+                          alt="Profile" 
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <User className="h-10 w-10 text-primary" />
+                      )}
+                    </div>
+                    <div className="absolute -bottom-1 -right-1">
+                      <label htmlFor="profile-image-upload" className="cursor-pointer">
+                        <div className="h-7 w-7 bg-primary rounded-full flex items-center justify-center hover:bg-primary/80 transition-colors">
+                          <Camera className="h-4 w-4 text-primary-foreground" />
+                        </div>
+                      </label>
+                      <input
+                        id="profile-image-upload"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        className="hidden"
+                        disabled={uploading}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">Profile Picture</p>
+                    <p className="text-xs text-muted-foreground">
+                      {uploading ? "Uploading..." : "Click the camera icon to upload a new picture"}
+                    </p>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="firstName">First Name</Label>
@@ -417,12 +571,105 @@ const AccountSettings = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="preferredCommunication">Preferred Communication Method</Label>
+                  <Label htmlFor="practiceDescription">Practice Description</Label>
+                  <Textarea
+                    id="practiceDescription"
+                    value={practiceDescription}
+                    onChange={(e) => setPracticeDescription(e.target.value)}
+                    placeholder="Brief description of your practice and expertise..."
+                    rows={3}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="workSpecialties">Work I Like Doing / Am Particularly Good At</Label>
+                  <Textarea
+                    id="workSpecialties"
+                    value={workSpecialties}
+                    onChange={(e) => setWorkSpecialties(e.target.value)}
+                    placeholder="Describe the type of work you enjoy most or excel at..."
+                    rows={3}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="collaborationInterest">Collaboration Interest</Label>
+                    <Select
+                      value={collaborationInterest}
+                      onValueChange={(value: 'instructing' | 'picking_up_work' | 'both') => setCollaborationInterest(value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="instructing">Instructing Others</SelectItem>
+                        <SelectItem value="picking_up_work">Picking Up Work</SelectItem>
+                        <SelectItem value="both">Both</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="preferredCommunication">Preferred Communication Method</Label>
+                    <Input
+                      id="preferredCommunication"
+                      value={preferredCommunication}
+                      onChange={(e) => setPreferredCommunication(e.target.value)}
+                      placeholder="e.g., Email, Phone, Video Call"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="abn">ABN</Label>
                   <Input
-                    id="preferredCommunication"
-                    value={preferredCommunication}
-                    onChange={(e) => setPreferredCommunication(e.target.value)}
-                    placeholder="e.g., Email, Phone, Video Call"
+                    id="abn"
+                    value={abn}
+                    onChange={(e) => setAbn(e.target.value)}
+                    placeholder="Australian Business Number"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="specializationTags">Specialization Tags (comma-separated)</Label>
+                  <Input
+                    id="specializationTags"
+                    value={specializationTags}
+                    onChange={(e) => setSpecializationTags(e.target.value)}
+                    placeholder="e.g., Litigation, Corporate, M&A"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="education">Education</Label>
+                  <Textarea
+                    id="education"
+                    value={education}
+                    onChange={(e) => setEducation(e.target.value)}
+                    placeholder="Your educational background..."
+                    rows={3}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="interests">Interests</Label>
+                  <Textarea
+                    id="interests"
+                    value={interests}
+                    onChange={(e) => setInterests(e.target.value)}
+                    placeholder="Your personal and professional interests..."
+                    rows={3}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="achievements">Achievements</Label>
+                  <Textarea
+                    id="achievements"
+                    value={achievements}
+                    onChange={(e) => setAchievements(e.target.value)}
+                    placeholder="Notable achievements, awards, or recognitions..."
+                    rows={3}
                   />
                 </div>
 

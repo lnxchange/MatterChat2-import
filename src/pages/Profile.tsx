@@ -50,9 +50,6 @@ const Profile = () => {
   const { toast } = useToast();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -104,139 +101,6 @@ const Profile = () => {
     }
   };
 
-  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !user) return;
-
-    // Check file size (limit to 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      toast({
-        title: "File Too Large",
-        description: "Please select an image smaller than 5MB.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Check file type
-    if (!file.type.startsWith('image/')) {
-      toast({
-        title: "Invalid File Type",
-        description: "Please select an image file.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setUploading(true);
-    try {
-      // Delete old profile image if exists
-      if (profile?.profile_picture) {
-        const oldImagePath = profile.profile_picture.split('/').pop();
-        if (oldImagePath) {
-          await supabase.storage
-            .from('profile-images')
-            .remove([`${user.id}/${oldImagePath}`]);
-        }
-      }
-
-      // Upload new image
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}.${fileExt}`;
-      const filePath = `${user.id}/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('profile-images')
-        .upload(filePath, file);
-
-      if (uploadError) throw uploadError;
-
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from('profile-images')
-        .getPublicUrl(filePath);
-
-      // Update profile with new image URL
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ profile_picture: publicUrl })
-        .eq('user_id', user.id);
-
-      if (updateError) throw updateError;
-
-      // Update local state
-      updateProfile('profile_picture', publicUrl);
-
-      toast({
-        title: "Profile Image Updated",
-        description: "Your profile image has been successfully updated.",
-      });
-    } catch (error) {
-      console.error('Error uploading image:', error);
-      toast({
-        title: "Upload Failed",
-        description: "Failed to upload profile image. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const handleSave = async () => {
-    if (!profile || !user) return;
-
-    setSaving(true);
-    try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          practice_name: profile.practice_name,
-          first_name: profile.first_name,
-          last_name: profile.last_name,
-          phone: profile.phone,
-          address: profile.address,
-          practice_areas: profile.practice_areas,
-          practice_description: profile.practice_description,
-          collaboration_interest: profile.collaboration_interest,
-          website: profile.website,
-          abn: profile.abn,
-          linkedin: profile.linkedin,
-          preferred_communication: profile.preferred_communication,
-          specialization_tags: profile.specialization_tags,
-          profile_picture: profile.profile_picture,
-          about_me: profile.about_me,
-          work_specialties: profile.work_specialties,
-          education: profile.education,
-          interests: profile.interests,
-          achievements: profile.achievements
-        })
-        .eq('user_id', user.id);
-
-      if (error) throw error;
-
-      toast({
-        title: "Profile Updated",
-        description: "Your profile has been successfully updated.",
-      });
-      setIsEditing(false);
-    } catch (error) {
-      console.error('Error updating profile:', error);
-      toast({
-        title: "Error Updating Profile",
-        description: "There was an error updating your profile.",
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const updateProfile = (field: keyof Profile, value: any) => {
-    if (profile) {
-      setProfile({ ...profile, [field]: value });
-    }
-  };
 
   if (!user) return null;
 
@@ -258,23 +122,12 @@ const Profile = () => {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold mb-2">Professional Profile</h1>
-            <p className="text-muted-foreground">Manage your professional information and credentials</p>
+            <p className="text-muted-foreground">View your profile as others see it</p>
           </div>
           <div className="flex items-center space-x-2">
-            {isEditing ? (
-              <>
-                <Button variant="outline" onClick={() => setIsEditing(false)}>
-                  Cancel
-                </Button>
-                <Button onClick={handleSave} disabled={saving}>
-                  {saving ? "Saving..." : "Save Changes"}
-                </Button>
-              </>
-            ) : (
-              <Button onClick={() => setIsEditing(true)}>
-                Edit Profile
-              </Button>
-            )}
+            <Button onClick={() => navigate("/account-settings")}>
+              Edit Profile
+            </Button>
           </div>
         </div>
 
@@ -285,40 +138,20 @@ const Profile = () => {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-4">
-                    <div className="relative">
-                      <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden">
-                        {profile.profile_picture ? (
-                          <img 
-                            src={profile.profile_picture} 
-                            alt="Profile" 
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <User className="h-8 w-8 text-primary" />
-                        )}
-                      </div>
-                      {isEditing && (
-                        <div className="absolute -bottom-1 -right-1">
-                          <label htmlFor="profile-image-upload" className="cursor-pointer">
-                            <div className="h-6 w-6 bg-primary rounded-full flex items-center justify-center hover:bg-primary/80 transition-colors">
-                              <Camera className="h-3 w-3 text-primary-foreground" />
-                            </div>
-                          </label>
-                          <input
-                            id="profile-image-upload"
-                            type="file"
-                            accept="image/*"
-                            onChange={handleImageUpload}
-                            className="hidden"
-                            disabled={uploading}
-                          />
-                        </div>
+                    <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden">
+                      {profile.profile_picture ? (
+                        <img 
+                          src={profile.profile_picture} 
+                          alt="Profile" 
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <User className="h-8 w-8 text-primary" />
                       )}
                     </div>
                     <div>
                       <CardTitle>
                         {profile.first_name} {profile.last_name}
-                        {uploading && <span className="text-sm text-muted-foreground ml-2">(Uploading...)</span>}
                       </CardTitle>
                       <CardDescription>
                         {profile.practice_name || "Legal Professional"}
@@ -342,8 +175,8 @@ const Profile = () => {
                     <Input
                       id="first_name"
                       value={profile.first_name || ""}
-                      onChange={(e) => updateProfile('first_name', e.target.value)}
-                      disabled={!isEditing}
+                      disabled
+                      className="bg-muted"
                     />
                   </div>
                   <div>
@@ -351,8 +184,8 @@ const Profile = () => {
                     <Input
                       id="last_name"
                       value={profile.last_name || ""}
-                      onChange={(e) => updateProfile('last_name', e.target.value)}
-                      disabled={!isEditing}
+                      disabled
+                      className="bg-muted"
                     />
                   </div>
                 </div>
@@ -373,8 +206,8 @@ const Profile = () => {
                     <Input
                       id="phone"
                       value={profile.phone || ""}
-                      onChange={(e) => updateProfile('phone', e.target.value)}
-                      disabled={!isEditing}
+                      disabled
+                      className="bg-muted"
                       placeholder="+61 xxx xxx xxx"
                     />
                   </div>
@@ -385,8 +218,8 @@ const Profile = () => {
                   <Input
                     id="address"
                     value={profile.address || ""}
-                    onChange={(e) => updateProfile('address', e.target.value)}
-                    disabled={!isEditing}
+                    disabled
+                    className="bg-muted"
                     placeholder="Professional address"
                   />
                 </div>
@@ -405,8 +238,8 @@ const Profile = () => {
                   <Textarea
                     id="about_me"
                     value={profile.about_me || ""}
-                    onChange={(e) => updateProfile('about_me', e.target.value)}
-                    disabled={!isEditing}
+                    disabled
+                    className="bg-muted"
                     placeholder="Tell others about yourself, your background, and what drives you..."
                     rows={4}
                   />
@@ -426,8 +259,8 @@ const Profile = () => {
                   <Input
                     id="practice_name"
                     value={profile.practice_name || ""}
-                    onChange={(e) => updateProfile('practice_name', e.target.value)}
-                    disabled={!isEditing}
+                    disabled
+                    className="bg-muted"
                     placeholder="Your law firm or practice name"
                   />
                 </div>
@@ -437,8 +270,8 @@ const Profile = () => {
                   <Textarea
                     id="practice_description"
                     value={profile.practice_description || ""}
-                    onChange={(e) => updateProfile('practice_description', e.target.value)}
-                    disabled={!isEditing}
+                    disabled
+                    className="bg-muted"
                     placeholder="Brief description of your practice and expertise..."
                     rows={4}
                   />
@@ -449,8 +282,8 @@ const Profile = () => {
                   <Textarea
                     id="work_specialties"
                     value={profile.work_specialties || ""}
-                    onChange={(e) => updateProfile('work_specialties', e.target.value)}
-                    disabled={!isEditing}
+                    disabled
+                    className="bg-muted"
                     placeholder="Describe the type of work you enjoy most or excel at..."
                     rows={3}
                   />
@@ -461,10 +294,9 @@ const Profile = () => {
                     <Label htmlFor="collaboration_interest">Collaboration Interest</Label>
                     <Select
                       value={profile.collaboration_interest}
-                      onValueChange={(value) => updateProfile('collaboration_interest', value)}
-                      disabled={!isEditing}
+                      disabled
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="bg-muted">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -479,8 +311,8 @@ const Profile = () => {
                     <Input
                       id="preferred_communication"
                       value={profile.preferred_communication || ""}
-                      onChange={(e) => updateProfile('preferred_communication', e.target.value)}
-                      disabled={!isEditing}
+                      disabled
+                      className="bg-muted"
                       placeholder="Email, Phone, Video"
                     />
                   </div>
@@ -492,8 +324,8 @@ const Profile = () => {
                     <Input
                       id="website"
                       value={profile.website || ""}
-                      onChange={(e) => updateProfile('website', e.target.value)}
-                      disabled={!isEditing}
+                      disabled
+                      className="bg-muted"
                       placeholder="https://yourfirm.com.au"
                     />
                   </div>
@@ -502,8 +334,8 @@ const Profile = () => {
                     <Input
                       id="linkedin"
                       value={profile.linkedin || ""}
-                      onChange={(e) => updateProfile('linkedin', e.target.value)}
-                      disabled={!isEditing}
+                      disabled
+                      className="bg-muted"
                       placeholder="https://linkedin.com/in/yourprofile"
                     />
                   </div>
@@ -514,8 +346,8 @@ const Profile = () => {
                   <Input
                     id="abn"
                     value={profile.abn || ""}
-                    onChange={(e) => updateProfile('abn', e.target.value)}
-                    disabled={!isEditing}
+                    disabled
+                    className="bg-muted"
                     placeholder="Australian Business Number"
                   />
                 </div>
@@ -534,8 +366,8 @@ const Profile = () => {
                   <Textarea
                     id="education"
                     value={profile.education || ""}
-                    onChange={(e) => updateProfile('education', e.target.value)}
-                    disabled={!isEditing}
+                    disabled
+                    className="bg-muted"
                     placeholder="University degrees, certifications, professional qualifications..."
                     rows={4}
                   />
@@ -546,8 +378,8 @@ const Profile = () => {
                   <Textarea
                     id="achievements"
                     value={profile.achievements || ""}
-                    onChange={(e) => updateProfile('achievements', e.target.value)}
-                    disabled={!isEditing}
+                    disabled
+                    className="bg-muted"
                     placeholder="Professional achievements, awards, notable cases, publications..."
                     rows={3}
                   />
@@ -567,8 +399,8 @@ const Profile = () => {
                   <Textarea
                     id="interests"
                     value={profile.interests || ""}
-                    onChange={(e) => updateProfile('interests', e.target.value)}
-                    disabled={!isEditing}
+                    disabled
+                    className="bg-muted"
                     placeholder="What do you enjoy doing outside of work? Hobbies, sports, travel, reading..."
                     rows={3}
                   />
