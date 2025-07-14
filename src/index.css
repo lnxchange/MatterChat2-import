@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Ojuju:wght@800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Climate+Crisis&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -87,23 +87,22 @@
     font-family: 'Helvetica Neue', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Ojuju', sans-serif;
-    font-weight: 800;
+    font-family: 'Climate Crisis', serif;
     letter-spacing: 0.05em !important;
     @apply text-foreground;
   }
   
-  /* Apply letter-spacing to any element using Ojuju font */
+  /* Apply letter-spacing to any element using Climate Crisis font */
   * {
-    &[style*="Ojuju"], 
-    &[class*="font-ojuju"] {
+    &[style*="Climate Crisis"], 
+    &[class*="font-climate"] {
       letter-spacing: 0.05em !important;
     }
   }
   
-  /* Global Ojuju font family rule */
-  [style*="font-family: 'Ojuju'"],
-  [style*="font-family:Ojuju"] {
+  /* Global Climate Crisis font family rule */
+  [style*="font-family: 'Climate Crisis'"],
+  [style*="font-family:Climate Crisis"] {
     letter-spacing: 0.05em !important;
   }
 }
