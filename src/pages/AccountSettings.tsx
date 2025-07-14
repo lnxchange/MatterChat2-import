@@ -346,8 +346,8 @@ const AccountSettings = () => {
     try {
       setUploading(true);
       
-      // Create unique filename
-      const fileName = `${user.id}-${Date.now()}.jpg`;
+      // Create unique filename with user folder structure
+      const fileName = `${user.id}/${Date.now()}.jpg`;
       
       // Upload cropped image to Supabase Storage
       const { data: uploadData, error: uploadError } = await supabase.storage
