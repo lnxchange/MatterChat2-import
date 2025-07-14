@@ -4,48 +4,41 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Link } from "react-router-dom";
-import { Save, User, Star, CheckCircle, Camera, Upload } from "lucide-react";
+import { ArrowLeft, User, CheckCircle, MapPin, Calendar, Mail, Phone, Globe, Linkedin, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 
 interface Profile {
   id: string;
-  practice_name?: string;
+  user_id: string;
   first_name?: string;
   last_name?: string;
+  practice_name?: string;
+  practice_areas?: string[];
+  practice_description?: string;
+  collaboration_interest?: 'instructing' | 'picking_up_work' | 'both';
+  verification_status?: string;
+  rating_score?: number;
+  review_count?: number;
+  address?: string;
+  membership_since?: string;
+  specialization_tags?: string[];
+  profile_picture?: string;
   email: string;
   phone?: string;
-  address?: string;
-  practice_areas?: string[];
-  member_status: string;
-  membership_since: string;
-  practice_description?: string;
-  collaboration_interest: 'instructing' | 'picking_up_work' | 'both';
   website?: string;
-  abn?: string;
   linkedin?: string;
   about_me?: string;
   work_specialties?: string;
   education?: string;
   interests?: string;
   achievements?: string;
-  verification_status: string;
-  rating_score: number;
-  review_count: number;
   preferred_communication?: string;
-  time_zone: string;
-  specialization_tags?: string[];
-  profile_picture?: string;
 }
 
 const Profile = () => {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -101,339 +94,273 @@ const Profile = () => {
     }
   };
 
+  const getCollaborationBadge = (interest?: string) => {
+    switch (interest) {
+      case 'instructing': return { text: 'Instructing', variant: 'default' as const };
+      case 'picking_up_work': return { text: 'Available', variant: 'secondary' as const };
+      case 'both': return { text: 'Both', variant: 'outline' as const };
+      default: return { text: interest || 'Not specified', variant: 'outline' as const };
+    }
+  };
+
+  const getVerificationColor = (status?: string) => {
+    switch (status) {
+      case 'verified': return 'default';
+      case 'pending': return 'secondary';
+      default: return 'outline';
+    }
+  };
 
   if (!user) return null;
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground">Loading profile...</p>
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8 flex items-center justify-center">
+          <p className="text-muted-foreground">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold mb-4">Profile Not Found</h1>
+            <p className="text-muted-foreground mb-6">Your profile information could not be loaded.</p>
+            <Button onClick={() => navigate("/account-settings")}>
+              <Settings className="h-4 w-4 mr-2" />
+              Go to Settings
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Navigation */}
       <Navigation />
-
+      
       <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold mb-2">Professional Profile</h1>
-            <p className="text-muted-foreground">View your profile as others see it</p>
-          </div>
-          <div className="flex items-center space-x-2">
-            <Button onClick={() => navigate("/account-settings")}>
-              Edit Profile
-            </Button>
-          </div>
+          <Button variant="ghost" onClick={() => navigate("/dashboard")}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Dashboard
+          </Button>
+          
+          <Button onClick={() => navigate("/account-settings")}>
+            <Settings className="h-4 w-4 mr-2" />
+            Edit Profile
+          </Button>
         </div>
 
-        {profile && (
-          <div className="space-y-8">
-            {/* Profile Summary */}
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-4">
-                    <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden">
-                      {profile.profile_picture ? (
-                        <img 
-                          src={profile.profile_picture} 
-                          alt="Profile" 
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <User className="h-8 w-8 text-primary" />
+        <div className="space-y-8">
+          {/* Profile Header */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-start justify-between">
+                <div className="flex items-start space-x-4">
+                  <div className="h-20 w-20 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
+                    {profile.profile_picture ? (
+                      <img 
+                        src={profile.profile_picture} 
+                        alt={`${profile.first_name} ${profile.last_name}`}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <User className="h-10 w-10 text-primary" />
+                    )}
+                  </div>
+                  <div>
+                    <CardTitle className="text-2xl">
+                      {profile.first_name} {profile.last_name}
+                    </CardTitle>
+                    {profile.practice_name && (
+                      <CardDescription className="text-lg font-medium">
+                        {profile.practice_name}
+                      </CardDescription>
+                    )}
+                    <div className="flex items-center space-x-4 mt-2 text-sm text-muted-foreground">
+                      {profile.address && (
+                        <div className="flex items-center">
+                          <MapPin className="h-4 w-4 mr-1" />
+                          <span>{profile.address}</span>
+                        </div>
+                      )}
+                      {profile.membership_since && (
+                        <div className="flex items-center">
+                          <Calendar className="h-4 w-4 mr-1" />
+                          <span>Member since {new Date(profile.membership_since).getFullYear()}</span>
+                        </div>
                       )}
                     </div>
-                    <div>
-                      <CardTitle>
-                        {profile.first_name} {profile.last_name}
-                      </CardTitle>
-                      <CardDescription>
-                        {profile.practice_name || "Legal Professional"}
-                      </CardDescription>
-                    </div>
                   </div>
                 </div>
-              </CardHeader>
-            </Card>
-
-            {/* Basic Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Basic Information</CardTitle>
-                <CardDescription>Your fundamental professional details</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="first_name">First Name</Label>
-                    <Input
-                      id="first_name"
-                      value={profile.first_name || ""}
-                      disabled
-                      className="bg-muted"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="last_name">Last Name</Label>
-                    <Input
-                      id="last_name"
-                      value={profile.last_name || ""}
-                      disabled
-                      className="bg-muted"
-                    />
-                  </div>
+                <div className="flex flex-col items-end space-y-2">
+                  <Badge {...getCollaborationBadge(profile.collaboration_interest)}>
+                    {getCollaborationBadge(profile.collaboration_interest).text}
+                  </Badge>
+                  {profile.verification_status && (
+                    <Badge variant={getVerificationColor(profile.verification_status) as any}>
+                      <CheckCircle className="h-3 w-3 mr-1" />
+                      {profile.verification_status === 'verified' ? 'Verified' : 
+                       profile.verification_status === 'pending' ? 'Pending' : 'Unverified'}
+                    </Badge>
+                  )}
                 </div>
+              </div>
+            </CardHeader>
+          </Card>
 
-
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      value={profile.email}
-                      disabled
-                      className="bg-muted"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="phone">Phone</Label>
-                    <Input
-                      id="phone"
-                      value={profile.phone || ""}
-                      disabled
-                      className="bg-muted"
-                      placeholder="+61 xxx xxx xxx"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="address">Address</Label>
-                  <Input
-                    id="address"
-                    value={profile.address || ""}
-                    disabled
-                    className="bg-muted"
-                    placeholder="Professional address"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* About Me */}
+          {/* About Me */}
+          {profile.about_me && (
             <Card>
               <CardHeader>
                 <CardTitle>About Me</CardTitle>
-                <CardDescription>Tell others about yourself</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="about_me">About Me</Label>
-                  <Textarea
-                    id="about_me"
-                    value={profile.about_me || ""}
-                    disabled
-                    className="bg-muted"
-                    placeholder="Tell others about yourself, your background, and what drives you..."
-                    rows={4}
-                  />
-                </div>
+              <CardContent>
+                <p className="text-muted-foreground whitespace-pre-wrap">{profile.about_me}</p>
               </CardContent>
             </Card>
+          )}
 
-            {/* Professional Details */}
+          {/* Professional Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Professional Information</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {profile.practice_description && (
+                <div>
+                  <h4 className="font-medium mb-2">Practice Description</h4>
+                  <p className="text-muted-foreground whitespace-pre-wrap">{profile.practice_description}</p>
+                </div>
+              )}
+
+              {profile.work_specialties && (
+                <div>
+                  <h4 className="font-medium mb-2">Work I Like Doing / Am Particularly Good At</h4>
+                  <p className="text-muted-foreground whitespace-pre-wrap">{profile.work_specialties}</p>
+                </div>
+              )}
+
+              {profile.practice_areas && profile.practice_areas.length > 0 && (
+                <div>
+                  <h4 className="font-medium mb-2">Practice Areas</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {profile.practice_areas.map((area, index) => (
+                      <Badge key={index} variant="outline">
+                        {area}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {profile.specialization_tags && profile.specialization_tags.length > 0 && (
+                <div>
+                  <h4 className="font-medium mb-2">Specializations</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {profile.specialization_tags.map((tag, index) => (
+                      <Badge key={index} variant="secondary">
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Education & Achievements */}
+          {(profile.education || profile.achievements) && (
             <Card>
               <CardHeader>
-                <CardTitle>Professional Details</CardTitle>
-                <CardDescription>Your legal expertise and practice information</CardDescription>
+                <CardTitle>Education & Achievements</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="practice_name">Practice Name</Label>
-                  <Input
-                    id="practice_name"
-                    value={profile.practice_name || ""}
-                    disabled
-                    className="bg-muted"
-                    placeholder="Your law firm or practice name"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="practice_description">Practice Description</Label>
-                  <Textarea
-                    id="practice_description"
-                    value={profile.practice_description || ""}
-                    disabled
-                    className="bg-muted"
-                    placeholder="Brief description of your practice and expertise..."
-                    rows={4}
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="work_specialties">Work I Like Doing / Am Particularly Good At</Label>
-                  <Textarea
-                    id="work_specialties"
-                    value={profile.work_specialties || ""}
-                    disabled
-                    className="bg-muted"
-                    placeholder="Describe the type of work you enjoy most or excel at..."
-                    rows={3}
-                  />
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-4">
+              <CardContent className="space-y-6">
+                {profile.education && (
                   <div>
-                    <Label htmlFor="collaboration_interest">Collaboration Interest</Label>
-                    <Select
-                      value={profile.collaboration_interest}
-                      disabled
-                    >
-                      <SelectTrigger className="bg-muted">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="instructing">Instructing Others</SelectItem>
-                        <SelectItem value="picking_up_work">Picking Up Work</SelectItem>
-                        <SelectItem value="both">Both</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <h4 className="font-medium mb-2">Education</h4>
+                    <p className="text-muted-foreground whitespace-pre-wrap">{profile.education}</p>
                   </div>
-                  <div>
-                    <Label htmlFor="preferred_communication">Preferred Communication</Label>
-                    <Input
-                      id="preferred_communication"
-                      value={profile.preferred_communication || ""}
-                      disabled
-                      className="bg-muted"
-                      placeholder="Email, Phone, Video"
-                    />
-                  </div>
-                </div>
+                )}
 
-                <div className="grid md:grid-cols-2 gap-4">
+                {profile.achievements && (
                   <div>
-                    <Label htmlFor="website">Website</Label>
-                    <Input
-                      id="website"
-                      value={profile.website || ""}
-                      disabled
-                      className="bg-muted"
-                      placeholder="https://yourfirm.com.au"
-                    />
+                    <h4 className="font-medium mb-2">Achievements</h4>
+                    <p className="text-muted-foreground whitespace-pre-wrap">{profile.achievements}</p>
                   </div>
-                  <div>
-                    <Label htmlFor="linkedin">LinkedIn Profile</Label>
-                    <Input
-                      id="linkedin"
-                      value={profile.linkedin || ""}
-                      disabled
-                      className="bg-muted"
-                      placeholder="https://linkedin.com/in/yourprofile"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="abn">ABN</Label>
-                  <Input
-                    id="abn"
-                    value={profile.abn || ""}
-                    disabled
-                    className="bg-muted"
-                    placeholder="Australian Business Number"
-                  />
-                </div>
+                )}
               </CardContent>
             </Card>
+          )}
 
-            {/* Education & Qualifications */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Education & Qualifications</CardTitle>
-                <CardDescription>Your educational background and achievements</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="education">Education</Label>
-                  <Textarea
-                    id="education"
-                    value={profile.education || ""}
-                    disabled
-                    className="bg-muted"
-                    placeholder="University degrees, certifications, professional qualifications..."
-                    rows={4}
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="achievements">Achievements</Label>
-                  <Textarea
-                    id="achievements"
-                    value={profile.achievements || ""}
-                    disabled
-                    className="bg-muted"
-                    placeholder="Professional achievements, awards, notable cases, publications..."
-                    rows={3}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Personal Interests */}
+          {/* Personal Interests */}
+          {profile.interests && (
             <Card>
               <CardHeader>
                 <CardTitle>Personal Interests</CardTitle>
-                <CardDescription>What you enjoy outside of work</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="interests">Interests & Hobbies</Label>
-                  <Textarea
-                    id="interests"
-                    value={profile.interests || ""}
-                    disabled
-                    className="bg-muted"
-                    placeholder="What do you enjoy doing outside of work? Hobbies, sports, travel, reading..."
-                    rows={3}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Membership Status */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Membership Information</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <Label>Member Since</Label>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {new Date(profile.membership_since).toLocaleDateString()}
-                    </p>
-                  </div>
-                  <div>
-                    <Label>Member Status</Label>
-                    <div className="mt-1">
-                      <Badge variant={profile.member_status === 'active' ? 'default' : 'secondary'}>
-                        {profile.member_status}
-                      </Badge>
-                    </div>
-                  </div>
-                </div>
+                <p className="text-muted-foreground whitespace-pre-wrap">{profile.interests}</p>
               </CardContent>
             </Card>
-          </div>
-        )}
+          )}
+
+          {/* Contact Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Contact Information</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="flex items-center">
+                  <Mail className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <span className="text-sm">{profile.email}</span>
+                </div>
+                
+                {profile.phone && (
+                  <div className="flex items-center">
+                    <Phone className="h-4 w-4 mr-2 text-muted-foreground" />
+                    <span className="text-sm">{profile.phone}</span>
+                  </div>
+                )}
+                
+                {profile.website && (
+                  <div className="flex items-center">
+                    <Globe className="h-4 w-4 mr-2 text-muted-foreground" />
+                    <a href={profile.website} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">
+                      {profile.website}
+                    </a>
+                  </div>
+                )}
+                
+                {profile.linkedin && (
+                  <div className="flex items-center">
+                    <Linkedin className="h-4 w-4 mr-2 text-muted-foreground" />
+                    <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">
+                      LinkedIn Profile
+                    </a>
+                  </div>
+                )}
+              </div>
+              
+              {profile.preferred_communication && (
+                <div>
+                  <h4 className="font-medium mb-1">Preferred Communication</h4>
+                  <p className="text-sm text-muted-foreground">{profile.preferred_communication}</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );
