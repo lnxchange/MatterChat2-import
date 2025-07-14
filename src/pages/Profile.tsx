@@ -167,15 +167,18 @@ const Profile = () => {
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div className="flex items-start space-x-6">
-                  <div className="h-32 w-32 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
+                  <div className="relative h-32 w-32 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
                     {profile.profile_picture ? (
                       <Dialog>
                         <DialogTrigger asChild>
-                          <img 
-                            src={profile.profile_picture} 
-                            alt={`${profile.first_name} ${profile.last_name}`}
-                            className="h-full w-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
-                          />
+                          <div className="relative h-full w-full cursor-pointer group">
+                            <img 
+                              src={profile.profile_picture} 
+                              alt={`${profile.first_name} ${profile.last_name}`}
+                              className="absolute inset-0 h-full w-full object-cover object-center transition-transform group-hover:scale-105"
+                              style={{ aspectRatio: '1/1' }}
+                            />
+                          </div>
                         </DialogTrigger>
                         <DialogContent className="max-w-2xl">
                           <img 
