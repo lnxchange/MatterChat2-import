@@ -367,6 +367,16 @@ const AccountSettings = () => {
         .from('profile-images')
         .getPublicUrl(fileName);
 
+      // Update profile in database
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ profile_picture: publicUrl })
+        .eq('user_id', user.id);
+
+      if (updateError) {
+        throw updateError;
+      }
+
       // Update local state
       setProfilePicture(publicUrl);
       
