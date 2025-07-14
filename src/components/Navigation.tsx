@@ -21,7 +21,6 @@ const Navigation = () => {
     { path: '/post-job', label: 'Post Job' },
     { path: '/members', label: 'Members' },
     { path: '/messages', label: 'Messages' },
-    { path: '/profile', label: 'Profile' },
     { path: '/account-settings', label: 'Settings' },
   ];
 
