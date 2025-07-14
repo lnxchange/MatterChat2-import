@@ -168,53 +168,51 @@ const Profile = () => {
           {/* Profile Header */}
           <Card>
             <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="flex items-start space-x-6">
-                  <ProfileImageDialog
-                    src={profile.profile_picture}
-                    originalSrc={profile.original_profile_picture}
-                    alt={`${profile.first_name} ${profile.last_name}`}
-                    fallbackText={`${profile.first_name} ${profile.last_name}`}
-                    size="xl"
-                  />
-                  <div>
-                    <CardTitle className="text-2xl">
-                      {profile.first_name} {profile.last_name}
-                    </CardTitle>
-                    {profile.practice_name && (
-                      <CardDescription className="text-lg font-medium">
-                        {profile.practice_name}
-                      </CardDescription>
-                    )}
-                    <div className="flex items-center space-x-4 mt-2 text-sm text-muted-foreground">
-                      {profile.address && (
-                        <div className="flex items-center">
-                          <MapPin className="h-4 w-4 mr-1" />
-                          <span>{profile.address}</span>
-                        </div>
-                      )}
-                      {profile.membership_since && (
-                        <div className="flex items-center">
-                          <Calendar className="h-4 w-4 mr-1" />
-                          <span>Member since {new Date(profile.membership_since).getFullYear()}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex flex-col items-end space-y-2">
-                  <Badge {...getCollaborationBadge(profile.collaboration_interest)}>
-                    {getCollaborationBadge(profile.collaboration_interest).text}
-                  </Badge>
-                  {profile.verification_status && (
-                    <Badge variant={getVerificationColor(profile.verification_status) as any}>
-                      <CheckCircle className="h-3 w-3 mr-1" />
-                      {profile.verification_status === 'verified' ? 'Verified' : 
-                       profile.verification_status === 'pending' ? 'Pending' : 'Unverified'}
-                    </Badge>
-                  )}
-                </div>
-              </div>
+               <div className="flex items-start justify-between">
+                 <div className="flex items-start space-x-4">
+                   <ProfileImageDialog
+                     src={profile.profile_picture}
+                     originalSrc={profile.original_profile_picture}
+                     alt={`${profile.first_name} ${profile.last_name}`}
+                     fallbackText={`${profile.first_name} ${profile.last_name}`}
+                     size="xl"
+                   />
+                   <div>
+                     <CardTitle className="text-2xl">
+                       {profile.first_name} {profile.last_name}
+                     </CardTitle>
+                     {profile.practice_name && (
+                       <CardDescription className="text-lg font-medium">
+                         {profile.practice_name}
+                       </CardDescription>
+                     )}
+                     <div className="flex items-center space-x-4 mt-2 text-sm text-muted-foreground">
+                       {profile.address && (
+                         <div className="flex items-center">
+                           <MapPin className="h-4 w-4 mr-1" />
+                           <span>{profile.address}</span>
+                         </div>
+                       )}
+                       <div className="flex items-center">
+                         <Calendar className="h-4 w-4 mr-1" />
+                         <span>Member since {new Date(profile.membership_since).getFullYear()}</span>
+                       </div>
+                     </div>
+                   </div>
+                 </div>
+                 <div className="flex flex-col items-end space-y-2">
+                   <Badge {...getCollaborationBadge(profile.collaboration_interest)}>
+                     {getCollaborationBadge(profile.collaboration_interest).text}
+                   </Badge>
+                   {profile.verification_status && (
+                     <Badge variant={getVerificationColor(profile.verification_status) as any}>
+                       <CheckCircle className="h-3 w-3 mr-1" />
+                       {profile.verification_status === 'verified' ? 'Verified' : 
+                        profile.verification_status === 'pending' ? 'Pending' : 'Unverified'}
+                     </Badge>
+                   )}
+                 </div>
+               </div>
             </CardHeader>
           </Card>
 
