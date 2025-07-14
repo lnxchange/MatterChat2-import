@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 import { Users, Search, MessageSquare, Star, MapPin, Calendar, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
+import { ProfileImage } from "@/components/ProfileImage";
 
 interface Member {
   id: string;
@@ -264,18 +265,13 @@ const Members = () => {
               <Card key={member.id} className="hover:shadow-lg transition-shadow">
                  <CardHeader>
                    <div className="flex items-start justify-between">
-                     <div className="flex items-start space-x-3">
-                       <div className="h-12 w-12 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
-                         {member.profile_picture ? (
-                           <img 
-                             src={member.profile_picture} 
-                             alt={`${member.first_name} ${member.last_name}`}
-                             className="h-full w-full object-cover"
-                           />
-                         ) : (
-                           <User className="h-6 w-6 text-primary" />
-                         )}
-                       </div>
+                      <div className="flex items-start space-x-3">
+                        <ProfileImage
+                          src={member.profile_picture}
+                          alt={`${member.first_name} ${member.last_name}`}
+                          fallbackText={`${member.first_name} ${member.last_name}`}
+                          size="sm"
+                        />
                        <div>
                          <CardTitle className="text-lg">
                            {member.first_name} {member.last_name}

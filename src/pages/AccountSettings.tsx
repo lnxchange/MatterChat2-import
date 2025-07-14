@@ -11,6 +11,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
+import { ImageCropModal } from "@/components/ImageCropModal";
+import { ProfileImage } from "@/components/ProfileImage";
 import { ArrowLeft, Save, Trash2, Eye, Camera, User } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -69,6 +71,8 @@ const AccountSettings = () => {
   const [profilePicture, setProfilePicture] = useState("");
   const [specializationTags, setSpecializationTags] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [cropModalOpen, setCropModalOpen] = useState(false);
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   
   // Password change
   const [currentPassword, setCurrentPassword] = useState("");
@@ -307,70 +311,80 @@ const AccountSettings = () => {
     const file = event.target.files?.[0];
     if (!file || !user) return;
 
-    // Check file size (limit to 5MB)
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      toast({
+        title: "Invalid file type",
+        description: "Please upload a JPEG, PNG, or WebP image.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (5MB max)
     if (file.size > 5 * 1024 * 1024) {
       toast({
-        title: "File Too Large",
-        description: "Please select an image smaller than 5MB.",
+        title: "File too large",
+        description: "Please upload an image smaller than 5MB.",
         variant: "destructive",
       });
       return;
     }
 
-    // Check file type
-    if (!file.type.startsWith('image/')) {
-      toast({
-        title: "Invalid File Type",
-        description: "Please select an image file.",
-        variant: "destructive",
-      });
-      return;
-    }
+    // Open crop modal instead of direct upload
+    setSelectedImageFile(file);
+    setCropModalOpen(true);
+    
+    // Reset the input
+    event.target.value = '';
+  };
 
-    setUploading(true);
+  const handleCropComplete = async (croppedImageBlob: Blob) => {
+    if (!user) return;
+
     try {
-      // Delete old profile image if exists
-      if (profilePicture) {
-        const oldImagePath = profilePicture.split('/').pop();
-        if (oldImagePath) {
-          await supabase.storage
-            .from('profile-images')
-            .remove([`${user.id}/${oldImagePath}`]);
-        }
-      }
-
-      // Upload new image
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}.${fileExt}`;
-      const filePath = `${user.id}/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
+      setUploading(true);
+      
+      // Create unique filename
+      const fileName = `${user.id}-${Date.now()}.jpg`;
+      
+      // Upload cropped image to Supabase Storage
+      const { data: uploadData, error: uploadError } = await supabase.storage
         .from('profile-images')
-        .upload(filePath, file);
+        .upload(fileName, croppedImageBlob, {
+          cacheControl: '3600',
+          upsert: false,
+          contentType: 'image/jpeg'
+        });
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        throw uploadError;
+      }
 
       // Get public URL
       const { data: { publicUrl } } = supabase.storage
         .from('profile-images')
-        .getPublicUrl(filePath);
+        .getPublicUrl(fileName);
 
-      // Update state
+      // Update local state
       setProfilePicture(publicUrl);
-
+      
       toast({
-        title: "Profile Image Updated",
-        description: "Your profile image has been uploaded. Don't forget to save your changes.",
+        title: "Success",
+        description: "Profile picture updated successfully!",
       });
-    } catch (error) {
+
+    } catch (error: any) {
       console.error('Error uploading image:', error);
       toast({
-        title: "Upload Failed",
-        description: "Failed to upload profile image. Please try again.",
+        title: "Upload failed",
+        description: error.message || "Failed to upload image. Please try again.",
         variant: "destructive",
       });
     } finally {
       setUploading(false);
+      setSelectedImageFile(null);
     }
   };
 
@@ -383,11 +397,24 @@ const AccountSettings = () => {
         <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8">
           <div className="text-center py-12">
             <p className="text-muted-foreground">Loading account settings...</p>
-          </div>
         </div>
       </div>
-    );
-  }
+
+      {/* Image Crop Modal */}
+      {selectedImageFile && (
+        <ImageCropModal
+          open={cropModalOpen}
+          onClose={() => {
+            setCropModalOpen(false);
+            setSelectedImageFile(null);
+          }}
+          onCropComplete={handleCropComplete}
+          imageFile={selectedImageFile}
+        />
+      )}
+    </div>
+  );
+}
 
   return (
     <div className="min-h-screen bg-background">
@@ -435,17 +462,12 @@ const AccountSettings = () => {
                 {/* Profile Picture Section */}
                 <div className="flex items-center space-x-4">
                   <div className="relative">
-                    <div className="h-20 w-20 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden">
-                      {profilePicture ? (
-                        <img 
-                          src={profilePicture} 
-                          alt="Profile" 
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <User className="h-10 w-10 text-primary" />
-                      )}
-                    </div>
+                    <ProfileImage
+                      src={profilePicture}
+                      alt="Profile"
+                      fallbackText={`${firstName} ${lastName}`}
+                      size="md"
+                    />
                     <div className="absolute -bottom-1 -right-1">
                       <label htmlFor="profile-image-upload" className="cursor-pointer">
                         <div className="h-7 w-7 bg-primary rounded-full flex items-center justify-center hover:bg-primary/80 transition-colors">
@@ -860,6 +882,19 @@ const AccountSettings = () => {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Image Crop Modal */}
+      {selectedImageFile && (
+        <ImageCropModal
+          open={cropModalOpen}
+          onClose={() => {
+            setCropModalOpen(false);
+            setSelectedImageFile(null);
+          }}
+          onCropComplete={handleCropComplete}
+          imageFile={selectedImageFile}
+        />
+      )}
     </div>
   );
 };

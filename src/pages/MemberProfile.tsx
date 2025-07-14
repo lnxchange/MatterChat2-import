@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { ArrowLeft, MessageSquare, Star, CheckCircle, MapPin, Calendar, User, Mail, Phone, Globe, Linkedin } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
+import { ProfileImage } from "@/components/ProfileImage";
 
 interface MemberProfile {
   id: string;
@@ -242,17 +243,12 @@ const MemberProfile = () => {
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div className="flex items-start space-x-4">
-                  <div className="h-20 w-20 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
-                    {member.profile_picture ? (
-                      <img 
-                        src={member.profile_picture} 
-                        alt={`${member.first_name} ${member.last_name}`}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <User className="h-10 w-10 text-primary" />
-                    )}
-                  </div>
+                  <ProfileImage
+                    src={member.profile_picture}
+                    alt={`${member.first_name} ${member.last_name}`}
+                    fallbackText={`${member.first_name} ${member.last_name}`}
+                    size="md"
+                  />
                   <div>
                     <CardTitle className="text-2xl">
                       {member.first_name} {member.last_name}
