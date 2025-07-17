@@ -181,37 +181,5 @@
     @apply hover:bg-parlour/5 hover:text-parlour transition-all duration-200;
   }
 
-  /* File Upload */
-  .upload-container {
-    display: flex;
-    align-items: center;
-    padding: 8px;
-    min-height: 50px;
-    border: 1px solid #ccc;
-  }
-
-  .file-input {
-    height: 32px;
-    margin-right: 10px;
-    color: transparent; /* Hide the default "No file chosen" text */
-  }
-
-  .file-input::-webkit-file-upload-button {
-    margin-right: 10px;
-    color: white;
-    background-color: hsl(var(--primary));
-    border: none;
-    padding: 6px 12px;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-
-  .file-input::-webkit-file-upload-button:hover {
-    background-color: hsl(var(--primary) / 0.9);
-  }
-
-  .text-span {
-    line-height: 32px;
-  }
 }
 

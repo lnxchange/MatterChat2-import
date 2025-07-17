@@ -16,6 +16,7 @@ import { ArrowLeft, Save, Upload, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 import MemberSelector from "@/components/MemberSelector";
+import { FileUpload } from "@/components/FileUpload";
 import { JobMutations } from "@/lib/api/mutations/jobMutations";
 import { CreateJobRequest } from "@/types/domains";
 
@@ -61,17 +62,6 @@ const PostJob = () => {
     }));
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    setFormData(prev => ({ ...prev, documents: [...prev.documents, ...files] }));
-  };
-
-  const removeDocument = (index: number) => {
-    setFormData(prev => ({
-      ...prev,
-      documents: prev.documents.filter((_, i) => i !== index)
-    }));
-  };
 
   const getPaymentTermsOptions = () => {
     const baseOptions = ["Net 7", "Net 14", "Net 30", "Net 60", "Net 90", "Monthly", "Quarterly"];
@@ -524,37 +514,12 @@ const PostJob = () => {
 
                 <div>
                   <Label htmlFor="documents">Document Attachments</Label>
-                  <div className="space-y-2">
-                    <div className="upload-container">
-                      <input 
-                        id="documents"
-                        type="file"
-                        multiple
-                        onChange={handleFileUpload}
-                        className="file-input"
-                      />
-                      <span className="text-span text-sm text-muted-foreground">
-                        {formData.documents.length === 0 ? "No file chosen" : `${formData.documents.length} file(s) selected`}
-                      </span>
-                    </div>
-                    {formData.documents.length > 0 && (
-                      <div className="space-y-2">
-                        {formData.documents.map((file, index) => (
-                          <div key={index} className="flex items-center justify-between p-2 bg-muted rounded-md">
-                            <span className="text-sm truncate">{file.name}</span>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removeDocument(index)}
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <FileUpload
+                    files={formData.documents}
+                    onFilesChange={(files) => handleInputChange('documents', files)}
+                    multiple={true}
+                    className="mt-2"
+                  />
                 </div>
               </CardContent>
             </Card>
