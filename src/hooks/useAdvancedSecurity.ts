@@ -72,7 +72,7 @@ export function useAdvancedSecurity() {
         return;
       }
 
-      setThreatPatterns(data || []);
+      setThreatPatterns((data || []) as ThreatPattern[]);
     } catch (error) {
       console.error('Error loading threat patterns:', error);
     }
@@ -95,7 +95,7 @@ export function useAdvancedSecurity() {
         return;
       }
 
-      setThreatDetections(data || []);
+      setThreatDetections((data || []) as ThreatDetection[]);
     } catch (error) {
       console.error('Error loading threat detections:', error);
     }
@@ -132,7 +132,7 @@ export function useAdvancedSecurity() {
         return;
       }
 
-      setSecurityTrends(data || []);
+      setSecurityTrends((data || []) as SecurityTrend[]);
     } catch (error) {
       console.error('Error loading security trends:', error);
     }

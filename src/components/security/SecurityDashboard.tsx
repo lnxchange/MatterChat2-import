@@ -24,6 +24,7 @@ import { MFAVerification } from './MFAVerification';
 import { SecurityAlertsPanel } from './SecurityAlertsPanel';
 import { SecurityIncidentsPanel } from './SecurityIncidentsPanel';
 import { SecurityMetricsPanel } from './SecurityMetricsPanel';
+import { AdvancedSecurityPanel } from './AdvancedSecurityPanel';
 import { useSecurity } from '@/hooks/useSecurity';
 import { useSecurityMetrics } from '@/hooks/useSecurityMetrics';
 import { useSecurityAlerts } from '@/hooks/useSecurityAlerts';
@@ -113,12 +114,13 @@ export function SecurityDashboard() {
       </div>
 
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
           <TabsTrigger value="incidents">Incidents</TabsTrigger>
           <TabsTrigger value="metrics">Metrics</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
+          <TabsTrigger value="advanced">Advanced</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
@@ -320,6 +322,10 @@ export function SecurityDashboard() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="advanced" className="space-y-6">
+          <AdvancedSecurityPanel />
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">

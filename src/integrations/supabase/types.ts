@@ -14,6 +14,50 @@ export type Database = {
   }
   public: {
     Tables: {
+      automated_responses: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_enabled: boolean
+          response_actions: Json
+          rule_id: string | null
+          rule_name: string
+          trigger_conditions: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_enabled?: boolean
+          response_actions?: Json
+          rule_id?: string | null
+          rule_name: string
+          trigger_conditions?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_enabled?: boolean
+          response_actions?: Json
+          rule_id?: string | null
+          rule_name?: string
+          trigger_conditions?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automated_responses_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "monitoring_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       documents: {
         Row: {
           access_permissions: string[] | null
@@ -1104,6 +1148,36 @@ export type Database = {
         }
         Relationships: []
       }
+      security_dashboards: {
+        Row: {
+          created_at: string
+          dashboard_config: Json
+          dashboard_name: string
+          id: string
+          is_default: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          dashboard_config?: Json
+          dashboard_name: string
+          id?: string
+          is_default?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dashboard_config?: Json
+          dashboard_name?: string
+          id?: string
+          is_default?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       security_incidents: {
         Row: {
           assigned_to: string | null
@@ -1218,6 +1292,159 @@ export type Database = {
           period_type?: string
           recorded_at?: string | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      security_notifications: {
+        Row: {
+          created_at: string
+          id: string
+          message_content: string
+          notification_type: string
+          priority: string
+          recipient_info: Json
+          related_alert_id: string | null
+          related_incident_id: string | null
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message_content: string
+          notification_type: string
+          priority: string
+          recipient_info?: Json
+          related_alert_id?: string | null
+          related_incident_id?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_content?: string
+          notification_type?: string
+          priority?: string
+          recipient_info?: Json
+          related_alert_id?: string | null
+          related_incident_id?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_notifications_related_alert_id_fkey"
+            columns: ["related_alert_id"]
+            isOneToOne: false
+            referencedRelation: "security_alerts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "security_notifications_related_incident_id_fkey"
+            columns: ["related_incident_id"]
+            isOneToOne: false
+            referencedRelation: "security_incidents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      threat_detections: {
+        Row: {
+          alert_id: string | null
+          confidence_score: number | null
+          detected_at: string
+          detection_data: Json
+          id: string
+          pattern_id: string | null
+          processed_at: string | null
+          risk_level: string | null
+          source_ip: unknown | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          alert_id?: string | null
+          confidence_score?: number | null
+          detected_at?: string
+          detection_data?: Json
+          id?: string
+          pattern_id?: string | null
+          processed_at?: string | null
+          risk_level?: string | null
+          source_ip?: unknown | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          alert_id?: string | null
+          confidence_score?: number | null
+          detected_at?: string
+          detection_data?: Json
+          id?: string
+          pattern_id?: string | null
+          processed_at?: string | null
+          risk_level?: string | null
+          source_ip?: unknown | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "threat_detections_alert_id_fkey"
+            columns: ["alert_id"]
+            isOneToOne: false
+            referencedRelation: "security_alerts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "threat_detections_pattern_id_fkey"
+            columns: ["pattern_id"]
+            isOneToOne: false
+            referencedRelation: "threat_patterns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      threat_patterns: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          detection_count: number
+          id: string
+          is_active: boolean
+          last_detected_at: string | null
+          pattern_config: Json
+          pattern_name: string
+          pattern_type: string
+          severity: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          detection_count?: number
+          id?: string
+          is_active?: boolean
+          last_detected_at?: string | null
+          pattern_config?: Json
+          pattern_name: string
+          pattern_type: string
+          severity: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          detection_count?: number
+          id?: string
+          is_active?: boolean
+          last_detected_at?: string | null
+          pattern_config?: Json
+          pattern_name?: string
+          pattern_type?: string
+          severity?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1373,6 +1600,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      analyze_security_trends: {
+        Args: { p_period_hours?: number }
+        Returns: {
+          metric_name: string
+          current_value: number
+          previous_value: number
+          change_percentage: number
+          trend_direction: string
+        }[]
+      }
       auto_cancel_expired_jobs: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -1428,6 +1665,19 @@ export type Database = {
           _risk_score?: number
         }
         Returns: string
+      }
+      process_threat_detection: {
+        Args: {
+          p_pattern_id: string
+          p_detection_data: Json
+          p_source_ip?: unknown
+          p_user_id?: string
+        }
+        Returns: string
+      }
+      trigger_automated_response: {
+        Args: { p_alert_id: string }
+        Returns: boolean
       }
     }
     Enums: {
