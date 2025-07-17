@@ -180,5 +180,23 @@
   .nav-item-hover {
     @apply hover:bg-parlour/5 hover:text-parlour transition-all duration-200;
   }
+
+  /* File Upload */
+  .upload-container {
+    display: flex;
+    align-items: center;
+    padding: 8px;
+    min-height: 50px;
+    border: 1px solid #ccc;
+  }
+
+  .file-input {
+    height: 32px;
+    margin-right: 10px;
+  }
+
+  .text-span {
+    line-height: 32px;
+  }
 }
 

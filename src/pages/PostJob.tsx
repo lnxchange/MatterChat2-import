@@ -525,15 +525,15 @@ const PostJob = () => {
                 <div>
                   <Label htmlFor="documents">Document Attachments</Label>
                   <div className="space-y-2">
-                    <div className="flex items-center gap-3 min-h-[48px] p-2 border rounded-md">
-                      <Input
+                    <div className="upload-container">
+                      <input 
                         id="documents"
                         type="file"
                         multiple
                         onChange={handleFileUpload}
-                        className="flex-1 h-9 file:mr-4 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                        className="file-input"
                       />
-                      <span className="text-sm text-muted-foreground whitespace-nowrap flex items-center h-9">
+                      <span className="text-span text-sm text-muted-foreground">
                         {formData.documents.length === 0 ? "No file chosen" : `${formData.documents.length} file(s) selected`}
                       </span>
                     </div>
