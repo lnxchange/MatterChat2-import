@@ -1,0 +1,66 @@
+export interface JobFormData {
+  job_title: string;
+  job_description: string;
+  practice_area_required: string;
+  matter_type: string;
+  your_reference: string;
+  scope: string;
+  budget_type: "hourly" | "fixed_price" | "open_to_offer";
+  hourly_min: string;
+  hourly_max: string;
+  fixed_min: string;
+  fixed_max: string;
+  timeline_deadline: string;
+  urgency_level: "urgent" | "standard" | "flexible";
+  required_skills: string;
+  location_requirements: string;
+  preferred_start_date: string;
+  special_requirements: string;
+  client_industry: string;
+  matter_complexity: "simple" | "moderate" | "complex" | "highly_complex" | "unknown";
+  document_requirements: string;
+  payment_terms: string;
+  distribution_method: "selected_members" | "jobs_board" | "both";
+  selected_members: string[];
+  post_to_jobs_board: boolean;
+  documents: File[];
+  job_expiry: "no_expiry" | "7_days" | "14_days" | "30_days" | "60_days";
+}
+
+export interface BudgetConfiguration {
+  budget_type: "hourly" | "fixed_price" | "open_to_offer";
+  hourly_min?: string;
+  hourly_max?: string;
+  fixed_min?: string;
+  fixed_max?: string;
+  payment_terms: string;
+  preferred_start_date: string;
+  timeline_deadline: string;
+  urgency_level: "urgent" | "standard" | "flexible";
+}
+
+export interface BasicJobInformation {
+  job_title: string;
+  job_description: string;
+  practice_area_required: string;
+  matter_type: string;
+  your_reference: string;
+  scope: string;
+}
+
+export interface RequirementsAndDocuments {
+  required_skills: string;
+  location_requirements: string;
+  special_requirements: string;
+  client_industry: string;
+  matter_complexity: "simple" | "moderate" | "complex" | "highly_complex" | "unknown";
+  document_requirements: string;
+  documents: File[];
+}
+
+export interface DistributionConfiguration {
+  distribution_method: "selected_members" | "jobs_board" | "both";
+  selected_members: string[];
+  post_to_jobs_board: boolean;
+  job_expiry: "no_expiry" | "7_days" | "14_days" | "30_days" | "60_days";
+}
