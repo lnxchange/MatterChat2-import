@@ -279,7 +279,7 @@ export function SecurityDashboard() {
                       </div>
                       <div className="text-sm text-muted-foreground">
                         {formatDistanceToNow(new Date(event.created_at), { addSuffix: true })}
-                        {event.ip_address && ` • ${event.ip_address}`}
+                        {event.ip_address && typeof event.ip_address === 'string' && ` • ${event.ip_address}`}
                       </div>
                     </div>
                   </div>
