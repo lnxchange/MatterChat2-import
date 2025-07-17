@@ -91,6 +91,44 @@ export type Database = {
           },
         ]
       }
+      incident_timeline: {
+        Row: {
+          action_details: Json | null
+          action_type: string
+          created_at: string | null
+          description: string
+          id: string
+          incident_id: string
+          performed_by: string | null
+        }
+        Insert: {
+          action_details?: Json | null
+          action_type: string
+          created_at?: string | null
+          description: string
+          id?: string
+          incident_id: string
+          performed_by?: string | null
+        }
+        Update: {
+          action_details?: Json | null
+          action_type?: string
+          created_at?: string | null
+          description?: string
+          id?: string
+          incident_id?: string
+          performed_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incident_timeline_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "security_incidents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_distributions: {
         Row: {
           created_at: string
@@ -508,6 +546,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      monitoring_rules: {
+        Row: {
+          actions: Json
+          conditions: Json
+          created_at: string | null
+          created_by: string | null
+          id: string
+          is_enabled: boolean | null
+          rule_name: string
+          rule_type: string
+          severity: string
+          updated_at: string | null
+        }
+        Insert: {
+          actions: Json
+          conditions: Json
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          rule_name: string
+          rule_type: string
+          severity: string
+          updated_at?: string | null
+        }
+        Update: {
+          actions?: Json
+          conditions?: Json
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          rule_name?: string
+          rule_type?: string
+          severity?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       negotiation_changes: {
         Row: {
@@ -979,6 +1056,99 @@ export type Database = {
           },
         ]
       }
+      security_alerts: {
+        Row: {
+          alert_details: Json | null
+          alert_type: string
+          assigned_to: string | null
+          created_at: string | null
+          description: string | null
+          id: string
+          resolved_at: string | null
+          severity: string
+          source_ip: unknown | null
+          status: string
+          title: string
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          alert_details?: Json | null
+          alert_type: string
+          assigned_to?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          resolved_at?: string | null
+          severity: string
+          source_ip?: unknown | null
+          status?: string
+          title: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          alert_details?: Json | null
+          alert_type?: string
+          assigned_to?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          resolved_at?: string | null
+          severity?: string
+          source_ip?: unknown | null
+          status?: string
+          title?: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      security_incidents: {
+        Row: {
+          assigned_to: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          incident_details: Json | null
+          incident_type: string
+          resolved_at: string | null
+          severity: string
+          status: string
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          incident_details?: Json | null
+          incident_type: string
+          resolved_at?: string | null
+          severity: string
+          status?: string
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          incident_details?: Json | null
+          incident_type?: string
+          resolved_at?: string | null
+          severity?: string
+          status?: string
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       security_logs: {
         Row: {
           created_at: string | null
@@ -1015,6 +1185,39 @@ export type Database = {
           session_id?: string | null
           user_agent?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      security_metrics: {
+        Row: {
+          id: string
+          metric_data: Json | null
+          metric_type: string
+          metric_value: number
+          period_start: string
+          period_type: string
+          recorded_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          metric_data?: Json | null
+          metric_type: string
+          metric_value: number
+          period_start: string
+          period_type: string
+          recorded_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          metric_data?: Json | null
+          metric_type?: string
+          metric_value?: number
+          period_start?: string
+          period_type?: string
+          recorded_at?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -1174,9 +1377,34 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      calculate_security_metrics: {
+        Args: { p_period_type?: string; p_start_time?: string }
+        Returns: undefined
+      }
+      cleanup_old_security_metrics: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       cleanup_rate_limits: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      create_incident_timeline_entry: {
+        Args: {
+          p_incident_id: string
+          p_action_type: string
+          p_description: string
+          p_action_details?: Json
+        }
+        Returns: string
+      }
+      escalate_alert_to_incident: {
+        Args: {
+          p_alert_id: string
+          p_incident_title?: string
+          p_incident_description?: string
+        }
+        Returns: string
       }
       get_current_user_role: {
         Args: Record<PropertyKey, never>
