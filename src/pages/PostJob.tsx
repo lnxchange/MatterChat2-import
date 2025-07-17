@@ -389,21 +389,21 @@ const PostJob = () => {
 
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="timeline_deadline">Deadline</Label>
-                    <Input
-                      id="timeline_deadline"
-                      type="date"
-                      value={formData.timeline_deadline}
-                      onChange={(e) => handleInputChange('timeline_deadline', e.target.value)}
-                    />
-                  </div>
-                  <div>
                     <Label htmlFor="preferred_start_date">Preferred Start Date</Label>
                     <Input
                       id="preferred_start_date"
                       type="date"
                       value={formData.preferred_start_date}
                       onChange={(e) => handleInputChange('preferred_start_date', e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="timeline_deadline">Deadline</Label>
+                    <Input
+                      id="timeline_deadline"
+                      type="date"
+                      value={formData.timeline_deadline}
+                      onChange={(e) => handleInputChange('timeline_deadline', e.target.value)}
                     />
                   </div>
                 </div>
