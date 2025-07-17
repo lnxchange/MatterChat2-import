@@ -18,17 +18,17 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { AlertTriangle, Eye, CheckCircle, XCircle, ArrowUp } from 'lucide-react';
-import { useSecurityAlerts } from '@/hooks/useSecurityAlerts';
+import { useSecurityAlerts, SecurityAlert, AlertStatus, AlertSeverity } from '@/hooks/useSecurityAlerts';
 import { toast } from '@/hooks/use-toast';
 
-const severityColors = {
+const severityColors: Record<AlertSeverity, string> = {
   low: 'bg-blue-100 text-blue-800 border-blue-200',
   medium: 'bg-yellow-100 text-yellow-800 border-yellow-200',
   high: 'bg-orange-100 text-orange-800 border-orange-200',
   critical: 'bg-red-100 text-red-800 border-red-200'
 };
 
-const statusColors = {
+const statusColors: Record<AlertStatus, string> = {
   open: 'bg-red-100 text-red-800 border-red-200',
   investigating: 'bg-blue-100 text-blue-800 border-blue-200',
   resolved: 'bg-green-100 text-green-800 border-green-200',
@@ -37,10 +37,10 @@ const statusColors = {
 
 export function SecurityAlertsPanel() {
   const { alerts, isLoading, updateAlertStatus, assignAlert, escalateToIncident } = useSecurityAlerts();
-  const [selectedAlert, setSelectedAlert] = useState<any>(null);
+  const [selectedAlert, setSelectedAlert] = useState<SecurityAlert | null>(null);
 
-  const handleStatusChange = async (alertId: string, newStatus: string) => {
-    const success = await updateAlertStatus(alertId, newStatus as any);
+  const handleStatusChange = async (alertId: string, newStatus: AlertStatus) => {
+    const success = await updateAlertStatus(alertId, newStatus);
     if (success) {
       toast({
         title: "Alert Updated",
@@ -154,10 +154,10 @@ export function SecurityAlertsPanel() {
                                 </div>
                                 <div>
                                   <label className="text-sm font-medium">Status</label>
-                                  <Select 
-                                    value={alert.status} 
-                                    onValueChange={(value) => handleStatusChange(alert.id, value)}
-                                  >
+                                   <Select 
+                                     value={alert.status} 
+                                     onValueChange={(value) => handleStatusChange(alert.id, value as AlertStatus)}
+                                   >
                                     <SelectTrigger>
                                       <SelectValue />
                                     </SelectTrigger>

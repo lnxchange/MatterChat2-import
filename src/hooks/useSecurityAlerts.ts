@@ -2,16 +2,19 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
-interface SecurityAlert {
+export type AlertStatus = 'open' | 'investigating' | 'resolved' | 'false_positive';
+export type AlertSeverity = 'low' | 'medium' | 'high' | 'critical';
+
+export interface SecurityAlert {
   id: string;
   alert_type: string;
-  severity: string;
+  severity: AlertSeverity;
   title: string;
   description?: string;
   alert_details: any;
   source_ip?: unknown; // INET type from Supabase
   user_id?: string;
-  status: string;
+  status: AlertStatus;
   assigned_to?: string;
   created_at: string;
   updated_at: string;
@@ -38,7 +41,7 @@ export function useSecurityAlerts() {
         return;
       }
 
-      setAlerts(data || []);
+      setAlerts((data || []) as SecurityAlert[]);
     } catch (error) {
       console.error('Error loading security alerts:', error);
     } finally {
@@ -46,7 +49,7 @@ export function useSecurityAlerts() {
     }
   };
 
-  const updateAlertStatus = async (alertId: string, status: SecurityAlert['status']) => {
+  const updateAlertStatus = async (alertId: string, status: AlertStatus) => {
     try {
       const { error } = await supabase
         .from('security_alerts')
