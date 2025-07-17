@@ -122,7 +122,7 @@ export function SecurityAlertsPanel() {
                         )}
                         <div className="flex items-center gap-4 text-xs text-muted-foreground">
                           <span>Type: {alert.alert_type}</span>
-                          {alert.source_ip && <span>IP: {alert.source_ip}</span>}
+                          {alert.source_ip && <span>IP: {String(alert.source_ip)}</span>}
                           <span>{new Date(alert.created_at).toLocaleString()}</span>
                         </div>
                       </div>

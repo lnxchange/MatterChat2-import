@@ -78,12 +78,20 @@ export function useSecurityIncidents() {
     }
   };
 
-  const createIncident = async (incidentData: Partial<SecurityIncident> & { incident_type: string }) => {
+  const createIncident = async (incidentData: { 
+    title: string; 
+    incident_type: string; 
+    description?: string; 
+    severity?: string;
+  }) => {
     try {
       const { data, error } = await supabase
         .from('security_incidents')
         .insert({
-          ...incidentData,
+          title: incidentData.title,
+          incident_type: incidentData.incident_type,
+          description: incidentData.description,
+          severity: incidentData.severity || 'medium',
           created_by: user?.id
         })
         .select()

@@ -9,7 +9,7 @@ interface SecurityAlert {
   title: string;
   description?: string;
   alert_details: any;
-  source_ip?: string;
+  source_ip?: unknown; // INET type from Supabase
   user_id?: string;
   status: string;
   assigned_to?: string;
