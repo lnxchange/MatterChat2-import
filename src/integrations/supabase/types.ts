@@ -884,6 +884,42 @@ export type Database = {
           },
         ]
       }
+      rate_limits: {
+        Row: {
+          created_at: string | null
+          endpoint: string
+          id: string
+          identifier: string
+          max_requests: number | null
+          request_count: number | null
+          updated_at: string | null
+          window_duration: unknown | null
+          window_start: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          endpoint: string
+          id?: string
+          identifier: string
+          max_requests?: number | null
+          request_count?: number | null
+          updated_at?: string | null
+          window_duration?: unknown | null
+          window_start?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          endpoint?: string
+          id?: string
+          identifier?: string
+          max_requests?: number | null
+          request_count?: number | null
+          updated_at?: string | null
+          window_duration?: unknown | null
+          window_start?: string | null
+        }
+        Relationships: []
+      }
       reviews: {
         Row: {
           created_at: string | null
@@ -943,6 +979,45 @@ export type Database = {
           },
         ]
       }
+      security_logs: {
+        Row: {
+          created_at: string | null
+          event_details: Json
+          event_type: string
+          hash_chain: string | null
+          id: string
+          ip_address: unknown | null
+          risk_score: number | null
+          session_id: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          event_details: Json
+          event_type: string
+          hash_chain?: string | null
+          id?: string
+          ip_address?: unknown | null
+          risk_score?: number | null
+          session_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          event_details?: Json
+          event_type?: string
+          hash_chain?: string | null
+          id?: string
+          ip_address?: unknown | null
+          risk_score?: number | null
+          session_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       time_entries: {
         Row: {
           approved: boolean | null
@@ -997,6 +1072,99 @@ export type Database = {
           },
         ]
       }
+      user_mfa: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_verified: boolean | null
+          last_used_at: string | null
+          secret_key: string
+          user_id: string
+          verified_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_verified?: boolean | null
+          last_used_at?: string | null
+          secret_key: string
+          user_id: string
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_verified?: boolean | null
+          last_used_at?: string | null
+          secret_key?: string
+          user_id?: string
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          assigned_at: string | null
+          assigned_by: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_sessions: {
+        Row: {
+          created_at: string | null
+          expires_at: string | null
+          id: string
+          ip_address: unknown | null
+          is_active: boolean | null
+          last_activity: string | null
+          mfa_verified: boolean | null
+          session_token: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          ip_address?: unknown | null
+          is_active?: boolean | null
+          last_activity?: string | null
+          mfa_verified?: boolean | null
+          session_token: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          ip_address?: unknown | null
+          is_active?: boolean | null
+          last_activity?: string | null
+          mfa_verified?: boolean | null
+          session_token?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -1006,8 +1174,36 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      cleanup_rate_limits: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      get_current_user_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      has_role: {
+        Args: {
+          _user_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: boolean
+      }
+      log_security_event: {
+        Args: {
+          _user_id: string
+          _event_type: string
+          _event_details: Json
+          _ip_address?: unknown
+          _user_agent?: string
+          _session_id?: string
+          _risk_score?: number
+        }
+        Returns: string
+      }
     }
     Enums: {
+      app_role: "admin" | "moderator" | "user"
       collaboration_interest: "instructing" | "picking_up_work" | "both"
       confidentiality_level: "low" | "medium" | "high" | "strict"
       job_status: "posted" | "in_progress" | "completed" | "cancelled"
@@ -1154,6 +1350,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "moderator", "user"],
       collaboration_interest: ["instructing", "picking_up_work", "both"],
       confidentiality_level: ["low", "medium", "high", "strict"],
       job_status: ["posted", "in_progress", "completed", "cancelled"],
