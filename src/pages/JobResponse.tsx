@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Send, DollarSign, Clock, Calendar } from "lucide-react";
+import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3 } from "lucide-react";
 import Navigation from "@/components/Navigation";
 
 const JobResponse = () => {
@@ -24,6 +24,7 @@ const JobResponse = () => {
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [actionType, setActionType] = useState<"accept" | "counter" | null>(null);
   
   const [responseData, setResponseData] = useState({
     payment_type: "hourly" as "hourly" | "fixed_price",
@@ -93,10 +94,83 @@ const JobResponse = () => {
     }));
   };
 
-  const handleSubmitResponse = async () => {
+  const handleAcceptJob = async () => {
     if (!profile?.id || !jobId) return;
 
-    // Validate required fields based on payment type
+    setSubmitting(true);
+
+    try {
+      // Create acceptance response using job's original terms
+      const acceptanceData = {
+        job_id: jobId,
+        lawyer_id: profile.id,
+        response_type: "acceptance",
+        status: "submitted",
+        payment_type: job.payment_type || "hourly",
+        proposed_rate: job.hourly_rate_max || job.hourly_rate_min || null,
+        fixed_price_amount: job.budget_range_max || null,
+        payment_terms: job.payment_terms || "Net 30",
+        estimated_hours: job.estimated_hours || null,
+        proposed_start_date: job.preferred_start_date || null,
+        estimated_delivery_date: job.timeline_deadline || null,
+        counter_terms: "Accepted as-is per original job posting terms",
+        special_requirements: null
+      };
+
+      const { data: responseResult, error: responseError } = await supabase
+        .from("job_responses")
+        .insert([acceptanceData])
+        .select()
+        .single();
+
+      if (responseError) throw responseError;
+
+      // Create negotiation thread
+      const { error: threadError } = await supabase
+        .from("negotiation_threads")
+        .insert([{
+          job_id: jobId,
+          lawyer_id: profile.id,
+          current_active_response_id: responseResult.id,
+          whose_turn: "job_poster",
+          thread_status: "accepted"
+        }]);
+
+      if (threadError) throw threadError;
+
+      // Create notification for job poster
+      await supabase
+        .from("notifications")
+        .insert([{
+          user_id: jobPoster.id,
+          title: "Job Accepted",
+          content: `${profile.first_name} ${profile.last_name} has accepted your job: ${job.job_title}`,
+          type: "job_response",
+          related_id: jobId
+        }]);
+
+      toast({
+        title: "Job Accepted",
+        description: "You have accepted this job with the original terms"
+      });
+
+      navigate(`/jobs/${jobId}`);
+    } catch (error) {
+      console.error("Error accepting job:", error);
+      toast({
+        title: "Error",
+        description: "Failed to accept job",
+        variant: "destructive"
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSubmitCounter = async () => {
+    if (!profile?.id || !jobId) return;
+
+    // Validate required fields for counter-offer
     if (responseData.payment_type === "hourly" && !responseData.proposed_rate) {
       toast({
         title: "Missing Information",
@@ -127,7 +201,7 @@ const JobResponse = () => {
     setSubmitting(true);
 
     try {
-      // Create the job response
+      // Create the counter-offer response
       const { data: responseResult, error: responseError } = await supabase
         .from("job_responses")
         .insert([{
@@ -168,23 +242,23 @@ const JobResponse = () => {
         .from("notifications")
         .insert([{
           user_id: jobPoster.id,
-          title: "New Job Response",
-          content: `${profile.first_name} ${profile.last_name} has responded to your job: ${job.job_title}`,
+          title: "New Job Counter-Offer",
+          content: `${profile.first_name} ${profile.last_name} has submitted a counter-offer for your job: ${job.job_title}`,
           type: "job_response",
           related_id: jobId
         }]);
 
       toast({
-        title: "Response Submitted",
-        description: "Your response has been sent to the instructing lawyer"
+        title: "Counter-Offer Submitted",
+        description: "Your counter-offer has been sent to the instructing lawyer"
       });
 
       navigate(`/jobs/${jobId}`);
     } catch (error) {
-      console.error("Error submitting response:", error);
+      console.error("Error submitting counter-offer:", error);
       toast({
         title: "Error",
-        description: "Failed to submit response",
+        description: "Failed to submit counter-offer",
         variant: "destructive"
       });
     } finally {
@@ -283,30 +357,133 @@ const JobResponse = () => {
                         </span>
                       </div>
                     </div>
-                  )}
+                   )}
 
-                  <div>
-                    <Badge 
-                      variant={job.urgency_level === 'urgent' ? 'destructive' : 
-                               job.urgency_level === 'high' ? 'default' : 'secondary'}
-                    >
-                      {job.urgency_level} priority
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+                   {(job.payment_type || job.hourly_rate_min || job.hourly_rate_max) && (
+                     <div>
+                       <p className="text-sm text-muted-foreground mb-2">Payment Terms</p>
+                       <div className="space-y-1">
+                         {job.payment_type && (
+                           <p className="text-sm font-medium">{job.payment_type}</p>
+                         )}
+                         {job.hourly_rate_min && job.hourly_rate_max && (
+                           <p className="text-sm text-muted-foreground">
+                             ${job.hourly_rate_min} - ${job.hourly_rate_max}/hour
+                           </p>
+                         )}
+                         {job.payment_terms && (
+                           <p className="text-sm text-muted-foreground">{job.payment_terms}</p>
+                         )}
+                       </div>
+                     </div>
+                   )}
+
+                   <div>
+                     <Badge 
+                       variant={job.urgency_level === 'urgent' ? 'destructive' : 
+                                job.urgency_level === 'high' ? 'default' : 'secondary'}
+                     >
+                       {job.urgency_level} priority
+                     </Badge>
+                   </div>
+                 </CardContent>
+               </Card>
+             </div>
 
             {/* Response Form */}
             <div className="lg:col-span-2">
               <Card>
                 <CardHeader>
-                  <CardTitle>Your Proposal</CardTitle>
+                  <CardTitle>Your Response</CardTitle>
                   <CardDescription>
-                    Provide your terms and proposal details for this job
+                    Choose how you'd like to respond to this job opportunity
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
+                  {/* Action Selection */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Button
+                      variant={actionType === "accept" ? "default" : "outline"}
+                      size="lg"
+                      onClick={() => setActionType("accept")}
+                      className="h-20 flex flex-col gap-2"
+                    >
+                      <Check className="h-5 w-5" />
+                      <span className="text-sm font-medium">Accept Job As-Is</span>
+                      <span className="text-xs text-muted-foreground">
+                        Accept with original terms
+                      </span>
+                    </Button>
+                    
+                    <Button
+                      variant={actionType === "counter" ? "default" : "outline"}
+                      size="lg"
+                      onClick={() => setActionType("counter")}
+                      className="h-20 flex flex-col gap-2"
+                    >
+                      <Edit3 className="h-5 w-5" />
+                      <span className="text-sm font-medium">Submit Counter-Offer</span>
+                      <span className="text-xs text-muted-foreground">
+                        Propose custom terms
+                      </span>
+                    </Button>
+                  </div>
+
+                  {actionType === "accept" && (
+                    <div className="bg-muted/50 p-4 rounded-lg space-y-3">
+                      <h4 className="font-medium">You will accept this job with the following terms:</h4>
+                      <div className="text-sm space-y-2">
+                        {job.payment_type && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Payment Type:</span>
+                            <span className="font-medium">{job.payment_type}</span>
+                          </div>
+                        )}
+                        {(job.hourly_rate_min || job.hourly_rate_max) && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Rate:</span>
+                            <span className="font-medium">
+                              {job.hourly_rate_min && job.hourly_rate_max 
+                                ? `$${job.hourly_rate_min} - $${job.hourly_rate_max}/hour`
+                                : job.hourly_rate_max 
+                                ? `$${job.hourly_rate_max}/hour`
+                                : `$${job.hourly_rate_min}/hour`
+                              }
+                            </span>
+                          </div>
+                        )}
+                        {job.budget_range_max && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Budget:</span>
+                            <span className="font-medium">${job.budget_range_max?.toLocaleString()}</span>
+                          </div>
+                        )}
+                        {job.estimated_hours && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Hours:</span>
+                            <span className="font-medium">{job.estimated_hours} hours</span>
+                          </div>
+                        )}
+                        {job.payment_terms && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Payment Terms:</span>
+                            <span className="font-medium">{job.payment_terms}</span>
+                          </div>
+                        )}
+                        {job.timeline_deadline && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Deadline:</span>
+                            <span className="font-medium">
+                              {new Date(job.timeline_deadline).toLocaleDateString()}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {actionType === "counter" && (
+                    <div className="space-y-6">
                   <div>
                     <Label htmlFor="payment_type">Payment Type *</Label>
                     <Select value={responseData.payment_type} onValueChange={(value) => handleInputChange("payment_type", value)}>
@@ -424,21 +601,38 @@ const JobResponse = () => {
                     />
                   </div>
 
-                  <div className="flex justify-end gap-4">
-                    <Button
-                      variant="outline"
-                      onClick={() => navigate(`/jobs/${jobId}`)}
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      onClick={handleSubmitResponse}
-                      disabled={submitting}
-                    >
-                      <Send className="h-4 w-4 mr-2" />
-                      {submitting ? "Submitting..." : "Submit Response"}
-                    </Button>
-                  </div>
+                    </div>
+                  )}
+
+                  {actionType && (
+                    <div className="flex justify-end gap-4">
+                      <Button
+                        variant="outline"
+                        onClick={() => navigate(`/jobs/${jobId}`)}
+                        disabled={submitting}
+                      >
+                        Cancel
+                      </Button>
+                      
+                      {actionType === "accept" ? (
+                        <Button
+                          onClick={handleAcceptJob}
+                          disabled={submitting}
+                        >
+                          <Check className="h-4 w-4 mr-2" />
+                          {submitting ? "Accepting..." : "Accept Job"}
+                        </Button>
+                      ) : (
+                        <Button
+                          onClick={handleSubmitCounter}
+                          disabled={submitting}
+                        >
+                          <Send className="h-4 w-4 mr-2" />
+                          {submitting ? "Submitting..." : "Submit Counter-Offer"}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
