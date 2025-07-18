@@ -31,10 +31,8 @@ interface Job {
   urgency_level: string;
   job_status: string;
   posted_by: string;
-  budget_range_min?: number;
-  budget_range_max?: number;
-  hourly_rate_min?: number;
-  hourly_rate_max?: number;
+  hourly_rate?: number;
+  fixed_budget?: number;
   payment_type?: string;
   payment_terms?: string;
   posted_date: string;
@@ -290,39 +288,37 @@ const JobDetails = () => {
               
               {/* Payment Information */}
               {job.payment_type && (
-                <div className="space-y-2">
-                  <div className="flex items-center">
-                    <DollarSign className="h-4 w-4 mr-2 text-muted-foreground" />
-                    <span className="font-medium">Payment Type: </span>
-                    <Badge variant="outline" className="ml-2">
-                      {job.payment_type === 'hourly' ? 'Hourly Rate' : 
-                       job.payment_type === 'fixed_price' ? 'Fixed Price' : 'Open to Offer'}
-                    </Badge>
+                <div className="space-y-3">
+                  <div className="flex items-start space-x-2">
+                    <DollarSign className="h-4 w-4 mt-0.5 text-muted-foreground flex-shrink-0" />
+                    <div className="space-y-2 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-sm">Payment:</span>
+                        <Badge variant="outline">
+                          {job.payment_type === 'hourly' ? 'Hourly Rate' : 
+                           job.payment_type === 'fixed_price' ? 'Fixed Price' : 'Open to Offer'}
+                        </Badge>
+                      </div>
+                      
+                      {job.payment_type === 'hourly' && job.hourly_rate && (
+                        <div className="text-lg font-semibold text-primary">
+                          ${job.hourly_rate.toLocaleString()}/hour
+                        </div>
+                      )}
+                      
+                      {job.payment_type === 'fixed_price' && job.fixed_budget && (
+                        <div className="text-lg font-semibold text-primary">
+                          ${job.fixed_budget.toLocaleString()}
+                        </div>
+                      )}
+                      
+                      {job.payment_terms && (
+                        <div className="text-sm text-muted-foreground">
+                          Terms: {job.payment_terms}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  
-                  {job.payment_type === 'hourly' && job.hourly_rate_min && (
-                    <div className="flex items-center ml-6">
-                      <span>
-                        ${job.hourly_rate_min.toLocaleString()}/hour
-                        {job.hourly_rate_max && ` - $${job.hourly_rate_max.toLocaleString()}/hour`}
-                      </span>
-                    </div>
-                  )}
-                  
-                  {job.payment_type === 'fixed_price' && job.budget_range_min && (
-                    <div className="flex items-center ml-6">
-                      <span>
-                        ${job.budget_range_min.toLocaleString()}
-                        {job.budget_range_max && ` - $${job.budget_range_max.toLocaleString()}`}
-                      </span>
-                    </div>
-                  )}
-                  
-                  {job.payment_terms && (
-                    <div className="flex items-center ml-6 text-sm text-muted-foreground">
-                      Payment Terms: {job.payment_terms}
-                    </div>
-                  )}
                 </div>
               )}
               
