@@ -6,10 +6,8 @@ export interface JobFormData {
   your_reference: string;
   scope: string;
   budget_type: "hourly" | "fixed_price" | "open_to_offer";
-  hourly_min: string;
-  hourly_max: string;
-  fixed_min: string;
-  fixed_max: string;
+  hourly_rate: string;
+  fixed_budget: string;
   timeline_deadline: string;
   urgency_level: "urgent" | "standard" | "flexible";
   required_skills: string;
@@ -29,10 +27,8 @@ export interface JobFormData {
 
 export interface BudgetConfiguration {
   budget_type: "hourly" | "fixed_price" | "open_to_offer";
-  hourly_min?: string;
-  hourly_max?: string;
-  fixed_min?: string;
-  fixed_max?: string;
+  hourly_rate?: string;
+  fixed_budget?: string;
   payment_terms: string;
   preferred_start_date: string;
   timeline_deadline: string;

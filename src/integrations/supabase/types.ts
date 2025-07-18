@@ -327,6 +327,8 @@ export type Database = {
           distribution_method: string | null
           document_requirements: string | null
           estimated_hours: number | null
+          fixed_budget: number | null
+          hourly_rate: number | null
           hourly_rate_max: number | null
           hourly_rate_min: number | null
           id: string
@@ -365,6 +367,8 @@ export type Database = {
           distribution_method?: string | null
           document_requirements?: string | null
           estimated_hours?: number | null
+          fixed_budget?: number | null
+          hourly_rate?: number | null
           hourly_rate_max?: number | null
           hourly_rate_min?: number | null
           id?: string
@@ -403,6 +407,8 @@ export type Database = {
           distribution_method?: string | null
           document_requirements?: string | null
           estimated_hours?: number | null
+          fixed_budget?: number | null
+          hourly_rate?: number | null
           hourly_rate_max?: number | null
           hourly_rate_min?: number | null
           id?: string
@@ -587,6 +593,53 @@ export type Database = {
             columns: ["reply_to_id"]
             isOneToOne: false
             referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      milestones: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string | null
+          due_date: string | null
+          id: string
+          job_id: string
+          order_index: number
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          job_id: string
+          order_index?: number
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          job_id?: string
+          order_index?: number
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "milestones_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
             referencedColumns: ["id"]
           },
         ]

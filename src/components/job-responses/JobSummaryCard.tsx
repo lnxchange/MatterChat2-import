@@ -36,17 +36,15 @@ const JobSummaryCard = ({ job, responseCount }: JobSummaryCardProps) => {
                  job.payment_type === 'fixed_price' ? 'Fixed Price' : 'Open to Offer'}
               </Badge>
               
-              {job.payment_type === 'hourly' && job.hourly_rate_min && (
+              {job.payment_type === 'hourly' && job.hourly_rate && (
                 <span className="text-muted-foreground">
-                  ${job.hourly_rate_min.toLocaleString()}/hour
-                  {job.hourly_rate_max && ` - $${job.hourly_rate_max.toLocaleString()}/hour`}
+                  ${job.hourly_rate.toLocaleString()}/hour
                 </span>
               )}
               
-              {job.payment_type === 'fixed_price' && job.budget_range_min && (
+              {job.payment_type === 'fixed_price' && job.fixed_budget && (
                 <span className="text-muted-foreground">
-                  ${job.budget_range_min?.toLocaleString()}
-                  {job.budget_range_max && ` - $${job.budget_range_max?.toLocaleString()}`}
+                  ${job.fixed_budget?.toLocaleString()}
                 </span>
               )}
               

@@ -12,6 +12,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { useJobResponses } from "@/hooks/useJobResponses";
 import { JobResponse } from "@/types/jobResponse";
 import { 
+  acceptJobAsIs,
   acceptJobResponse,
   rejectJobResponse,
   submitCounterOffer,
@@ -46,19 +47,19 @@ const JobResponses = () => {
     setProcessingResponse(responseId);
 
     try {
-      await acceptJobResponse(responseId, lawyerId, jobId, job);
+      await acceptJobAsIs(responseId, lawyerId, jobId, job);
 
       toast({
-        title: "Response Accepted",
-        description: "The response has been accepted and a matter has been created"
+        title: "Job Accepted As-Is",
+        description: "The job has been accepted with your original terms and a matter has been created"
       });
 
       refetch();
     } catch (error) {
-      console.error("Error accepting response:", error);
+      console.error("Error accepting job as-is:", error);
       toast({
         title: "Error",
-        description: "Failed to accept response",
+        description: error instanceof Error ? error.message : "Failed to accept job. Please try again.",
         variant: "destructive"
       });
     } finally {

@@ -2,6 +2,42 @@ import { supabase } from "@/integrations/supabase/client";
 import { JobResponse } from "@/types/jobResponse";
 import { detectChanges, formatChangeForNotification } from "./negotiationHelpers";
 
+export const acceptJobAsIs = async (
+  responseId: string, 
+  lawyerId: string, 
+  jobId: string, 
+  job: any
+) => {
+  // First create a new job response with the job's original terms
+  const { data: newResponse, error: responseError } = await supabase
+    .from("job_responses")
+    .insert([{
+      job_id: jobId,
+      lawyer_id: lawyerId,
+      response_type: "accepted_as_is",
+      parent_response_id: responseId,
+      negotiation_round: 1,
+      is_active: true,
+      payment_type: job.payment_type,
+      proposed_rate: job.payment_type === "hourly" ? job.hourly_rate : null,
+      fixed_price_amount: job.payment_type === "fixed_price" ? job.fixed_budget : null,
+      payment_terms: job.payment_terms,
+      estimated_hours: null,
+      proposed_start_date: job.preferred_start_date,
+      estimated_delivery_date: job.timeline_deadline,
+      status: "accepted"
+    }])
+    .select()
+    .single();
+
+  if (responseError) {
+    console.error("Error creating acceptance response:", responseError);
+    throw responseError;
+  }
+
+  return acceptJobResponse(newResponse.id, lawyerId, jobId, job);
+};
+
 export const acceptJobResponse = async (
   responseId: string, 
   lawyerId: string, 

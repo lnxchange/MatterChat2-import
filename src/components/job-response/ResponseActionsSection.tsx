@@ -42,25 +42,35 @@ const ResponseActionsSection = ({
           </Button>
         ) : (
           <>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => onAccept(response.id, response.lawyer_id)}
-              disabled={processingResponse === response.id}
-            >
-              <UserCheck className="h-4 w-4 mr-2" />
-              Accept Response
-            </Button>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => onAccept(response.id, response.lawyer_id)}
+                disabled={processingResponse === response.id}
+                className="flex flex-col items-center justify-center h-auto py-2 px-3"
+              >
+                <div className="flex items-center gap-2">
+                  <UserCheck className="h-4 w-4" />
+                  <span>Accept Job - As-Is</span>
+                </div>
+                <span className="text-xs text-foreground/80 mt-1">Accept with original terms</span>
+              </Button>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onCounterOffer(response)}
-              disabled={processingResponse === response.id}
-            >
-              <DollarSign className="h-4 w-4 mr-2" />
-              Counter Offer
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onCounterOffer(response)}
+                disabled={processingResponse === response.id}
+                className="flex flex-col items-center justify-center h-auto py-2 px-3"
+              >
+                <div className="flex items-center gap-2">
+                  <DollarSign className="h-4 w-4" />
+                  <span>Submit Counter-Offer</span>
+                </div>
+                <span className="text-xs text-muted-foreground mt-1">Propose different terms</span>
+              </Button>
+            </div>
           </>
         )}
 

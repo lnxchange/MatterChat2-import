@@ -80,11 +80,9 @@ const PostJob = () => {
         // Payment information
         payment_type: formData.budget_type,
         payment_terms: formData.payment_terms,
-        // Handle budget and hourly rate fields based on type
-        budget_range_min: formData.budget_type === "fixed_price" && formData.fixed_min ? parseInt(formData.fixed_min) : null,
-        budget_range_max: formData.budget_type === "fixed_price" && formData.fixed_max ? parseInt(formData.fixed_max) : null,
-        hourly_rate_min: formData.budget_type === "hourly" && formData.hourly_min ? parseInt(formData.hourly_min) : null,
-        hourly_rate_max: formData.budget_type === "hourly" && formData.hourly_max ? parseInt(formData.hourly_max) : null,
+        // Handle single payment values based on type
+        hourly_rate: formData.budget_type === "hourly" && formData.hourly_rate ? parseFloat(formData.hourly_rate) : null,
+        fixed_budget: formData.budget_type === "fixed_price" && formData.fixed_budget ? parseFloat(formData.fixed_budget) : null,
       };
 
       const jobResult = await JobMutations.createJob(jobData as CreateJobRequest, user.id);
@@ -168,10 +166,8 @@ const PostJob = () => {
             <BudgetConfigurationSection
               data={{
                 budget_type: formData.budget_type,
-                hourly_min: formData.hourly_min,
-                hourly_max: formData.hourly_max,
-                fixed_min: formData.fixed_min,
-                fixed_max: formData.fixed_max,
+                hourly_rate: formData.hourly_rate,
+                fixed_budget: formData.fixed_budget,
                 payment_terms: formData.payment_terms,
                 preferred_start_date: formData.preferred_start_date,
                 timeline_deadline: formData.timeline_deadline,

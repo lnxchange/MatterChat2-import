@@ -31,52 +31,28 @@ export function BudgetConfigurationSection({ data, onUpdate, paymentTermsOptions
       </div>
 
       {data.budget_type === "hourly" && (
-        <div className="grid md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="hourly_min">Minimum Rate (AUD/hour)</Label>
-            <Input
-              id="hourly_min"
-              type="number"
-              value={data.hourly_min || ""}
-              onChange={(e) => onUpdate('hourly_min', e.target.value)}
-              placeholder="150"
-            />
-          </div>
-          <div>
-            <Label htmlFor="hourly_max">Maximum Rate (AUD/hour)</Label>
-            <Input
-              id="hourly_max"
-              type="number"
-              value={data.hourly_max || ""}
-              onChange={(e) => onUpdate('hourly_max', e.target.value)}
-              placeholder="300"
-            />
-          </div>
+        <div>
+          <Label htmlFor="hourly_rate">Hourly Rate (AUD/hour) *</Label>
+          <Input
+            id="hourly_rate"
+            type="number"
+            value={data.hourly_rate || ""}
+            onChange={(e) => onUpdate('hourly_rate', e.target.value)}
+            placeholder="250"
+          />
         </div>
       )}
 
       {data.budget_type === "fixed_price" && (
-        <div className="grid md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="fixed_min">Minimum Budget (AUD)</Label>
-            <Input
-              id="fixed_min"
-              type="number"
-              value={data.fixed_min || ""}
-              onChange={(e) => onUpdate('fixed_min', e.target.value)}
-              placeholder="5000"
-            />
-          </div>
-          <div>
-            <Label htmlFor="fixed_max">Maximum Budget (AUD)</Label>
-            <Input
-              id="fixed_max"
-              type="number"
-              value={data.fixed_max || ""}
-              onChange={(e) => onUpdate('fixed_max', e.target.value)}
-              placeholder="15000"
-            />
-          </div>
+        <div>
+          <Label htmlFor="fixed_budget">Project Budget (AUD) *</Label>
+          <Input
+            id="fixed_budget"
+            type="number"
+            value={data.fixed_budget || ""}
+            onChange={(e) => onUpdate('fixed_budget', e.target.value)}
+            placeholder="10000"
+          />
         </div>
       )}
 
