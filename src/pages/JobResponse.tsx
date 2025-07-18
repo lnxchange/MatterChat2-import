@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -75,6 +76,19 @@ const JobResponse = () => {
       setJob(jobData);
       setJobPoster(posterData);
       setProfile(profileData);
+
+      // Pre-populate counter-offer form with job's payment information
+      if (jobData.payment_type && jobData.payment_type !== 'open_to_offer') {
+        setResponseData(prev => ({
+          ...prev,
+          payment_type: jobData.payment_type,
+          proposed_rate: jobData.payment_type === 'hourly' && jobData.hourly_rate ? jobData.hourly_rate.toString() : "",
+          fixed_price_amount: jobData.payment_type === 'fixed_price' && jobData.fixed_budget ? jobData.fixed_budget.toString() : "",
+          payment_terms: jobData.payment_terms || "Net 30",
+          proposed_start_date: jobData.preferred_start_date || "",
+          estimated_delivery_date: jobData.timeline_deadline || ""
+        }));
+      }
     } catch (error) {
       console.error("Error fetching job details:", error);
       toast({
@@ -107,8 +121,8 @@ const JobResponse = () => {
         response_type: "acceptance",
         status: "submitted",
         payment_type: job.payment_type || "hourly",
-        proposed_rate: job.hourly_rate_max || job.hourly_rate_min || null,
-        fixed_price_amount: job.budget_range_max || null,
+        proposed_rate: job.payment_type === 'hourly' ? job.hourly_rate : null,
+        fixed_price_amount: job.payment_type === 'fixed_price' ? job.fixed_budget : null,
         payment_terms: job.payment_terms || "Net 30",
         estimated_hours: job.estimated_hours || null,
         proposed_start_date: job.preferred_start_date || null,
@@ -266,6 +280,16 @@ const JobResponse = () => {
     }
   };
 
+  const getJobPaymentDisplay = () => {
+    if (job.payment_type === 'hourly' && job.hourly_rate) {
+      return `$${job.hourly_rate.toLocaleString()}/hour`;
+    }
+    if (job.payment_type === 'fixed_price' && job.fixed_budget) {
+      return `$${job.fixed_budget.toLocaleString()}`;
+    }
+    return job.payment_type || 'Open to Offer';
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
@@ -325,18 +349,6 @@ const JobResponse = () => {
                     <Badge variant="secondary">{job.practice_area_required}</Badge>
                   </div>
                   
-                  {job.budget_range_min && job.budget_range_max && (
-                    <div>
-                      <p className="text-sm text-muted-foreground mb-2">Budget Range</p>
-                      <div className="flex items-center gap-2">
-                        <DollarSign className="h-4 w-4" />
-                        <span className="font-medium">
-                          ${job.budget_range_min?.toLocaleString()} - ${job.budget_range_max?.toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
                   {job.estimated_hours && (
                     <div>
                       <p className="text-sm text-muted-foreground mb-2">Estimated Hours</p>
@@ -359,24 +371,18 @@ const JobResponse = () => {
                     </div>
                    )}
 
-                   {(job.payment_type || job.hourly_rate_min || job.hourly_rate_max) && (
-                     <div>
-                       <p className="text-sm text-muted-foreground mb-2">Payment Terms</p>
-                       <div className="space-y-1">
-                         {job.payment_type && (
-                           <p className="text-sm font-medium">{job.payment_type}</p>
-                         )}
-                         {job.hourly_rate_min && job.hourly_rate_max && (
-                           <p className="text-sm text-muted-foreground">
-                             ${job.hourly_rate_min} - ${job.hourly_rate_max}/hour
-                           </p>
-                         )}
-                         {job.payment_terms && (
-                           <p className="text-sm text-muted-foreground">{job.payment_terms}</p>
-                         )}
+                   <div>
+                     <p className="text-sm text-muted-foreground mb-2">Payment</p>
+                     <div className="space-y-1">
+                       <div className="flex items-center gap-2">
+                         <DollarSign className="h-4 w-4" />
+                         <span className="font-medium">{getJobPaymentDisplay()}</span>
                        </div>
+                       {job.payment_terms && (
+                         <p className="text-sm text-muted-foreground ml-6">{job.payment_terms}</p>
+                       )}
                      </div>
-                   )}
+                   </div>
 
                    <div>
                      <Badge 
@@ -439,23 +445,16 @@ const JobResponse = () => {
                             <span className="font-medium">{job.payment_type}</span>
                           </div>
                         )}
-                        {(job.hourly_rate_min || job.hourly_rate_max) && (
+                        {job.payment_type === 'hourly' && job.hourly_rate && (
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">Rate:</span>
-                            <span className="font-medium">
-                              {job.hourly_rate_min && job.hourly_rate_max 
-                                ? `$${job.hourly_rate_min} - $${job.hourly_rate_max}/hour`
-                                : job.hourly_rate_max 
-                                ? `$${job.hourly_rate_max}/hour`
-                                : `$${job.hourly_rate_min}/hour`
-                              }
-                            </span>
+                            <span className="font-medium">${job.hourly_rate}/hour</span>
                           </div>
                         )}
-                        {job.budget_range_max && (
+                        {job.payment_type === 'fixed_price' && job.fixed_budget && (
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">Budget:</span>
-                            <span className="font-medium">${job.budget_range_max?.toLocaleString()}</span>
+                            <span className="font-medium">${job.fixed_budget.toLocaleString()}</span>
                           </div>
                         )}
                         {job.estimated_hours && (

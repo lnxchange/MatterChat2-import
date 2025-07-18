@@ -5,71 +5,47 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ArrowLeft, ChevronDown, MessageSquare, FileText, UserCheck } from "lucide-react";
+import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3 } from "lucide-react";
 import Navigation from "@/components/Navigation";
-import CounterOfferDialog from "@/components/CounterOfferDialog";
-import MessageDialog from "@/components/MessageDialog";
-import { submitCounterOffer, getCounterOfferInitialData, acceptJobResponse } from "@/utils/jobResponseActions";
-
-interface JobResponse {
-  id: string;
-  job_id: string;
-  payment_type: string;
-  proposed_rate: number;
-  fixed_price_amount: number;
-  estimated_hours: number;
-  proposed_start_date: string;
-  estimated_delivery_date: string;
-  payment_terms: string;
-  counter_terms: string;
-  special_requirements: string;
-  status: string;
-  created_at: string;
-  lawyer_id: string;
-  negotiation_round?: number;
-  parent_response_id?: string;
-  response_type?: string;
-  profiles: {
-    id: string;
-    user_id: string;
-    first_name: string;
-    last_name: string;
-    practice_areas: string[];
-    rating_score: number;
-    review_count: number;
-    practice_description: string;
-  };
-}
 
 const JobNegotiation = () => {
-  const { jobId } = useParams();
+  const { jobId, lawyerId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   
   const [job, setJob] = useState<any>(null);
-  const [jobPoster, setJobPoster] = useState<any>(null);
-  const [myResponses, setMyResponses] = useState<JobResponse[]>([]);
-  const [negotiationThread, setNegotiationThread] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [showJobDetails, setShowJobDetails] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [actionType, setActionType] = useState<"accept" | "counter" | null>(null);
   
-  // Dialog state
-  const [showCounterOfferDialog, setShowCounterOfferDialog] = useState(false);
-  const [showMessageDialog, setShowMessageDialog] = useState(false);
-  const [submittingCounterOffer, setSubmittingCounterOffer] = useState(false);
-  const [sendingMessage, setSendingMessage] = useState(false);
-  const [processingResponse, setProcessingResponse] = useState<string | null>(null);
+  const [responseData, setResponseData] = useState({
+    payment_type: "hourly" as "hourly" | "fixed_price",
+    proposed_rate: "",
+    fixed_price_amount: "",
+    estimated_hours: "",
+    proposed_start_date: "",
+    estimated_delivery_date: "",
+    payment_terms: "Net 30",
+    counter_terms: "",
+    special_requirements: ""
+  });
 
   useEffect(() => {
-    if (!user || !jobId) return;
-    fetchJobAndNegotiations();
-  }, [user, jobId]);
+    if (!user || !jobId || !lawyerId) return;
+    fetchJobAndProfileDetails();
+  }, [user, jobId, lawyerId]);
 
-  const fetchJobAndNegotiations = async () => {
+  const fetchJobAndProfileDetails = async () => {
     try {
+      setLoading(true);
+
       // Fetch job data
       const { data: jobData, error: jobError } = await supabase
         .from("jobs")
@@ -79,68 +55,35 @@ const JobNegotiation = () => {
 
       if (jobError) throw jobError;
 
-      // Fetch job poster's profile
-      const { data: posterProfile, error: posterError } = await supabase
+      // Fetch lawyer profile
+      const { data: profileData, error: profileError } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name, practice_name")
-        .eq("user_id", jobData.posted_by)
-        .single();
-
-      if (posterError) throw posterError;
-
-      // Get current user's profile
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("id")
-        .eq("user_id", user?.id)
+        .select("*")
+        .eq("user_id", lawyerId)
         .single();
 
       if (profileError) throw profileError;
 
-      // Check if there's a negotiation thread for this user
-      const { data: threadData, error: threadError } = await supabase
-        .from("negotiation_threads")
-        .select("*")
-        .eq("job_id", jobId)
-        .eq("lawyer_id", profile.id)
-        .single();
-
-      let negotiationThread = null;
-      if (!threadError && threadData) {
-        negotiationThread = threadData;
-      }
-
-      // Fetch my responses to this job (ordered newest first)
-      const { data: responsesData, error: responsesError } = await supabase
-        .from("job_responses")
-        .select(`
-          *,
-          profiles!inner (
-            id,
-            user_id,
-            first_name,
-            last_name,
-            practice_areas,
-            rating_score,
-            review_count,
-            practice_description
-          )
-        `)
-        .eq("job_id", jobId)
-        .eq("lawyer_id", profile.id)
-        .order("created_at", { ascending: false }); // Changed to descending for newest first
-
-      if (responsesError) throw responsesError;
-
       setJob(jobData);
-      setJobPoster(posterProfile);
-      setMyResponses(responsesData || []);
-      setNegotiationThread(negotiationThread);
+      setProfile(profileData);
+
+      // Pre-populate counter-offer form with job's payment information
+      if (jobData.payment_type && jobData.payment_type !== 'open_to_offer') {
+        setResponseData(prev => ({
+          ...prev,
+          payment_type: jobData.payment_type,
+          proposed_rate: jobData.payment_type === 'hourly' && jobData.hourly_rate ? jobData.hourly_rate.toString() : "",
+          fixed_price_amount: jobData.payment_type === 'fixed_price' && jobData.fixed_budget ? jobData.fixed_budget.toString() : "",
+          payment_terms: jobData.payment_terms || "Net 30",
+          proposed_start_date: jobData.preferred_start_date || "",
+          estimated_delivery_date: jobData.timeline_deadline || ""
+        }));
+      }
     } catch (error) {
-      console.error("Error fetching data:", error);
+      console.error("Error fetching job and profile details:", error);
       toast({
         title: "Error",
-        description: "Failed to load negotiation data",
+        description: "Failed to load job and profile details",
         variant: "destructive"
       });
     } finally {
@@ -148,147 +91,183 @@ const JobNegotiation = () => {
     }
   };
 
-  const getLatestResponse = () => {
-    return myResponses[0]; // Now that responses are ordered newest first
+  const handleInputChange = (field: string, value: string) => {
+    setResponseData(prev => ({
+      ...prev,
+      [field]: value
+    }));
   };
 
-  const getNegotiationStatus = () => {
-    if (myResponses.length === 0) return "Not Responded";
-    
-    const latest = getLatestResponse();
-    
-    // Check if the response was accepted or rejected
-    if (latest.status === "accepted") return "Accepted";
-    if (latest.status === "rejected") return "Rejected";
-    
-    // Check negotiation thread status if available
-    if (negotiationThread) {
-      if (negotiationThread.whose_turn === "lawyer") {
-        return "Your Turn";
-      } else if (negotiationThread.whose_turn === "job_poster") {
-        return "Awaiting Response";
-      }
-    }
-    
-    // Fallback for responses not in a thread yet
-    return "Awaiting Review";
-  };
+  const handleAcceptJob = async () => {
+    if (!profile?.id || !jobId) return;
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "Accepted": return "default";
-      case "Awaiting Review": return "secondary";
-      case "Under Review": return "outline";
-      case "Rejected": return "destructive";
-      default: return "outline";
-    }
-  };
+    setSubmitting(true);
 
-  const handleSubmitCounterOffer = async (counterOfferData: any) => {
-    setSubmittingCounterOffer(true);
     try {
-      const latestResponse = getLatestResponse();
-      if (!latestResponse) {
-        throw new Error("No existing response found for counter-offer");
-      }
+      // Create acceptance response using job's original terms
+      const acceptanceData = {
+        job_id: jobId,
+        lawyer_id: profile.id,
+        response_type: "acceptance",
+        status: "submitted",
+        payment_type: job.payment_type || "hourly",
+        proposed_rate: job.payment_type === 'hourly' ? job.hourly_rate : null,
+        fixed_price_amount: job.payment_type === 'fixed_price' ? job.fixed_budget : null,
+        payment_terms: job.payment_terms || "Net 30",
+        estimated_hours: job.estimated_hours || null,
+        proposed_start_date: job.preferred_start_date || null,
+        estimated_delivery_date: job.timeline_deadline || null,
+        counter_terms: "Accepted as-is per original job posting terms",
+        special_requirements: null
+      };
 
-      await submitCounterOffer(
-        jobId!,
-        user!.id,
-        counterOfferData,
-        latestResponse,
-        job
-      );
+      const { data: responseResult, error: responseError } = await supabase
+        .from("job_responses")
+        .insert([acceptanceData])
+        .select()
+        .single();
+
+      if (responseError) throw responseError;
+
+      // Create negotiation thread
+      const { error: threadError } = await supabase
+        .from("negotiation_threads")
+        .insert([{
+          job_id: jobId,
+          lawyer_id: profile.id,
+          current_active_response_id: responseResult.id,
+          whose_turn: "job_poster",
+          thread_status: "accepted"
+        }]);
+
+      if (threadError) throw threadError;
+
+      // Create notification for job poster
+      await supabase
+        .from("notifications")
+        .insert([{
+          user_id: job.posted_by,
+          title: "Job Accepted",
+          content: `${profile.first_name} ${profile.last_name} has accepted your job: ${job.job_title}`,
+          type: "job_response",
+          related_id: jobId
+        }]);
 
       toast({
-        title: "Counter Offer Sent",
-        description: `Your counter offer has been sent successfully`
+        title: "Job Accepted",
+        description: "You have accepted this job with the original terms"
       });
 
-      setShowCounterOfferDialog(false);
-      
-      // Add a small delay to ensure database consistency before refetching
-      setTimeout(() => {
-        fetchJobAndNegotiations();
-      }, 500);
+      navigate(`/jobs/${jobId}`);
     } catch (error) {
-      console.error("Error submitting counter offer:", error);
+      console.error("Error accepting job:", error);
       toast({
         title: "Error",
-        description: "Failed to submit counter offer",
+        description: "Failed to accept job",
         variant: "destructive"
       });
     } finally {
-      setSubmittingCounterOffer(false);
+      setSubmitting(false);
     }
   };
 
-  const handleSendMessage = async (messageContent: string, subject: string) => {
-    if (!messageContent.trim()) return;
+  const handleSubmitCounter = async () => {
+    if (!profile?.id || !jobId) return;
 
-    setSendingMessage(true);
+    // Validate required fields for counter-offer
+    if (responseData.payment_type === "hourly" && !responseData.proposed_rate) {
+      toast({
+        title: "Missing Information",
+        description: "Please provide a proposed hourly rate",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (responseData.payment_type === "fixed_price" && !responseData.fixed_price_amount) {
+      toast({
+        title: "Missing Information", 
+        description: "Please provide a fixed price amount",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!responseData.estimated_hours && responseData.payment_type === "hourly") {
+      toast({
+        title: "Missing Information",
+        description: "Please provide estimated hours for hourly work",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setSubmitting(true);
+
     try {
-      const { error } = await supabase
-        .from('messages')
-        .insert({
-          sender_id: user?.id,
-          recipient_id: job.posted_by,
-          subject: subject,
-          content: messageContent.trim(),
-        });
+      // Create the counter-offer response
+      const { data: responseResult, error: responseError } = await supabase
+        .from("job_responses")
+        .insert([{
+          job_id: jobId,
+          lawyer_id: profile.id,
+          payment_type: responseData.payment_type,
+          proposed_rate: responseData.payment_type === "hourly" ? parseFloat(responseData.proposed_rate) : null,
+          fixed_price_amount: responseData.payment_type === "fixed_price" ? parseFloat(responseData.fixed_price_amount) : null,
+          payment_terms: responseData.payment_terms,
+          estimated_hours: parseInt(responseData.estimated_hours),
+          proposed_start_date: responseData.proposed_start_date || null,
+          estimated_delivery_date: responseData.estimated_delivery_date || null,
+          counter_terms: responseData.counter_terms || null,
+          special_requirements: responseData.special_requirements || null,
+          response_type: "initial",
+          status: "submitted"
+        }])
+        .select()
+        .single();
 
-      if (error) throw error;
+      if (responseError) throw responseError;
+
+      // Create negotiation thread for this response
+      const { error: threadError } = await supabase
+        .from("negotiation_threads")
+        .insert([{
+          job_id: jobId,
+          lawyer_id: profile.id,
+          current_active_response_id: responseResult.id,
+          whose_turn: "job_poster",
+          thread_status: "negotiating"
+        }]);
+
+      if (threadError) throw threadError;
+
+      // Create notification for job poster
+      await supabase
+        .from("notifications")
+        .insert([{
+          user_id: job.posted_by,
+          title: "New Job Counter-Offer",
+          content: `${profile.first_name} ${profile.last_name} has submitted a counter-offer for your job: ${job.job_title}`,
+          type: "job_response",
+          related_id: jobId
+        }]);
 
       toast({
-        title: "Message Sent",
-        description: `Your message has been sent to ${jobPoster?.first_name || 'the job poster'}`,
+        title: "Counter-Offer Submitted",
+        description: "Your counter-offer has been sent to the instructing lawyer"
       });
 
-      setShowMessageDialog(false);
+      navigate(`/jobs/${jobId}`);
     } catch (error) {
-      console.error('Error sending message:', error);
+      console.error("Error submitting counter-offer:", error);
       toast({
         title: "Error",
-        description: "Failed to send message",
-        variant: "destructive",
+        description: "Failed to submit counter-offer",
+        variant: "destructive"
       });
     } finally {
-      setSendingMessage(false);
+      setSubmitting(false);
     }
-  };
-
-  const handleAcceptLatest = async () => {
-    const latest = getLatestResponse();
-    if (!latest) return;
-
-    setProcessingResponse(latest.id);
-    try {
-      await acceptJobResponse(latest.id, latest.lawyer_id, jobId!, job);
-      
-      toast({
-        title: "Response Accepted",
-        description: "The response has been accepted and a matter has been created",
-      });
-
-      // Refresh data
-      setTimeout(() => {
-        fetchJobAndNegotiations();
-      }, 500);
-    } catch (error) {
-      console.error("Error accepting response:", error);
-      toast({
-        title: "Error",
-        description: "Failed to accept response",
-        variant: "destructive",
-      });
-    } finally {
-      setProcessingResponse(null);
-    }
-  };
-
-  const getCounterOfferData = () => {
-    const latest = getLatestResponse();
-    return getCounterOfferInitialData(latest);
   };
 
   if (loading) {
@@ -296,7 +275,7 @@ const JobNegotiation = () => {
       <div className="min-h-screen bg-background">
         <Navigation />
         <div className="container mx-auto py-8">
-          <div className="text-center">Loading negotiation details...</div>
+          <div className="text-center">Loading job details...</div>
         </div>
       </div>
     );
@@ -323,262 +302,323 @@ const JobNegotiation = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate(`/jobs/${jobId}/responses`)}
+              onClick={() => navigate(`/jobs/${jobId}`)}
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Job Responses
+              Back to Job
             </Button>
             <div>
-              <h1 className="text-3xl font-bold">Job Negotiation</h1>
-              <p className="text-muted-foreground">
-                Managing negotiations with {jobPoster?.first_name} {jobPoster?.last_name} for "{job.job_title}"
-              </p>
+              <h1 className="text-3xl font-bold">Respond to Job Brief</h1>
+              <p className="text-muted-foreground">Submit your proposal for this opportunity</p>
             </div>
           </div>
 
-          {/* Current Status */}
-          <Card className="mb-6">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Negotiation Status</CardTitle>
-                <Badge variant={getStatusColor(getNegotiationStatus())}>
-                  {getNegotiationStatus()}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-4">
-                <Button
-                  variant="outline"
-                  onClick={() => navigate(`/jobs/${jobId}`)}
-                  className="flex items-center gap-2"
-                >
-                  <FileText className="h-4 w-4" />
-                  View Original Job Post
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => setShowMessageDialog(true)}
-                  className="flex items-center gap-2"
-                >
-                  <MessageSquare className="h-4 w-4" />
-                  Message {jobPoster?.first_name || 'Job Poster'}
-                </Button>
-                {myResponses.length > 0 && getNegotiationStatus() !== "Accepted" && getNegotiationStatus() !== "Rejected" && (
-                  <>
-                    {getNegotiationStatus() === "Your Turn" && (
-                      <Button
-                        variant="default"
-                        onClick={handleAcceptLatest}
-                        disabled={!!processingResponse}
-                        className="flex items-center gap-2"
-                      >
-                        <UserCheck className="h-4 w-4" />
-                        Accept
-                      </Button>
-                    )}
-                    <Button onClick={() => setShowCounterOfferDialog(true)}>
-                      Submit Counter Offer
-                    </Button>
-                  </>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Job Details (Collapsible) */}
-          <Collapsible open={showJobDetails} onOpenChange={setShowJobDetails} className="mb-6">
-            <Card>
-              <CollapsibleTrigger asChild>
-                <CardHeader className="cursor-pointer hover:bg-muted/50">
-                  <div className="flex items-center justify-between">
-                    <CardTitle>Job Details</CardTitle>
-                    <ChevronDown className="h-4 w-4" />
-                  </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Job Summary */}
+            <div className="lg:col-span-1">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">{job.job_title}</CardTitle>
+                  <CardDescription>
+                    Posted by {job.posted_by}
+                  </CardDescription>
                 </CardHeader>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div>
-                      <h4 className="font-medium mb-2">Description</h4>
-                      <p className="text-muted-foreground">{job.job_description}</p>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <Badge variant="secondary">{job.practice_area_required}</Badge>
-                      <Badge 
-                        variant={job.urgency_level === 'urgent' ? 'destructive' : 
-                                 job.urgency_level === 'high' ? 'default' : 'secondary'}
-                      >
-                        {job.urgency_level} priority
-                      </Badge>
-                    </div>
-                    
-                    {/* Payment Information */}
-                    {job.payment_type && (
-                      <div className="mt-3 p-3 bg-muted/50 rounded-lg">
-                        <h5 className="font-medium mb-2">Job Payment Requirements</h5>
-                        <div className="space-y-1 text-sm">
-                          <div>
-                            <span className="font-medium">Payment Type:</span> {
-                              job.payment_type === 'hourly' ? 'Hourly Rate' : 
-                              job.payment_type === 'fixed_price' ? 'Fixed Price' : 'Open to Offer'
-                            }
-                          </div>
-                          {job.payment_type === 'hourly' && job.hourly_rate_min && (
-                            <div>
-                              <span className="font-medium">Expected Rate:</span> ${job.hourly_rate_min.toLocaleString()}/hour
-                              {job.hourly_rate_max && ` - $${job.hourly_rate_max.toLocaleString()}/hour`}
-                            </div>
-                          )}
-                          {job.payment_type === 'fixed_price' && job.budget_range_min && (
-                            <div>
-                              <span className="font-medium">Budget Range:</span> ${job.budget_range_min?.toLocaleString()}
-                              {job.budget_range_max && ` - $${job.budget_range_max?.toLocaleString()}`}
-                            </div>
-                          )}
-                          {job.payment_terms && (
-                            <div>
-                              <span className="font-medium">Payment Terms:</span> {job.payment_terms}
-                            </div>
-                          )}
+                <CardContent className="space-y-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground mb-2">Practice Area</p>
+                    <Badge variant="secondary">{job.practice_area_required}</Badge>
+                  </div>
+                  
+                  {/* Payment Information Display - Updated to use single payment values */}
+                  {job && (
+                    <div className="bg-muted/50 p-4 rounded-lg mb-6">
+                      <h3 className="font-medium mb-3">Original Job Terms</h3>
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <span className="text-muted-foreground">Payment Type:</span>
+                          <span className="ml-2 font-medium">
+                            {job.payment_type === 'hourly' ? 'Hourly Rate' : 
+                             job.payment_type === 'fixed_price' ? 'Fixed Price' : 'Open to Offer'}
+                          </span>
                         </div>
+                        <div>
+                          <span className="text-muted-foreground">Amount:</span>
+                          <span className="ml-2 font-medium">
+                            {job.payment_type === 'hourly' && job.hourly_rate 
+                              ? `$${job.hourly_rate}/hour`
+                              : job.payment_type === 'fixed_price' && job.fixed_budget
+                              ? `$${job.fixed_budget.toLocaleString()}`
+                              : 'Open to offers'}
+                          </span>
+                        </div>
+                        {job.payment_terms && (
+                          <div>
+                            <span className="text-muted-foreground">Payment Terms:</span>
+                            <span className="ml-2 font-medium">{job.payment_terms}</span>
+                          </div>
+                        )}
+                        {job.estimated_hours && (
+                          <div>
+                            <span className="text-muted-foreground">Estimated Hours:</span>
+                            <span className="ml-2 font-medium">{job.estimated_hours} hours</span>
+                          </div>
+                        )}
                       </div>
-                     )}
+                    </div>
+                  )}
+
+                   <div>
+                     <Badge 
+                       variant={job.urgency_level === 'urgent' ? 'destructive' : 
+                                job.urgency_level === 'high' ? 'default' : 'secondary'}
+                     >
+                       {job.urgency_level} priority
+                     </Badge>
                    </div>
                  </CardContent>
-              </CollapsibleContent>
-            </Card>
-          </Collapsible>
+               </Card>
+             </div>
 
-          {/* Negotiation History */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Negotiation History</CardTitle>
-              <CardDescription>
-                {myResponses.length} response{myResponses.length !== 1 ? 's' : ''} submitted
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {myResponses.length === 0 ? (
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground mb-4">You haven't responded to this job yet</p>
-                  <Button onClick={() => navigate(`/jobs/${jobId}/respond`)}>
-                    Submit Initial Response
-                  </Button>
-                </div>
-              ) : (
-                 <div className="space-y-4">
-                   {myResponses.map((response, index) => {
-                     const isLatest = index === 0; // Since responses are now ordered newest first
-                     const roundNumber = myResponses.length - index;
-                     const responseType = response.response_type === "counter_offer" ? "Counter Offer" : "Response";
-                     const roundTitle = roundNumber === 1 ? "Initial Response" : `${responseType} #${roundNumber - 1}`;
-                     
-                     return (
-                       <div 
-                         key={response.id} 
-                         className={`border rounded-lg p-4 ${isLatest ? 'border-primary bg-primary/5' : 'border-muted'}`}
-                       >
-                         <div className="flex items-center justify-between mb-3">
-                           <div className="flex items-center gap-2">
-                             <h4 className="font-medium">{roundTitle}</h4>
-                             {isLatest && (
-                               <Badge variant="default" className="text-xs">
-                                 Current Position
-                               </Badge>
-                             )}
-                           </div>
-                           <div className="flex items-center gap-2">
-                             <Badge variant={getStatusColor(response.status)}>
-                               {response.status}
-                             </Badge>
-                             <span className="text-sm text-muted-foreground">
-                               {new Date(response.created_at).toLocaleDateString()}
-                             </span>
-                           </div>
-                         </div>
-                      
-                      <div className="grid md:grid-cols-2 gap-4 text-sm">
-                        <div>
-                          <span className="font-medium">Payment Type:</span> {response.payment_type}
-                        </div>
-                        {response.payment_type === "hourly" && response.proposed_rate && (
-                          <div>
-                            <span className="font-medium">Hourly Rate:</span> ${response.proposed_rate}/hour
+            {/* Response Form */}
+            <div className="lg:col-span-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Your Response</CardTitle>
+                  <CardDescription>
+                    Choose how you'd like to respond to this job opportunity
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {/* Action Selection */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Button
+                      variant={actionType === "accept" ? "default" : "outline"}
+                      size="lg"
+                      onClick={() => setActionType("accept")}
+                      className="h-20 flex flex-col gap-2"
+                    >
+                      <Check className="h-5 w-5" />
+                      <span className="text-sm font-medium">Accept Job As-Is</span>
+                      <span className="text-xs text-muted-foreground">
+                        Accept with original terms
+                      </span>
+                    </Button>
+                    
+                    <Button
+                      variant={actionType === "counter" ? "default" : "outline"}
+                      size="lg"
+                      onClick={() => setActionType("counter")}
+                      className="h-20 flex flex-col gap-2"
+                    >
+                      <Edit3 className="h-5 w-5" />
+                      <span className="text-sm font-medium">Submit Counter-Offer</span>
+                      <span className="text-xs text-muted-foreground">
+                        Propose custom terms
+                      </span>
+                    </Button>
+                  </div>
+
+                  {actionType === "accept" && (
+                    <div className="bg-muted/50 p-4 rounded-lg space-y-3">
+                      <h4 className="font-medium">You will accept this job with the following terms:</h4>
+                      <div className="text-sm space-y-2">
+                        {job.payment_type && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Payment Type:</span>
+                            <span className="font-medium">{job.payment_type}</span>
                           </div>
                         )}
-                        {response.payment_type === "fixed_price" && response.fixed_price_amount && (
-                          <div>
-                            <span className="font-medium">Fixed Price:</span> ${response.fixed_price_amount?.toLocaleString()}
+                        {job.payment_type === 'hourly' && job.hourly_rate && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Rate:</span>
+                            <span className="font-medium">${job.hourly_rate}/hour</span>
                           </div>
                         )}
-                        {response.estimated_hours && (
-                          <div>
-                            <span className="font-medium">Estimated Hours:</span> {response.estimated_hours}
+                        {job.payment_type === 'fixed_price' && job.fixed_budget && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Budget:</span>
+                            <span className="font-medium">${job.fixed_budget.toLocaleString()}</span>
                           </div>
                         )}
-                        {response.proposed_start_date && (
-                          <div>
-                            <span className="font-medium">Start Date:</span> {new Date(response.proposed_start_date).toLocaleDateString()}
+                        {job.estimated_hours && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Hours:</span>
+                            <span className="font-medium">{job.estimated_hours} hours</span>
                           </div>
                         )}
-                        {response.estimated_delivery_date && (
-                          <div>
-                            <span className="font-medium">Delivery Date:</span> {new Date(response.estimated_delivery_date).toLocaleDateString()}
+                        {job.payment_terms && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Payment Terms:</span>
+                            <span className="font-medium">{job.payment_terms}</span>
                           </div>
                         )}
-                        {response.payment_terms && (
-                          <div>
-                            <span className="font-medium">Payment Terms:</span> {response.payment_terms}
+                        {job.timeline_deadline && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Deadline:</span>
+                            <span className="font-medium">
+                              {new Date(job.timeline_deadline).toLocaleDateString()}
+                            </span>
                           </div>
                         )}
                       </div>
+                    </div>
+                  )}
 
-                      {response.counter_terms && (
-                        <div className="mt-3 pt-3 border-t">
-                          <span className="font-medium">Additional Terms:</span>
-                          <p className="text-muted-foreground mt-1">{response.counter_terms}</p>
-                        </div>
+                  {actionType === "counter" && (
+                    <div className="space-y-6">
+                  <div>
+                    <Label htmlFor="payment_type">Payment Type *</Label>
+                    <Select value={responseData.payment_type} onValueChange={(value) => handleInputChange("payment_type", value)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="hourly">Hourly Rate</SelectItem>
+                        <SelectItem value="fixed_price">Fixed Price</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {responseData.payment_type === "hourly" ? (
+                      <div>
+                        <Label htmlFor="proposed_rate">Proposed Rate ($/hour) *</Label>
+                        <Input
+                          id="proposed_rate"
+                          type="number"
+                          step="0.01"
+                          value={responseData.proposed_rate}
+                          onChange={(e) => handleInputChange("proposed_rate", e.target.value)}
+                          placeholder="250.00"
+                        />
+                      </div>
+                    ) : (
+                      <div>
+                        <Label htmlFor="fixed_price_amount">Fixed Price Amount ($) *</Label>
+                        <Input
+                          id="fixed_price_amount"
+                          type="number"
+                          step="0.01"
+                          value={responseData.fixed_price_amount}
+                          onChange={(e) => handleInputChange("fixed_price_amount", e.target.value)}
+                          placeholder="10000.00"
+                        />
+                      </div>
+                    )}
+                    
+                    <div>
+                      <Label htmlFor="estimated_hours">
+                        {responseData.payment_type === "hourly" ? "Estimated Hours *" : "Estimated Hours"}
+                      </Label>
+                      <Input
+                        id="estimated_hours"
+                        type="number"
+                        value={responseData.estimated_hours}
+                        onChange={(e) => handleInputChange("estimated_hours", e.target.value)}
+                        placeholder="40"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="payment_terms">Payment Terms</Label>
+                    <Select value={responseData.payment_terms} onValueChange={(value) => handleInputChange("payment_terms", value)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Net 7">Net 7</SelectItem>
+                        <SelectItem value="Net 14">Net 14</SelectItem>
+                        <SelectItem value="Net 30">Net 30</SelectItem>
+                        <SelectItem value="Net 60">Net 60</SelectItem>
+                        <SelectItem value="Net 90">Net 90</SelectItem>
+                        <SelectItem value="Due on delivery">Due on delivery</SelectItem>
+                        <SelectItem value="50% Upfront">50% Upfront</SelectItem>
+                        <SelectItem value="100% Upfront">100% Upfront</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="proposed_start_date">Proposed Start Date</Label>
+                      <Input
+                        id="proposed_start_date"
+                        type="date"
+                        value={responseData.proposed_start_date}
+                        onChange={(e) => handleInputChange("proposed_start_date", e.target.value)}
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="estimated_delivery_date">Estimated Delivery Date</Label>
+                      <Input
+                        id="estimated_delivery_date"
+                        type="date"
+                        value={responseData.estimated_delivery_date}
+                        onChange={(e) => handleInputChange("estimated_delivery_date", e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="counter_terms">Counter Terms & Conditions</Label>
+                    <Textarea
+                      id="counter_terms"
+                      value={responseData.counter_terms}
+                      onChange={(e) => handleInputChange("counter_terms", e.target.value)}
+                      placeholder="Any modifications to the original terms, payment conditions, or additional requirements..."
+                      className="min-h-[100px]"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="special_requirements">Special Requirements</Label>
+                    <Textarea
+                      id="special_requirements"
+                      value={responseData.special_requirements}
+                      onChange={(e) => handleInputChange("special_requirements", e.target.value)}
+                      placeholder="Any special requirements, additional resources needed, or clarifications required..."
+                      className="min-h-[100px]"
+                    />
+                  </div>
+
+                    </div>
+                  )}
+
+                  {actionType && (
+                    <div className="flex justify-end gap-4">
+                      <Button
+                        variant="outline"
+                        onClick={() => navigate(`/jobs/${jobId}`)}
+                        disabled={submitting}
+                      >
+                        Cancel
+                      </Button>
+                      
+                      {actionType === "accept" ? (
+                        <Button
+                          onClick={handleAcceptJob}
+                          disabled={submitting}
+                        >
+                          <Check className="h-4 w-4 mr-2" />
+                          {submitting ? "Accepting..." : "Accept Job"}
+                        </Button>
+                      ) : (
+                        <Button
+                          onClick={handleSubmitCounter}
+                          disabled={submitting}
+                        >
+                          <Send className="h-4 w-4 mr-2" />
+                          {submitting ? "Submitting..." : "Submit Counter-Offer"}
+                        </Button>
                       )}
-
-                      {response.special_requirements && (
-                        <div className="mt-3 pt-3 border-t">
-                          <span className="font-medium">Special Requirements:</span>
-                          <p className="text-muted-foreground mt-1">{response.special_requirements}</p>
-                        </div>
-                      )}
-                     </div>
-                     );
-                   })}
-                 </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Dialogs */}
-          {showCounterOfferDialog && (
-            <CounterOfferDialog
-              isOpen={showCounterOfferDialog}
-              onClose={() => setShowCounterOfferDialog(false)}
-              onSubmit={handleSubmitCounterOffer}
-              recipientName={`${jobPoster?.first_name || ''} ${jobPoster?.last_name || ''}`.trim() || "Job Poster"}
-              initialData={getCounterOfferData()}
-              isSubmitting={submittingCounterOffer}
-            />
-          )}
-
-          {showMessageDialog && (
-            <MessageDialog
-              isOpen={showMessageDialog}
-              onClose={() => setShowMessageDialog(false)}
-              onSend={handleSendMessage}
-              recipientName={`${jobPoster?.first_name || ''} ${jobPoster?.last_name || ''}`.trim() || "Job Poster"}
-              defaultSubject={job.job_title}
-              allowCustomSubject={false}
-              isSending={sendingMessage}
-            />
-          )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </div>
         </div>
       </div>
     </div>

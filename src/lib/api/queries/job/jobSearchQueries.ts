@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { Job, JobSearchCriteria, PaginatedResponse } from "@/types/domains";
 
@@ -30,12 +31,13 @@ export class JobSearchQueries {
       query = query.in('job_status', criteria.status);
     }
 
+    // Budget filtering with single payment values
     if (criteria?.budget_min) {
-      query = query.gte('budget_range_min', criteria.budget_min);
+      query = query.or(`hourly_rate.gte.${criteria.budget_min},fixed_budget.gte.${criteria.budget_min}`);
     }
 
     if (criteria?.budget_max) {
-      query = query.lte('budget_range_max', criteria.budget_max);
+      query = query.or(`hourly_rate.lte.${criteria.budget_max},fixed_budget.lte.${criteria.budget_max}`);
     }
 
     if (criteria?.posted_after) {

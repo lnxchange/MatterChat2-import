@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -93,6 +94,19 @@ const Jobs = () => {
       case 'medium': return 'outline';
       default: return 'outline';
     }
+  };
+
+  const formatPaymentInfo = (job: Job) => {
+    if (job.payment_type === 'hourly' && job.hourly_rate) {
+      return `$${job.hourly_rate.toLocaleString()}/hour`;
+    }
+    if (job.payment_type === 'fixed_price' && job.fixed_budget) {
+      return `$${job.fixed_budget.toLocaleString()}`;
+    }
+    if (job.payment_type === 'open_to_offer') {
+      return 'Open to offers';
+    }
+    return null;
   };
 
   const practiceAreas = [...new Set(jobs.map(job => job.practice_area_required))];
@@ -220,27 +234,27 @@ const Jobs = () => {
 
                       {/* Job Details */}
                       <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-                        {job.budget_range_min && (
+                        {formatPaymentInfo(job) && (
                           <div className="flex items-center">
                             <DollarSign className="h-4 w-4 mr-2 text-muted-foreground" />
-                            <span>
-                              ${job.budget_range_min.toLocaleString()}
-                              {job.budget_range_max && ` - $${job.budget_range_max.toLocaleString()}`}
-                            </span>
+                            <span>{formatPaymentInfo(job)}</span>
                           </div>
                         )}
+                        
                         {job.estimated_hours && (
                           <div className="flex items-center">
                             <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
                             <span>{job.estimated_hours} hours estimated</span>
                           </div>
                         )}
+                        
                         {job.location_requirements && (
                           <div className="flex items-center">
                             <MapPin className="h-4 w-4 mr-2 text-muted-foreground" />
                             <span>{job.location_requirements}</span>
                           </div>
                         )}
+                        
                         <div className="flex items-center">
                           <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
                           <span>

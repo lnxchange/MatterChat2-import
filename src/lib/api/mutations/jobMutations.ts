@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { 
   CreateJobRequest, 
@@ -139,19 +140,23 @@ export class JobMutations {
   }
 
   /**
-   * Update job budget
+   * Update job payment (single value based on payment type)
    */
-  static async updateJobBudget(
+  static async updateJobPayment(
     jobId: string,
-    budgetMin: number | null,
-    budgetMax: number | null,
+    paymentType: 'hourly' | 'fixed_price',
+    paymentValue: number,
     userId: string
   ): Promise<Job> {
+    const updateData = paymentType === 'hourly' 
+      ? { hourly_rate: paymentValue, fixed_budget: null }
+      : { fixed_budget: paymentValue, hourly_rate: null };
+
     const { data, error } = await supabase
       .from('jobs')
       .update({ 
-        budget_range_min: budgetMin,
-        budget_range_max: budgetMax,
+        ...updateData,
+        payment_type: paymentType,
         updated_at: new Date().toISOString()
       })
       .eq('id', jobId)

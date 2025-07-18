@@ -1,3 +1,4 @@
+
 import { JobResponse } from "@/types/jobResponse";
 
 interface PaymentComparisonSectionProps {
@@ -24,17 +25,15 @@ const PaymentComparisonSection = ({ job, response }: PaymentComparisonSectionPro
               </div>
             )}
             
-            {job.payment_type === 'hourly' && job.hourly_rate_min && (
+            {job.payment_type === 'hourly' && job.hourly_rate && (
               <div>
-                <span className="font-medium">Expected Rate:</span> ${job.hourly_rate_min.toLocaleString()}/hour
-                {job.hourly_rate_max && ` - $${job.hourly_rate_max.toLocaleString()}/hour`}
+                <span className="font-medium">Expected Rate:</span> ${job.hourly_rate.toLocaleString()}/hour
               </div>
             )}
             
-            {job.payment_type === 'fixed_price' && job.budget_range_min && (
+            {job.payment_type === 'fixed_price' && job.fixed_budget && (
               <div>
-                <span className="font-medium">Budget Range:</span> ${job.budget_range_min?.toLocaleString()}
-                {job.budget_range_max && ` - $${job.budget_range_max?.toLocaleString()}`}
+                <span className="font-medium">Budget:</span> ${job.fixed_budget.toLocaleString()}
               </div>
             )}
             
