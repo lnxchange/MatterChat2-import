@@ -11,27 +11,94 @@ const ResetPassword = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [validSession, setValidSession] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const accessToken = searchParams.get('access_token');
-  const refreshToken = searchParams.get('refresh_token');
-  const type = searchParams.get('type');
+  // Helper function to extract tokens from URL (both search params and hash fragments)
+  const extractTokensFromUrl = () => {
+    // First check search params
+    let accessToken = searchParams.get('access_token');
+    let refreshToken = searchParams.get('refresh_token');
+    let type = searchParams.get('type');
+    
+    // If not in search params, check hash fragments
+    if (!accessToken || !refreshToken) {
+      const hash = window.location.hash.substring(1);
+      const hashParams = new URLSearchParams(hash);
+      accessToken = hashParams.get('access_token');
+      refreshToken = hashParams.get('refresh_token');
+      type = type || hashParams.get('type');
+    }
+
+    console.log('URL Debug:', {
+      fullUrl: window.location.href,
+      search: window.location.search,
+      hash: window.location.hash,
+      accessToken: accessToken ? 'present' : 'missing',
+      refreshToken: refreshToken ? 'present' : 'missing',
+      type
+    });
+
+    return { accessToken, refreshToken, type };
+  };
 
   useEffect(() => {
-    // Check if this is a password recovery session
-    if (type === 'recovery' && accessToken && refreshToken) {
-      // Set the session with the tokens from the URL
-      supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-      });
-    } else {
-      // If no valid tokens, redirect to auth page
-      navigate('/auth');
-    }
-  }, [accessToken, refreshToken, type, navigate]);
+    const checkSessionAndTokens = async () => {
+      try {
+        // First check if we already have a valid session
+        const { data: { session }, error } = await supabase.auth.getSession();
+        console.log('Current session:', session ? 'exists' : 'none', error ? error.message : 'no error');
+        
+        if (session) {
+          setValidSession(true);
+          return;
+        }
+
+        // Extract tokens from URL
+        const { accessToken, refreshToken, type } = extractTokensFromUrl();
+
+        // Handle password recovery flow
+        if (type === 'recovery') {
+          if (accessToken && refreshToken) {
+            console.log('Setting session with tokens from URL');
+            const { error: sessionError } = await supabase.auth.setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken,
+            });
+            
+            if (sessionError) {
+              console.error('Session error:', sessionError);
+              toast({
+                title: "Session Error",
+                description: sessionError.message,
+                variant: "destructive",
+              });
+              navigate('/auth');
+            } else {
+              setValidSession(true);
+            }
+          } else {
+            console.log('Recovery type but missing tokens, waiting for Supabase redirect...');
+            // This might be the initial Supabase verification step
+            // Wait a moment for Supabase to handle the redirect
+            setTimeout(() => {
+              checkSessionAndTokens();
+            }, 1000);
+          }
+        } else {
+          console.log('Not a recovery type, redirecting to auth');
+          navigate('/auth');
+        }
+      } catch (error) {
+        console.error('Error in session check:', error);
+        navigate('/auth');
+      }
+    };
+
+    checkSessionAndTokens();
+  }, [searchParams, navigate, toast]);
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,14 +152,14 @@ const ResetPassword = () => {
     setLoading(false);
   };
 
-  if (type !== 'recovery' || !accessToken || !refreshToken) {
+  if (!validSession) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <CardTitle>Invalid Reset Link</CardTitle>
+            <CardTitle>Loading...</CardTitle>
             <CardDescription>
-              This password reset link is invalid or has expired.
+              Verifying your password reset link. Please wait...
             </CardDescription>
           </CardHeader>
         </Card>
