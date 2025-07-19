@@ -70,7 +70,7 @@ const PostJob = () => {
         matter_complexity: formData.matter_complexity === "unknown" ? "moderate" : formData.matter_complexity,
         document_requirements: formData.document_requirements || null,
         timeline_deadline: formData.timeline_deadline || null,
-        posted_by: user.id,
+        posted_by: String(user.id),
         confidentiality_level: "medium" as const,
         communication_preferences: null,
         estimated_hours: null,
@@ -85,13 +85,16 @@ const PostJob = () => {
         fixed_budget: formData.budget_type === "fixed_price" && formData.fixed_budget ? parseFloat(formData.fixed_budget) : null,
       };
 
-      const jobResult = await JobMutations.createJobWithMilestonesAndExpenses({
+      
+      const jobWithExtras = {
         ...jobData,
         milestones: formData.milestones,
         expenses: formData.expenses,
         expense_policy: formData.expense_policy,
-        estimated_expenses: formData.estimated_expenses ? parseFloat(formData.estimated_expenses) : 0
-      } as CreateJobRequest, user.id);
+        estimated_expenses: Number(formData.estimated_expenses || 0)
+      };
+      
+      const jobResult = await JobMutations.createJobWithMilestonesAndExpenses(jobWithExtras, String(user.id));
 
       // If sending to selected members, create job distributions
       if (formData.distribution_method === "selected_members" || formData.distribution_method === "both") {
