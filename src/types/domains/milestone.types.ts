@@ -7,6 +7,19 @@ export interface Milestone {
   due_date?: string;
   order_index: number;
   milestone_type: 'deliverable' | 'time_based' | 'payment_only';
+  status?: string; // For database queries
+}
+
+export interface DatabaseMilestone {
+  id: string;
+  title: string;
+  description: string | null;
+  amount: number;
+  percentage: number | null;
+  due_date: string | null;
+  order_index: number;
+  milestone_type: string;
+  status: string;
 }
 
 export interface JobExpense {

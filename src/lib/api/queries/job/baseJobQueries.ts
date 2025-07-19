@@ -6,12 +6,25 @@ import { Job, JobWithPoster } from "@/types/domains";
  */
 export class BaseJobQueries {
   /**
-   * Get job by ID
+   * Get job by ID with milestones
    */
   static async getJobById(id: string): Promise<Job | null> {
     const { data, error } = await supabase
       .from('jobs')
-      .select('*')
+      .select(`
+        *,
+        milestones(
+          id,
+          title,
+          description,
+          amount,
+          due_date,
+          status,
+          milestone_type,
+          order_index,
+          percentage
+        )
+      `)
       .eq('id', id)
       .single();
 
@@ -24,7 +37,7 @@ export class BaseJobQueries {
   }
 
   /**
-   * Get job with poster information
+   * Get job with poster information and milestones
    */
   static async getJobWithPoster(id: string): Promise<JobWithPoster | null> {
     const { data, error } = await supabase
@@ -37,6 +50,17 @@ export class BaseJobQueries {
           last_name,
           practice_name,
           email
+        ),
+        milestones(
+          id,
+          title,
+          description,
+          amount,
+          due_date,
+          status,
+          milestone_type,
+          order_index,
+          percentage
         )
       `)
       .eq('id', id)

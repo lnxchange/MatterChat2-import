@@ -46,10 +46,22 @@ const JobResponse = () => {
 
   const fetchJobDetails = async () => {
     try {
-      // Fetch job data
+      // Fetch job data with milestones
       const { data: jobData, error: jobError } = await supabase
         .from("jobs")
-        .select("*")
+        .select(`
+          *,
+          milestones(
+            id,
+            title,
+            description,
+            amount,
+            due_date,
+            status,
+            milestone_type,
+            order_index
+          )
+        `)
         .eq("id", jobId)
         .single();
 
@@ -382,9 +394,36 @@ const JobResponse = () => {
                          <p className="text-sm text-muted-foreground ml-6">{job.payment_terms}</p>
                        )}
                      </div>
-                   </div>
+                    </div>
 
-                   <div>
+                    {/* Milestones for fixed-price jobs */}
+                    {job.payment_type === 'fixed_price' && job.milestones && job.milestones.length > 0 && (
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-2">Payment Milestones</p>
+                        <div className="space-y-2">
+                          {job.milestones
+                            .sort((a, b) => a.order_index - b.order_index)
+                            .map((milestone) => (
+                              <div key={milestone.id} className="border-l-2 border-primary/20 pl-3">
+                                <div className="font-medium text-sm">{milestone.title}</div>
+                                <div className="text-sm text-muted-foreground">
+                                  ${milestone.amount.toLocaleString()}
+                                  {milestone.due_date && (
+                                    <span> • Due: {new Date(milestone.due_date).toLocaleDateString()}</span>
+                                  )}
+                                </div>
+                                {milestone.description && (
+                                  <div className="text-xs text-muted-foreground mt-1">
+                                    {milestone.description}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div>
                      <Badge 
                        variant={job.urgency_level === 'urgent' ? 'destructive' : 
                                 job.urgency_level === 'high' ? 'default' : 'secondary'}
@@ -475,10 +514,26 @@ const JobResponse = () => {
                             <span className="font-medium">
                               {new Date(job.timeline_deadline).toLocaleDateString()}
                             </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                           </div>
+                         )}
+                         {/* Show milestones in acceptance summary */}
+                         {job.payment_type === 'fixed_price' && job.milestones && job.milestones.length > 0 && (
+                           <div className="mt-3 pt-3 border-t">
+                             <span className="text-muted-foreground text-sm">Payment Milestones:</span>
+                             <div className="mt-1 space-y-1">
+                               {job.milestones
+                                 .sort((a, b) => a.order_index - b.order_index)
+                                 .map((milestone) => (
+                                   <div key={milestone.id} className="text-sm">
+                                     <span className="font-medium">{milestone.title}</span>
+                                     <span className="text-muted-foreground"> - ${milestone.amount.toLocaleString()}</span>
+                                   </div>
+                                 ))}
+                             </div>
+                           </div>
+                         )}
+                       </div>
+                     </div>
                   )}
 
                   {actionType === "counter" && (

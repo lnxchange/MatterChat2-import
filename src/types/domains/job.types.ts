@@ -44,6 +44,9 @@ export interface Job {
   matter_type: string | null;
   created_at: string | null;
   updated_at: string | null;
+  
+  // Relations
+  milestones?: import('./milestone.types').DatabaseMilestone[];
 }
 
 // Job Status Enums

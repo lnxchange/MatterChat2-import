@@ -49,6 +49,16 @@ interface Job {
   required_skills?: string[];
   communication_preferences?: string;
   distribution_method?: string;
+  milestones?: Array<{
+    id: string;
+    title: string;
+    description: string | null;
+    amount: number;
+    due_date: string | null;
+    order_index: number;
+    milestone_type: string;
+    status: string;
+  }>;
 }
 
 const JobDetails = () => {
@@ -80,7 +90,19 @@ const JobDetails = () => {
     try {
       const { data, error } = await supabase
         .from('jobs')
-        .select('*')
+        .select(`
+          *,
+          milestones(
+            id,
+            title,
+            description,
+            amount,
+            due_date,
+            status,
+            milestone_type,
+            order_index
+          )
+        `)
         .eq('id', jobId)
         .single();
 
@@ -318,6 +340,36 @@ const JobDetails = () => {
                         </div>
                       )}
                     </div>
+                  </div>
+                </div>
+              )}
+              
+              {/* Milestones for fixed-price jobs */}
+              {job.payment_type === 'fixed_price' && job.milestones && job.milestones.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-2">
+                    <DollarSign className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                    <span className="font-medium text-sm">Payment Milestones:</span>
+                  </div>
+                  <div className="ml-6 space-y-2">
+                    {job.milestones
+                      .sort((a, b) => a.order_index - b.order_index)
+                      .map((milestone) => (
+                        <div key={milestone.id} className="border-l-2 border-muted pl-3">
+                          <div className="font-medium text-sm">{milestone.title}</div>
+                          <div className="text-sm text-muted-foreground">
+                            ${milestone.amount.toLocaleString()}
+                            {milestone.due_date && (
+                              <span> • Due: {new Date(milestone.due_date).toLocaleDateString()}</span>
+                            )}
+                          </div>
+                          {milestone.description && (
+                            <div className="text-xs text-muted-foreground mt-1">
+                              {milestone.description}
+                            </div>
+                          )}
+                        </div>
+                      ))}
                   </div>
                 </div>
               )}
