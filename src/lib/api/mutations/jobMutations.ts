@@ -1,11 +1,10 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { 
   CreateJobRequest, 
   UpdateJobRequest, 
   Job 
 } from "@/types/domains";
-import { Milestone, JobExpense } from "@/types/domains/milestone.types";
+import { Milestone, JobExpense, ExpensePolicy } from "@/types/domains/milestone.types";
 
 export class JobMutations {
 
@@ -264,7 +263,7 @@ export class JobMutations {
     jobData: CreateJobRequest & {
       milestones?: Milestone[];
       expenses?: JobExpense[];
-      expense_policy?: any;
+      expense_policy?: ExpensePolicy;
       estimated_expenses?: number;
     },
     postedBy: string

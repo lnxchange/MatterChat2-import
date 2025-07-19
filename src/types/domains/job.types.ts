@@ -72,6 +72,8 @@ export interface CreateJobRequest {
   location_requirements?: string;
   special_requirements?: string;
   client_industry?: string;
+  estimated_expenses?: number;
+  expense_policy?: import('./milestone.types').ExpensePolicy;
 }
 
 export interface UpdateJobRequest extends Partial<CreateJobRequest> {

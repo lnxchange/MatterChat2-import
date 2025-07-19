@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -13,6 +14,7 @@ import { BasicInformationSection } from "@/components/job-form/BasicInformationS
 import { BudgetConfigurationSection } from "@/components/job-form/BudgetConfigurationSection";
 import { RequirementsSection } from "@/components/job-form/RequirementsSection";
 import { DistributionSection } from "@/components/job-form/DistributionSection";
+import { safeParseNumber, safeParseNumberOrNull } from "@/utils/numericUtils";
 
 const PostJob = () => {
   const { user } = useAuth();
@@ -54,44 +56,39 @@ const PostJob = () => {
         timeout_date = new Date(now.getTime() + auto_timeout_hours * 60 * 60 * 1000);
       }
 
-      // Map the new form structure to database fields
-      const jobData = {
+      // Map the new form structure to database fields with robust numeric conversions
+      const jobData: CreateJobRequest = {
         job_title: formData.job_title,
         job_description: formData.job_description,
         practice_area_required: formData.practice_area_required,
-        matter_type: formData.matter_type || null,
-        client_name_coded: formData.your_reference || null,
+        matter_type: formData.matter_type || undefined,
+        client_name_coded: formData.your_reference || undefined,
         urgency_level: formData.urgency_level,
-        required_skills: formData.required_skills ? formData.required_skills.split(',').map(s => s.trim()) : [],
-        location_requirements: formData.location_requirements || null,
-        preferred_start_date: formData.preferred_start_date || null,
-        special_requirements: formData.special_requirements || null,
-        client_industry: formData.client_industry || null,
+        required_skills: formData.required_skills ? formData.required_skills.split(',').map(s => s.trim()) : undefined,
+        location_requirements: formData.location_requirements || undefined,
+        preferred_start_date: formData.preferred_start_date || undefined,
+        special_requirements: formData.special_requirements || undefined,
+        client_industry: formData.client_industry || undefined,
         matter_complexity: formData.matter_complexity === "unknown" ? "moderate" : formData.matter_complexity,
-        document_requirements: formData.document_requirements || null,
-        timeline_deadline: formData.timeline_deadline || null,
-        posted_by: String(user.id),
+        document_requirements: formData.document_requirements || undefined,
+        timeline_deadline: formData.timeline_deadline || undefined,
         confidentiality_level: "medium" as const,
-        communication_preferences: null,
-        estimated_hours: null,
-        distribution_method: formData.distribution_method,
-        auto_timeout_hours,
-        timeout_date,
-        // Payment information
+        // Handle payment information with robust numeric conversion
         payment_type: formData.budget_type,
         payment_terms: formData.payment_terms,
-        // Handle single payment values based on type
-        hourly_rate: formData.budget_type === "hourly" && formData.hourly_rate ? parseFloat(formData.hourly_rate) : null,
-        fixed_budget: formData.budget_type === "fixed_price" && formData.fixed_budget ? parseFloat(formData.fixed_budget) : null,
+        hourly_rate: formData.budget_type === "hourly" ? safeParseNumberOrNull(formData.hourly_rate) : undefined,
+        fixed_budget: formData.budget_type === "fixed_price" ? safeParseNumberOrNull(formData.fixed_budget) : undefined,
+        // Handle estimated expenses with safe conversion
+        estimated_expenses: safeParseNumber(formData.estimated_expenses, 0),
+        expense_policy: formData.expense_policy
       };
 
-      
       const jobWithExtras = {
         ...jobData,
         milestones: formData.milestones,
         expenses: formData.expenses,
         expense_policy: formData.expense_policy,
-        estimated_expenses: Number(formData.estimated_expenses || 0)
+        estimated_expenses: safeParseNumber(formData.estimated_expenses, 0)
       };
       
       const jobResult = await JobMutations.createJobWithMilestonesAndExpenses(jobWithExtras, String(user.id));
@@ -106,7 +103,6 @@ const PostJob = () => {
         try {
           await JobMutations.createJobDistributions(distributions);
         } catch (distributionError) {
-
           console.error('Error creating job distributions:', distributionError);
           // Don't fail the whole operation, just log the error
         }
