@@ -499,6 +499,7 @@ export type Database = {
           hourly_rate_max: number | null
           hourly_rate_min: number | null
           id: string
+          invoice_payment_terms: string | null
           job_description: string
           job_status: Database["public"]["Enums"]["job_status"] | null
           job_title: string
@@ -507,6 +508,7 @@ export type Database = {
             | Database["public"]["Enums"]["matter_complexity"]
             | null
           matter_type: string | null
+          milestone_breakdown_strategy: string | null
           payment_terms: string | null
           payment_type: string | null
           posted_by: string
@@ -518,6 +520,7 @@ export type Database = {
           timeline_deadline: string | null
           timeout_date: string | null
           updated_at: string | null
+          upfront_percentage: number | null
           urgency_level: Database["public"]["Enums"]["urgency_level"] | null
         }
         Insert: {
@@ -541,6 +544,7 @@ export type Database = {
           hourly_rate_max?: number | null
           hourly_rate_min?: number | null
           id?: string
+          invoice_payment_terms?: string | null
           job_description: string
           job_status?: Database["public"]["Enums"]["job_status"] | null
           job_title: string
@@ -549,6 +553,7 @@ export type Database = {
             | Database["public"]["Enums"]["matter_complexity"]
             | null
           matter_type?: string | null
+          milestone_breakdown_strategy?: string | null
           payment_terms?: string | null
           payment_type?: string | null
           posted_by: string
@@ -560,6 +565,7 @@ export type Database = {
           timeline_deadline?: string | null
           timeout_date?: string | null
           updated_at?: string | null
+          upfront_percentage?: number | null
           urgency_level?: Database["public"]["Enums"]["urgency_level"] | null
         }
         Update: {
@@ -583,6 +589,7 @@ export type Database = {
           hourly_rate_max?: number | null
           hourly_rate_min?: number | null
           id?: string
+          invoice_payment_terms?: string | null
           job_description?: string
           job_status?: Database["public"]["Enums"]["job_status"] | null
           job_title?: string
@@ -591,6 +598,7 @@ export type Database = {
             | Database["public"]["Enums"]["matter_complexity"]
             | null
           matter_type?: string | null
+          milestone_breakdown_strategy?: string | null
           payment_terms?: string | null
           payment_type?: string | null
           posted_by?: string
@@ -602,6 +610,7 @@ export type Database = {
           timeline_deadline?: string | null
           timeout_date?: string | null
           updated_at?: string | null
+          upfront_percentage?: number | null
           urgency_level?: Database["public"]["Enums"]["urgency_level"] | null
         }
         Relationships: []

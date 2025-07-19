@@ -22,7 +22,13 @@ const PostJob = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   
-  const { formData, updateField, getPaymentTermsOptions } = useJobForm();
+  const { 
+    formData, 
+    updateField, 
+    getPaymentTermsOptions, 
+    getInvoicePaymentTermsOptions, 
+    getMilestoneStrategyOptions 
+  } = useJobForm();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,7 +81,11 @@ const PostJob = () => {
         confidentiality_level: "medium" as const,
         // Handle payment information with robust numeric conversion
         payment_type: formData.budget_type,
-        payment_terms: formData.payment_terms,
+        payment_terms: formData.payment_terms, // Legacy field
+        // New payment system fields
+        invoice_payment_terms: formData.invoice_payment_terms,
+        milestone_breakdown_strategy: formData.milestone_breakdown_strategy,
+        upfront_percentage: formData.upfront_percentage,
         hourly_rate: formData.budget_type === "hourly" ? safeParseNumberOrNull(formData.hourly_rate) : undefined,
         fixed_budget: formData.budget_type === "fixed_price" ? safeParseNumberOrNull(formData.fixed_budget) : undefined,
         // Handle estimated expenses with safe conversion
@@ -174,6 +184,9 @@ const PostJob = () => {
                 hourly_rate: formData.hourly_rate,
                 fixed_budget: formData.fixed_budget,
                 payment_terms: formData.payment_terms,
+                invoice_payment_terms: formData.invoice_payment_terms,
+                milestone_breakdown_strategy: formData.milestone_breakdown_strategy,
+                upfront_percentage: formData.upfront_percentage,
                 preferred_start_date: formData.preferred_start_date,
                 timeline_deadline: formData.timeline_deadline,
                 urgency_level: formData.urgency_level,
@@ -184,6 +197,8 @@ const PostJob = () => {
               }}
               onUpdate={updateField}
               paymentTermsOptions={getPaymentTermsOptions()}
+              invoicePaymentTermsOptions={getInvoicePaymentTermsOptions()}
+              milestoneStrategyOptions={getMilestoneStrategyOptions()}
             />
 
             <RequirementsSection

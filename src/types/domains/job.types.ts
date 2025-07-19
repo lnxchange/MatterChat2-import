@@ -68,7 +68,11 @@ export interface CreateJobRequest {
   hourly_rate?: number;
   fixed_budget?: number;
   payment_type?: string;
-  payment_terms?: string;
+  payment_terms?: string; // Legacy field for backwards compatibility
+  // New payment system fields
+  invoice_payment_terms?: string;
+  milestone_breakdown_strategy?: string;
+  upfront_percentage?: number;
   estimated_hours?: number;
   preferred_start_date?: string;
   timeline_deadline?: string;

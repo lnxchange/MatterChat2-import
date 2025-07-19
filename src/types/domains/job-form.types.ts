@@ -1,5 +1,9 @@
 import { Milestone, JobExpense, ExpensePolicy } from './milestone.types';
 
+// Enum types for payment system
+export type InvoicePaymentTerms = 'due_on_receipt' | 'net_7' | 'net_15' | 'net_30' | 'net_60' | 'net_90';
+export type MilestoneBreakdownStrategy = 'single_payment_at_completion' | '100%_upfront' | 'upfront_and_completion_split' | 'custom_milestones';
+
 export interface JobFormData {
   job_title: string;
   job_description: string;
@@ -19,7 +23,12 @@ export interface JobFormData {
   client_industry: string;
   matter_complexity: "simple" | "moderate" | "complex" | "highly_complex" | "unknown";
   document_requirements: string;
+  // Legacy field for backwards compatibility - will be removed eventually
   payment_terms: string;
+  // New payment system fields
+  invoice_payment_terms: InvoicePaymentTerms;
+  milestone_breakdown_strategy: MilestoneBreakdownStrategy;
+  upfront_percentage?: number;
   distribution_method: "selected_members" | "jobs_board" | "both";
   selected_members: string[];
   post_to_jobs_board: boolean;
@@ -35,7 +44,12 @@ export interface BudgetConfiguration {
   budget_type: "hourly" | "fixed_price" | "open_to_offer";
   hourly_rate?: string;
   fixed_budget?: string;
+  // Legacy field for backwards compatibility
   payment_terms: string;
+  // New payment system fields
+  invoice_payment_terms: InvoicePaymentTerms;
+  milestone_breakdown_strategy: MilestoneBreakdownStrategy;
+  upfront_percentage?: number;
   preferred_start_date: string;
   timeline_deadline: string;
   urgency_level: "urgent" | "standard" | "flexible";

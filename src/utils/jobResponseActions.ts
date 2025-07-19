@@ -96,6 +96,11 @@ export const acceptJobResponse = async (
 
   if (matterError) throw matterError;
 
+  // Generate milestones for fixed-price jobs based on milestone_breakdown_strategy
+  if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {
+    await generateMilestonesForJob(jobId, job);
+  }
+
   // Create notification for the responding lawyer
   await supabase
     .from("notifications")
@@ -280,6 +285,82 @@ export const sendJobMessage = async (
     });
 
   if (error) throw error;
+};
+
+// Smart milestone generation function
+export const generateMilestonesForJob = async (jobId: string, job: any) => {
+  const milestones = [];
+  const fixedBudget = parseFloat(job.fixed_budget);
+  
+  switch (job.milestone_breakdown_strategy) {
+    case 'single_payment_at_completion':
+      milestones.push({
+        job_id: jobId,
+        title: "Project Completion",
+        description: "100% of fixed budget due upon project completion",
+        amount: fixedBudget,
+        due_date: job.timeline_deadline || job.estimated_delivery_date,
+        order_index: 1,
+        status: 'pending',
+        milestone_type: 'deliverable'
+      });
+      break;
+      
+    case '100%_upfront':
+      milestones.push({
+        job_id: jobId,
+        title: "Full Upfront Payment",
+        description: "100% of fixed budget due upon job acceptance",
+        amount: fixedBudget,
+        due_date: job.preferred_start_date || new Date().toISOString().split('T')[0],
+        order_index: 1,
+        status: 'pending',
+        milestone_type: 'payment_only'
+      });
+      break;
+      
+    case 'upfront_and_completion_split':
+      const upfrontPercentage = job.upfront_percentage || 50;
+      const upfrontAmount = fixedBudget * (upfrontPercentage / 100);
+      const completionAmount = fixedBudget - upfrontAmount;
+      
+      milestones.push({
+        job_id: jobId,
+        title: `Upfront Payment (${upfrontPercentage}%)`,
+        description: `${upfrontPercentage}% of fixed budget due upon job acceptance`,
+        amount: upfrontAmount,
+        due_date: job.preferred_start_date || new Date().toISOString().split('T')[0],
+        order_index: 1,
+        status: 'pending',
+        milestone_type: 'payment_only'
+      }, {
+        job_id: jobId,
+        title: `Final Payment (${100 - upfrontPercentage}%)`,
+        description: `${100 - upfrontPercentage}% of fixed budget due upon project completion`,
+        amount: completionAmount,
+        due_date: job.timeline_deadline || job.estimated_delivery_date,
+        order_index: 2,
+        status: 'pending',
+        milestone_type: 'deliverable'
+      });
+      break;
+      
+    case 'custom_milestones':
+      // Custom milestones should already exist, no need to generate
+      return;
+  }
+  
+  // Insert generated milestones
+  if (milestones.length > 0) {
+    const { error: milestonesError } = await supabase
+      .from("milestones")
+      .insert(milestones);
+      
+    if (milestonesError) {
+      console.error("Error creating milestones:", milestonesError);
+      throw milestonesError;
+    }
+  }
 };
 
 export const getCounterOfferInitialData = (response: JobResponse | null) => ({

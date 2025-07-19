@@ -11,9 +11,17 @@ interface BudgetConfigurationSectionProps {
   data: BudgetConfiguration;
   onUpdate: (field: keyof BudgetConfiguration, value: any) => void;
   paymentTermsOptions: string[];
+  invoicePaymentTermsOptions: { value: string; label: string }[];
+  milestoneStrategyOptions: { value: string; label: string }[];
 }
 
-export function BudgetConfigurationSection({ data, onUpdate, paymentTermsOptions }: BudgetConfigurationSectionProps) {
+export function BudgetConfigurationSection({ 
+  data, 
+  onUpdate, 
+  paymentTermsOptions, 
+  invoicePaymentTermsOptions, 
+  milestoneStrategyOptions 
+}: BudgetConfigurationSectionProps) {
   const fixedBudget = parseFloat(data.fixed_budget || "0") || 0;
 
   const handleMilestoneChange = (milestones: Milestone[]) => {
@@ -76,15 +84,59 @@ export function BudgetConfigurationSection({ data, onUpdate, paymentTermsOptions
           </div>
         )}
 
+        {/* For Fixed Price Jobs: Milestone Breakdown Strategy */}
+        {data.budget_type === "fixed_price" && (
+          <div>
+            <Label htmlFor="milestone_breakdown_strategy">How do you want to structure payments?</Label>
+            <Select 
+              value={data.milestone_breakdown_strategy} 
+              onValueChange={(value) => onUpdate('milestone_breakdown_strategy', value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select payment structure" />
+              </SelectTrigger>
+              <SelectContent>
+                {milestoneStrategyOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        {/* Upfront Percentage Input for Split Payments */}
+        {data.budget_type === "fixed_price" && data.milestone_breakdown_strategy === "upfront_and_completion_split" && (
+          <div>
+            <Label htmlFor="upfront_percentage">Upfront Percentage (%)</Label>
+            <Input
+              id="upfront_percentage"
+              type="number"
+              min="1"
+              max="99"
+              value={data.upfront_percentage || ""}
+              onChange={(e) => onUpdate('upfront_percentage', parseFloat(e.target.value) || undefined)}
+              placeholder="50"
+            />
+          </div>
+        )}
+
+        {/* Invoice Payment Terms - applies to all jobs */}
         <div>
-          <Label htmlFor="payment_terms">Payment Terms</Label>
-          <Select value={data.payment_terms} onValueChange={(value) => onUpdate('payment_terms', value)}>
+          <Label htmlFor="invoice_payment_terms">When should invoices be paid?</Label>
+          <Select 
+            value={data.invoice_payment_terms} 
+            onValueChange={(value) => onUpdate('invoice_payment_terms', value)}
+          >
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {paymentTermsOptions.map((term) => (
-                <SelectItem key={term} value={term}>{term}</SelectItem>
+              {invoicePaymentTermsOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -126,8 +178,10 @@ export function BudgetConfigurationSection({ data, onUpdate, paymentTermsOptions
         </div>
       </FormSection>
 
-      {/* Milestone Builder for Fixed Price Projects */}
-      {data.budget_type === "fixed_price" && fixedBudget > 0 && (
+      {/* Milestone Builder for Fixed Price Projects - Only show for custom milestones */}
+      {data.budget_type === "fixed_price" && 
+       fixedBudget > 0 && 
+       data.milestone_breakdown_strategy === "custom_milestones" && (
         <MilestoneBuilder
           milestones={data.milestones || []}
           fixedBudget={fixedBudget}
