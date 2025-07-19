@@ -135,6 +135,127 @@ export type Database = {
           },
         ]
       }
+      expense_approvals: {
+        Row: {
+          approval_date: string
+          approved_amount: number | null
+          approved_by: string | null
+          created_at: string
+          expense_request_id: string
+          id: string
+          notes: string | null
+          status: string
+        }
+        Insert: {
+          approval_date?: string
+          approved_amount?: number | null
+          approved_by?: string | null
+          created_at?: string
+          expense_request_id: string
+          id?: string
+          notes?: string | null
+          status: string
+        }
+        Update: {
+          approval_date?: string
+          approved_amount?: number | null
+          approved_by?: string | null
+          created_at?: string
+          expense_request_id?: string
+          id?: string
+          notes?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_approvals_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_approvals_expense_request_id_fkey"
+            columns: ["expense_request_id"]
+            isOneToOne: false
+            referencedRelation: "expense_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expense_requests: {
+        Row: {
+          amount: number
+          category: string | null
+          created_at: string
+          description: string
+          expense_type: string
+          id: string
+          job_id: string | null
+          justification: string | null
+          matter_id: string | null
+          receipt_url: string | null
+          request_date: string
+          requested_by: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          category?: string | null
+          created_at?: string
+          description: string
+          expense_type: string
+          id?: string
+          job_id?: string | null
+          justification?: string | null
+          matter_id?: string | null
+          receipt_url?: string | null
+          request_date?: string
+          requested_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          category?: string | null
+          created_at?: string
+          description?: string
+          expense_type?: string
+          id?: string
+          job_id?: string | null
+          justification?: string | null
+          matter_id?: string | null
+          receipt_url?: string | null
+          request_date?: string
+          requested_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_requests_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_requests_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       incident_timeline: {
         Row: {
           action_details: Json | null
@@ -217,6 +338,50 @@ export type Database = {
             columns: ["member_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_expenses: {
+        Row: {
+          category: string | null
+          created_at: string
+          description: string
+          estimated_amount: number
+          expense_type: string
+          id: string
+          is_required: boolean | null
+          job_id: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          description: string
+          estimated_amount: number
+          expense_type: string
+          id?: string
+          is_required?: boolean | null
+          job_id: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          description?: string
+          estimated_amount?: number
+          expense_type?: string
+          id?: string
+          is_required?: boolean | null
+          job_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_expenses_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
             referencedColumns: ["id"]
           },
         ]
@@ -326,7 +491,9 @@ export type Database = {
           created_at: string | null
           distribution_method: string | null
           document_requirements: string | null
+          estimated_expenses: number | null
           estimated_hours: number | null
+          expense_policy: Json | null
           fixed_budget: number | null
           hourly_rate: number | null
           hourly_rate_max: number | null
@@ -366,7 +533,9 @@ export type Database = {
           created_at?: string | null
           distribution_method?: string | null
           document_requirements?: string | null
+          estimated_expenses?: number | null
           estimated_hours?: number | null
+          expense_policy?: Json | null
           fixed_budget?: number | null
           hourly_rate?: number | null
           hourly_rate_max?: number | null
@@ -406,7 +575,9 @@ export type Database = {
           created_at?: string | null
           distribution_method?: string | null
           document_requirements?: string | null
+          estimated_expenses?: number | null
           estimated_hours?: number | null
+          expense_policy?: Json | null
           fixed_budget?: number | null
           hourly_rate?: number | null
           hourly_rate_max?: number | null
@@ -605,7 +776,9 @@ export type Database = {
           due_date: string | null
           id: string
           job_id: string
+          milestone_type: string | null
           order_index: number
+          percentage: number | null
           status: string
           title: string
           updated_at: string
@@ -617,7 +790,9 @@ export type Database = {
           due_date?: string | null
           id?: string
           job_id: string
+          milestone_type?: string | null
           order_index?: number
+          percentage?: number | null
           status?: string
           title: string
           updated_at?: string
@@ -629,7 +804,9 @@ export type Database = {
           due_date?: string | null
           id?: string
           job_id?: string
+          milestone_type?: string | null
           order_index?: number
+          percentage?: number | null
           status?: string
           title?: string
           updated_at?: string

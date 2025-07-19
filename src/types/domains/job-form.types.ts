@@ -1,3 +1,5 @@
+import { Milestone, JobExpense, ExpensePolicy } from './milestone.types';
+
 export interface JobFormData {
   job_title: string;
   job_description: string;
@@ -23,6 +25,10 @@ export interface JobFormData {
   post_to_jobs_board: boolean;
   documents: File[];
   job_expiry: "no_expiry" | "7_days" | "14_days" | "30_days" | "60_days";
+  milestones: Milestone[];
+  expenses: JobExpense[];
+  expense_policy: ExpensePolicy;
+  estimated_expenses: number;
 }
 
 export interface BudgetConfiguration {
@@ -33,6 +39,10 @@ export interface BudgetConfiguration {
   preferred_start_date: string;
   timeline_deadline: string;
   urgency_level: "urgent" | "standard" | "flexible";
+  milestones: Milestone[];
+  expenses: JobExpense[];
+  expense_policy: ExpensePolicy;
+  estimated_expenses: number;
 }
 
 export interface BasicJobInformation {

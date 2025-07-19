@@ -5,6 +5,7 @@ import {
   UpdateJobRequest, 
   Job 
 } from "@/types/domains";
+import { Milestone, JobExpense } from "@/types/domains/milestone.types";
 
 export class JobMutations {
 
@@ -208,6 +209,109 @@ export class JobMutations {
 
     if (error) throw error;
     return data;
+  }
+
+  /**
+   * Create milestones for a job
+   */
+  static async createJobMilestones(jobId: string, milestones: Milestone[]) {
+    const milestonesData = milestones.map(milestone => ({
+      job_id: jobId,
+      title: milestone.title,
+      description: milestone.description,
+      amount: milestone.amount,
+      percentage: milestone.percentage,
+      due_date: milestone.due_date,
+      order_index: milestone.order_index,
+      milestone_type: milestone.milestone_type
+    }));
+
+    const { data, error } = await supabase
+      .from('milestones')
+      .insert(milestonesData)
+      .select();
+
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Create job expenses
+   */
+  static async createJobExpenses(jobId: string, expenses: JobExpense[]) {
+    const expensesData = expenses.map(expense => ({
+      job_id: jobId,
+      expense_type: expense.expense_type,
+      description: expense.description,
+      estimated_amount: expense.estimated_amount,
+      is_required: expense.is_required,
+      category: expense.category
+    }));
+
+    const { data, error } = await supabase
+      .from('job_expenses')
+      .insert(expensesData)
+      .select();
+
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Create a complete job with milestones and expenses
+   */
+  static async createJobWithMilestonesAndExpenses(
+    jobData: CreateJobRequest & {
+      milestones?: Milestone[];
+      expenses?: JobExpense[];
+      expense_policy?: any;
+      estimated_expenses?: number;
+    },
+    postedBy: string
+  ): Promise<{ job: Job; milestones?: any[]; expenses?: any[] }> {
+    // Create the job first
+    const { milestones, expenses, expense_policy, estimated_expenses, ...coreJobData } = jobData;
+    
+    const { data: job, error: jobError } = await supabase
+      .from('jobs')
+      .insert({
+        ...coreJobData,
+        posted_by: postedBy,
+        posted_date: new Date().toISOString(),
+        job_status: 'posted',
+        expense_policy: expense_policy || { approval_required: true, auto_approval_limit: 0, categories: [] },
+        estimated_expenses: estimated_expenses || 0
+      })
+      .select()
+      .single();
+
+    if (jobError) throw jobError;
+
+    const result: { job: Job; milestones?: any[]; expenses?: any[] } = { job };
+
+    // Create milestones if provided and job is fixed price
+    if (milestones && milestones.length > 0 && job.fixed_budget) {
+      try {
+        result.milestones = await this.createJobMilestones(job.id, milestones);
+      } catch (error) {
+        console.error('Failed to create milestones:', error);
+        // Job was created successfully, but milestones failed
+        // Could implement rollback here if needed
+      }
+    }
+
+    // Create expenses if provided
+    if (expenses && expenses.length > 0) {
+      try {
+        result.expenses = await this.createJobExpenses(job.id, expenses);
+      } catch (error) {
+        console.error('Failed to create expenses:', error);
+        // Job was created successfully, but expenses failed
+        // Could implement rollback here if needed
+      }
+    }
+
+    return result;
   }
 
   /**

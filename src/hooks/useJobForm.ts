@@ -30,7 +30,15 @@ const initialFormData: JobFormData = {
   selected_members: [],
   post_to_jobs_board: false,
   documents: [],
-  job_expiry: "no_expiry"
+  job_expiry: "no_expiry",
+  milestones: [],
+  expenses: [],
+  expense_policy: {
+    approval_required: true,
+    auto_approval_limit: 0,
+    categories: []
+  },
+  estimated_expenses: 0
 };
 
 function jobFormReducer(state: JobFormData, action: JobFormAction): JobFormData {

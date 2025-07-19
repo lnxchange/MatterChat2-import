@@ -171,7 +171,11 @@ const PostJob = () => {
                 payment_terms: formData.payment_terms,
                 preferred_start_date: formData.preferred_start_date,
                 timeline_deadline: formData.timeline_deadline,
-                urgency_level: formData.urgency_level
+                urgency_level: formData.urgency_level,
+                milestones: formData.milestones,
+                expenses: formData.expenses,
+                expense_policy: formData.expense_policy,
+                estimated_expenses: formData.estimated_expenses
               }}
               onUpdate={updateField}
               paymentTermsOptions={getPaymentTermsOptions()}
