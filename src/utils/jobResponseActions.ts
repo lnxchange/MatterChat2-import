@@ -222,7 +222,7 @@ export const acceptJobResponse = async (
       .from("jobs")
       .update({ 
         matter_id: matterData.id,
-        job_status: "converted_to_matter"
+        job_status: "completed"
       })
       .eq("id", jobId);
 
