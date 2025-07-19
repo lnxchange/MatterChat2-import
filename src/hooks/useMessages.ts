@@ -1,141 +1,145 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { MessageService, MessageThread, Message } from "@/services/messageService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { MessageService, MessageThread, Message, UserProfile } from "@/services/messageService";
+import { supabase } from "@/integrations/supabase/client";
 
 export const useMessages = () => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
   const { toast } = useToast();
   
   const [threads, setThreads] = useState<MessageThread[]>([]);
   const [selectedThread, setSelectedThread] = useState<MessageThread | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [threadsLoading, setThreadsLoading] = useState(true);
+  const [sendingMessage, setSendingMessage] = useState(false);
   const [userProfileId, setUserProfileId] = useState<string | null>(null);
-  const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
+  const [allUsers, setAllUsers] = useState<Array<{id: string, user_id: string, first_name: string, last_name: string, practice_name: string}>>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filteredThreads, setFilteredThreads] = useState<MessageThread[]>([]);
 
-  // Load user profile
   useEffect(() => {
-    if (!user?.id) return;
+    if (loading) return;
     
-    const loadUserProfile = async () => {
-      try {
-        const profile = await MessageService.getUserProfile(user.id);
-        if (profile) {
-          setUserProfileId(profile.id);
-        }
-      } catch (error) {
-        console.error('Error getting user profile:', error);
-        toast({
-          title: "Error",
-          description: "Failed to load user profile",
-          variant: "destructive",
-        });
-      }
-    };
+    if (user === null) {
+      navigate("/auth");
+      return;
+    }
+    if (user) {
+      getUserProfile();
+    }
+  }, [user, loading, navigate]);
 
-    loadUserProfile();
-  }, [user?.id, toast]);
-
-  // Load threads and all users
   useEffect(() => {
-    if (!user?.id) return;
-    
-    const loadData = async () => {
-      try {
-        const [threadsData, usersData] = await Promise.all([
-          MessageService.loadThreads(user.id),
-          MessageService.getAllUsers(user.id)
-        ]);
-        
-        setThreads(threadsData);
-        setAllUsers(usersData);
-      } catch (error) {
-        console.error('Error loading data:', error);
-        toast({
-          title: "Error",
-          description: "Failed to load messages",
-          variant: "destructive",
-        });
-      } finally {
-        setThreadsLoading(false);
-      }
-    };
+    if (user?.id) {
+      loadThreads();
+      loadAllUsers();
+    }
+  }, [user?.id]);
 
-    loadData();
-  }, [user?.id, toast]);
-
-  // Load messages for selected thread
+  // Filter threads based on search query
   useEffect(() => {
-    if (!selectedThread || !user?.id) return;
+    performSearch(searchQuery);
+  }, [threads, searchQuery]);
 
-    const loadThreadMessages = async () => {
-      try {
-        const messagesData = await MessageService.loadMessages(
-          user.id,
-          selectedThread.other_participant.user_id,
-          selectedThread.subject,
-          selectedThread.other_participant
-        );
-        
-        setMessages(messagesData);
-        
-        // Mark messages as read
-        await MessageService.markMessagesAsRead(
-          user.id,
-          selectedThread.other_participant.user_id,
-          selectedThread.subject
-        );
-
-        // Refresh threads to update unread count
-        refreshThreads();
-      } catch (error) {
-        console.error('Error loading messages:', error);
-        toast({
-          title: "Error",
-          description: "Failed to load messages",
-          variant: "destructive",
-        });
-      }
-    };
-
-    loadThreadMessages();
-  }, [selectedThread, user?.id, toast]);
-
-  const refreshThreads = async () => {
+  const getUserProfile = async () => {
     if (!user?.id) return;
     
     try {
-      const threadsData = await MessageService.loadThreads(user.id);
-      setThreads(threadsData);
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (error) throw error;
+      setUserProfileId(data.id);
     } catch (error) {
-      console.error('Error refreshing threads:', error);
+      console.error('Error getting user profile:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load user profile",
+        variant: "destructive",
+      });
     }
   };
 
-  const sendMessage = async (content: string, recipientUserId: string, subject: string) => {
-    if (!user?.id || !content.trim()) return;
-
+  const loadThreads = async () => {
+    if (!user?.id) return;
+    
     try {
-      await MessageService.sendMessage(user.id, recipientUserId, subject, content);
-      
+      setThreadsLoading(true);
+      const threadsData = await MessageService.loadThreads(user.id);
+      setThreads(threadsData);
+    } catch (error) {
+      console.error('Error loading threads:', error);
       toast({
-        title: "Message Sent",
-        description: "Your message has been sent successfully",
+        title: "Error",
+        description: "Failed to load message threads",
+        variant: "destructive",
       });
+    } finally {
+      setThreadsLoading(false);
+    }
+  };
 
-      // Refresh threads and reload messages if in selected thread
-      await refreshThreads();
+  const loadAllUsers = async () => {
+    if (!user?.id) return;
+    
+    try {
+      const users = await MessageService.getAllUsers(user.id);
+      setAllUsers(users);
+    } catch (error) {
+      console.error('Error loading users:', error);
+    }
+  };
+
+  const loadMessages = async (thread: MessageThread) => {
+    if (!user?.id) return;
+    
+    try {
+      const messagesData = await MessageService.loadMessages(
+        user.id, 
+        thread.other_participant.user_id, 
+        thread.subject
+      );
+      setMessages(messagesData);
       
-      if (selectedThread && selectedThread.other_participant.user_id === recipientUserId && selectedThread.subject === subject) {
-        const messagesData = await MessageService.loadMessages(
-          user.id,
-          recipientUserId,
-          subject,
-          selectedThread.other_participant
-        );
-        setMessages(messagesData);
-      }
+      // Mark messages as read
+      await MessageService.markMessagesAsRead(
+        user.id, 
+        thread.other_participant.user_id, 
+        thread.subject
+      );
+
+      // Refresh threads to update unread count
+      loadThreads();
+    } catch (error) {
+      console.error('Error loading messages:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load messages",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const sendMessage = async (content: string) => {
+    if (!content.trim() || !selectedThread || !user?.id) return;
+
+    setSendingMessage(true);
+    try {
+      await MessageService.sendMessage(
+        user.id,
+        selectedThread.other_participant.user_id,
+        selectedThread.subject || '',
+        content
+      );
+
+      await loadMessages(selectedThread);
+      await loadThreads(); // Refresh to update last activity
     } catch (error) {
       console.error('Error sending message:', error);
       toast({
@@ -143,82 +147,107 @@ export const useMessages = () => {
         description: "Failed to send message",
         variant: "destructive",
       });
+    } finally {
+      setSendingMessage(false);
     }
   };
 
-  const sendReplyMessage = async (content: string) => {
-    if (!selectedThread || !user?.id) return;
-    
-    try {
-      await MessageService.sendMessage(
-        user.id,
-        selectedThread.other_participant.user_id,
-        selectedThread.subject,
-        content
-      );
+  const startNewMessage = async (messageContent: string, subject: string, recipientUserId: string) => {
+    if (!messageContent.trim() || !user?.id) return;
 
-      // Reload messages and refresh threads
-      const messagesData = await MessageService.loadMessages(
-        user.id,
-        selectedThread.other_participant.user_id,
-        selectedThread.subject,
-        selectedThread.other_participant
-      );
-      setMessages(messagesData);
-      await refreshThreads();
+    setSendingMessage(true);
+    try {
+      await MessageService.sendMessage(user.id, recipientUserId, subject, messageContent);
+
+      toast({
+        title: "Message Sent",
+        description: "Your message has been sent successfully",
+      });
+
+      loadThreads(); // Refresh threads
     } catch (error) {
-      console.error('Error sending reply:', error);
+      console.error('Error sending message:', error);
       toast({
         title: "Error",
         description: "Failed to send message",
         variant: "destructive",
       });
+    } finally {
+      setSendingMessage(false);
     }
   };
 
-  const searchMessages = async (query: string): Promise<MessageThread[]> => {
-    if (!user?.id) return [];
-    
-    try {
-      // First filter existing threads
-      const threadResults = MessageService.filterThreads(threads, query);
-      
-      // Then search message content
-      const contentResults = await MessageService.searchInMessageContent(user.id, query);
-      
-      // Combine and deduplicate results
-      const allResults = [...threadResults];
-      contentResults.forEach(contentResult => {
-        const exists = allResults.some(existing => 
-          existing.other_participant.user_id === contentResult.other_participant.user_id &&
-          existing.subject === contentResult.subject
-        );
-        if (!exists) {
-          allResults.push(contentResult);
-        }
-      });
+  const performSearch = async (query: string) => {
+    if (!query.trim()) {
+      setFilteredThreads(threads);
+      return;
+    }
 
-      return allResults;
-    } catch (error) {
-      console.error('Error searching messages:', error);
-      return MessageService.filterThreads(threads, query);
+    // First filter existing threads
+    const threadResults = threads.filter(thread => {
+      const q = query.toLowerCase();
+      const memberName = `${thread.other_participant.first_name} ${thread.other_participant.last_name}`.toLowerCase();
+      return (
+        memberName.includes(q) ||
+        thread.other_participant.practice_name?.toLowerCase().includes(q) ||
+        thread.subject?.toLowerCase().includes(q)
+      );
+    });
+
+    // Then search message content if user is logged in
+    if (user?.id) {
+      try {
+        const contentResults = await MessageService.searchMessageContent(user.id, query);
+        
+        // Combine and deduplicate results
+        const allResults = [...threadResults];
+        contentResults.forEach(contentResult => {
+          const exists = allResults.some(existing => 
+            existing.other_participant.user_id === contentResult.other_participant.user_id &&
+            existing.subject === contentResult.subject
+          );
+          if (!exists) {
+            allResults.push(contentResult);
+          }
+        });
+
+        setFilteredThreads(allResults);
+      } catch (error) {
+        console.error('Error searching message content:', error);
+        setFilteredThreads(threadResults);
+      }
+    } else {
+      setFilteredThreads(threadResults);
     }
   };
 
   return {
-    // State
     threads,
     selectedThread,
+    setSelectedThread,
     messages,
     threadsLoading,
+    sendingMessage,
     userProfileId,
     allUsers,
-    
-    // Actions
-    setSelectedThread,
+    searchQuery,
+    setSearchQuery,
+    filteredThreads,
+    loadMessages,
     sendMessage,
-    sendReplyMessage,
-    searchMessages,
-    refreshThreads,
+    startNewMessage,
+    formatDate: (dateString: string) => {
+      const date = new Date(dateString);
+      const now = new Date();
+      const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
+
+      if (diffInHours < 24) {
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } else if (diffInHours < 168) { // 7 days
+        return date.toLocaleDateString([], { weekday: 'short' });
+      } else {
+        return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+      }
+    }
   };
 };

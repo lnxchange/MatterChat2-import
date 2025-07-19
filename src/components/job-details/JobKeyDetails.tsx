@@ -1,0 +1,107 @@
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { DollarSign, Clock } from "lucide-react";
+
+interface JobKeyDetailsProps {
+  job: any;
+}
+
+export const JobKeyDetails = ({ job }: JobKeyDetailsProps) => {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">Key Details</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-center">
+          <Badge variant="outline" className="mr-2">{job.practice_area_required}</Badge>
+        </div>
+        <div className="flex items-center">
+          <Badge variant="outline">{job.matter_complexity} complexity</Badge>
+        </div>
+        
+        {/* Payment Information */}
+        {job.payment_type && (
+          <div className="space-y-3">
+            <div className="flex items-start space-x-2">
+              <DollarSign className="h-4 w-4 mt-0.5 text-muted-foreground flex-shrink-0" />
+              <div className="space-y-2 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium text-sm">Payment:</span>
+                  <Badge variant="outline">
+                    {job.payment_type === 'hourly' ? 'Hourly Rate' : 
+                     job.payment_type === 'fixed_price' ? 'Fixed Price' : 'Open to Offer'}
+                  </Badge>
+                </div>
+                
+                {job.payment_type === 'hourly' && job.hourly_rate && (
+                  <div className="text-lg font-semibold text-primary">
+                    ${job.hourly_rate.toLocaleString()}/hour
+                  </div>
+                )}
+                
+                {job.payment_type === 'fixed_price' && job.fixed_budget && (
+                  <div className="text-lg font-semibold text-primary">
+                    ${job.fixed_budget.toLocaleString()}
+                  </div>
+                )}
+                
+                {job.payment_terms && (
+                  <div className="text-sm text-muted-foreground">
+                    Terms: {job.payment_terms}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        
+        {/* Enhanced Milestones for fixed-price jobs */}
+        {job.payment_type === 'fixed_price' && job.milestones && job.milestones.length > 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2">
+              <DollarSign className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+              <span className="font-medium text-sm">Payment Milestones:</span>
+            </div>
+            <div className="ml-6 space-y-3">
+              {job.milestones
+                .sort((a: any, b: any) => a.order_index - b.order_index)
+                .map((milestone: any) => (
+                  <div key={milestone.id} className="border rounded-lg p-3 bg-muted/30">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="font-medium text-sm">{milestone.title}</div>
+                      <Badge 
+                        variant={milestone.status === 'completed' ? 'default' : 
+                                milestone.status === 'in_progress' ? 'secondary' : 'outline'}
+                        className="text-xs"
+                      >
+                        {milestone.status}
+                      </Badge>
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      ${milestone.amount.toLocaleString()}
+                      {milestone.due_date && (
+                        <span> • Due: {new Date(milestone.due_date).toLocaleDateString()}</span>
+                      )}
+                    </div>
+                    {milestone.description && (
+                      <div className="text-xs text-muted-foreground mt-2 bg-background/50 p-2 rounded">
+                        {milestone.description}
+                      </div>
+                    )}
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+        
+        {job.estimated_hours && (
+          <div className="flex items-center">
+            <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
+            <span>{job.estimated_hours} hours estimated</span>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
