@@ -33,13 +33,10 @@ export function DistributionSection({ data, onUpdate }: DistributionSectionProps
       </div>
 
       {(data.distribution_method === "selected_members" || data.distribution_method === "both") && (
-        <div>
-          <Label>Select Members</Label>
-          <MemberSelector
-            selectedMembers={data.selected_members}
-            onMembersChange={(members) => onUpdate('selected_members', members)}
-          />
-        </div>
+        <MemberSelector
+          selectedMembers={data.selected_members}
+          onMembersChange={(members) => onUpdate('selected_members', members)}
+        />
       )}
 
       <div>
