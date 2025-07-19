@@ -146,7 +146,7 @@ const JobNegotiation = () => {
         job_id: jobId,
         lawyer_id: profile.id,
         response_type: "acceptance",
-        status: "submitted",
+        status: "accepted", // Mark as accepted immediately since lawyer is accepting as-is
         was_accepted_as_is: true,
         payment_type: job.payment_type || "hourly",
         proposed_rate: job.payment_type === 'hourly' ? job.hourly_rate : null,
@@ -180,22 +180,16 @@ const JobNegotiation = () => {
 
       if (threadError) throw threadError;
 
-      // Create notification for job poster
-      await supabase
-        .from("notifications")
-        .insert([{
-          user_id: job.posted_by,
-          title: "Job Accepted",
-          content: `${profile.first_name} ${profile.last_name} has accepted your job: ${job.job_title}`,
-          type: "job_response",
-          related_id: jobId
-        }]);
+      // CRITICAL FIX: Actually execute the acceptance by calling the business logic
+      const { acceptJobResponse } = await import("@/utils/jobResponseActions");
+      await acceptJobResponse(responseResult.id, profile.id, jobId, job);
 
       toast({
         title: "Job Accepted",
-        description: "You have accepted this job with the original terms"
+        description: "You have accepted this job with the original terms. A matter has been created."
       });
 
+      // Navigate to the new matter
       navigate(`/jobs/${jobId}`);
     } catch (error) {
       console.error("Error accepting job:", error);

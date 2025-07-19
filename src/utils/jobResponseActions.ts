@@ -264,11 +264,11 @@ export const acceptJobResponse = async (
       }
     }
 
-    // Create notification for the responding lawyer
+    // Create notification for the responding lawyer (using profile ID)
     await supabase
       .from("notifications")
       .insert([{
-        user_id: lawyerId,
+        user_id: lawyerId,  // This is actually a profile ID based on schema
         title: "Response Accepted",
         content: `Your response to "${job.job_title}" has been accepted. The matter is now active.`,
         type: "response_accepted",
@@ -397,7 +397,7 @@ export const submitCounterOffer = async (
       .insert(changeRecords);
   }
 
-  // Update negotiation thread
+  // Update negotiation thread with corrected whose_turn logic
   const newTurn = isJobPosterCountering ? "lawyer" : "job_poster";
   await supabase
     .from("negotiation_threads")
@@ -429,7 +429,7 @@ export const submitCounterOffer = async (
     await supabase
       .from("notifications")
       .insert([{
-        user_id: recipientId,
+        user_id: recipientId,  // This is actually a profile ID based on schema
         title: "Counter Offer Received",
         content: `${profile.first_name} ${profile.last_name} has sent a counter offer for "${job.job_title}". Changes: ${changesSummary || "Terms updated"}. Round ${newNegotiationRound}.`,
         type: "counter_offer",
