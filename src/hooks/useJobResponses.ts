@@ -60,7 +60,7 @@ const useJobResponses = (jobId: string | undefined) => {
           )
         `)
         .eq("job_id", jobId)
-        .eq("thread_status", "negotiating");
+        .in("thread_status", ["negotiating", "accepted"]);
 
       if (threadsError) throw threadsError;
 

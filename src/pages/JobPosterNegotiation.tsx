@@ -14,7 +14,7 @@ import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3 } from "luci
 import Navigation from "@/components/Navigation";
 
 const JobPosterNegotiation = () => {
-  const { jobId, lawyerId } = useParams();
+  const { jobId, responseId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -39,9 +39,9 @@ const JobPosterNegotiation = () => {
   });
 
   useEffect(() => {
-    if (!user || !jobId || !lawyerId) return;
+    if (!user || !jobId || !responseId) return;
     fetchJobAndNegotiationDetails();
-  }, [user, jobId, lawyerId]);
+  }, [user, jobId, responseId]);
 
   const fetchJobAndNegotiationDetails = async () => {
     try {
@@ -56,27 +56,30 @@ const JobPosterNegotiation = () => {
 
       if (jobError) throw jobError;
 
-      // Fetch lawyer profile
-      const { data: lawyerData, error: lawyerError } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("user_id", lawyerId)
+      // Fetch the specific response and lawyer details
+      const { data: responseData, error: responseError } = await supabase
+        .from("job_responses")
+        .select(`
+          *,
+          profiles!inner (*)
+        `)
+        .eq("id", responseId)
         .single();
 
-      if (lawyerError) throw lawyerError;
+      if (responseError) throw responseError;
 
-      // Fetch negotiation thread
+      // Fetch negotiation thread for this lawyer and job
       const { data: threadData, error: threadError } = await supabase
         .from("job_responses")
         .select("*")
         .eq("job_id", jobId)
-        .eq("lawyer_id", lawyerId)
+        .eq("lawyer_id", responseData.lawyer_id)
         .order("created_at", { ascending: true });
 
       if (threadError) throw threadError;
 
       setJob(jobData);
-      setLawyerProfile(lawyerData);
+      setLawyerProfile(responseData.profiles);
       setNegotiationThread(threadData);
 
       // Pre-populate counter-offer form with job's payment information
@@ -111,7 +114,7 @@ const JobPosterNegotiation = () => {
   };
 
   const handleSubmitCounter = async () => {
-    if (!jobId || !lawyerId) return;
+    if (!jobId || !responseId || !lawyerProfile?.id) return;
 
     // Validate required fields for counter-offer
     if (responseData.payment_type === "hourly" && !responseData.proposed_rate) {
@@ -140,7 +143,7 @@ const JobPosterNegotiation = () => {
         .from("job_responses")
         .insert([{
           job_id: jobId,
-          lawyer_id: lawyerId,
+          lawyer_id: lawyerProfile.id,
           payment_type: responseData.payment_type,
           proposed_rate: responseData.payment_type === "hourly" ? parseFloat(responseData.proposed_rate) : null,
           fixed_price_amount: responseData.payment_type === "fixed_price" ? parseFloat(responseData.fixed_price_amount) : null,

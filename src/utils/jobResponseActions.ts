@@ -134,14 +134,14 @@ export const acceptJobResponse = async (
       throw threadUpdateError;
     }
 
-    // Update job status to in_progress first (before creating matter)
+    // Update job status to in_progress temporarily (before creating matter)
     const { error: jobStatusError } = await supabase
       .from("jobs")
       .update({ job_status: "in_progress" })
       .eq("id", jobId);
 
     if (jobStatusError) {
-      console.error("Error updating job status:", jobStatusError);
+      console.error("Error updating job status to in_progress:", jobStatusError);
       throw jobStatusError;
     }
 

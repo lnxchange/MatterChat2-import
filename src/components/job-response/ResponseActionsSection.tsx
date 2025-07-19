@@ -34,7 +34,7 @@ const ResponseActionsSection = ({
           <Button
             variant="default"
             size="sm"
-            onClick={() => navigate(`/jobs/${response.job_id}/negotiation/${response.lawyer_id}`)}
+            onClick={() => navigate(`/jobs/${response.job_id}/negotiate/${response.id}`)}
             disabled={processingResponse === response.id}
           >
             <Eye className="h-4 w-4 mr-2" />

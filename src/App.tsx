@@ -45,8 +45,8 @@ const App = () => (
               <Route path="/jobs/:jobId" element={<JobDetails />} />
               <Route path="/jobs/:jobId/respond" element={<JobResponse />} />
               <Route path="/jobs/:jobId/responses" element={<JobResponses />} />
-              <Route path="/jobs/:jobId/negotiation/:responseId" element={<JobNegotiation />} />
-              <Route path="/jobs/:jobId/negotiation/:lawyerId" element={<JobPosterNegotiation />} />
+              <Route path="/jobs/:jobId/respond/:responseId" element={<JobNegotiation />} />
+              <Route path="/jobs/:jobId/negotiate/:responseId" element={<JobPosterNegotiation />} />
               <Route path="/post-job" element={<PostJob />} />
               <Route path="/members" element={<Members />} />
               <Route path="/members/:userId" element={<MemberProfile />} />
