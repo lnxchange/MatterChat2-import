@@ -16,6 +16,8 @@ export interface Job {
   budget_range_max: number | null;
   hourly_rate_min: number | null;
   hourly_rate_max: number | null;
+  hourly_rate: number | null;
+  fixed_budget: number | null;
   payment_type: string | null;
   payment_terms: string | null;
   

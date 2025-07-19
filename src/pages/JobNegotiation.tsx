@@ -71,7 +71,7 @@ const JobNegotiation = () => {
       if (jobData.payment_type && jobData.payment_type !== 'open_to_offer') {
         setResponseData(prev => ({
           ...prev,
-          payment_type: jobData.payment_type,
+          payment_type: (jobData.payment_type as "hourly" | "fixed_price") || 'hourly',
           proposed_rate: jobData.payment_type === 'hourly' && jobData.hourly_rate ? jobData.hourly_rate.toString() : "",
           fixed_price_amount: jobData.payment_type === 'fixed_price' && jobData.fixed_budget ? jobData.fixed_budget.toString() : "",
           payment_terms: jobData.payment_terms || "Net 30",
