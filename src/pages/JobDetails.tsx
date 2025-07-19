@@ -75,12 +75,16 @@ const JobDetails = () => {
   const [cancellingJob, setCancellingJob] = useState(false);
 
   useEffect(() => {
-    if (!user || !jobId) {
-      setLoading(false);
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    if (!jobId) {
+      navigate("/jobs");
       return;
     }
     loadJob();
-  }, [user, jobId]);
+  }, [user, jobId, navigate]);
 
   // Redirect to matter details if job is converted to matter
   useEffect(() => {
