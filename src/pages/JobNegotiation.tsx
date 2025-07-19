@@ -273,16 +273,25 @@ const JobNegotiation = () => {
 
       if (threadError) throw threadError;
 
-      // Create notification for job poster
-      await supabase
-        .from("notifications")
-        .insert([{
-          user_id: job.posted_by,
-          title: "New Job Counter-Offer",
-          content: `${profile.first_name} ${profile.last_name} has submitted a counter-offer for your job: ${job.job_title}`,
-          type: "job_response",
-          related_id: jobId
-        }]);
+      // Get job poster's profile ID for notification
+      const { data: jobPosterProfile, error: jobPosterProfileError } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("user_id", job.posted_by)
+        .single();
+
+      if (!jobPosterProfileError && jobPosterProfile) {
+        // Create notification for job poster (using profile ID)
+        await supabase
+          .from("notifications")
+          .insert([{
+            user_id: jobPosterProfile.id,  // Use profile ID
+            title: "New Job Counter-Offer",
+            content: `${profile.first_name} ${profile.last_name} has submitted a counter-offer for your job: ${job.job_title}`,
+            type: "job_response",
+            related_id: jobId
+          }]);
+      }
 
       toast({
         title: "Counter-Offer Submitted",
