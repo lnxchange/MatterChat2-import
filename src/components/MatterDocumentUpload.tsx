@@ -53,10 +53,8 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
 
       if (uploadError) throw uploadError;
 
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from('matter-documents')
-        .getPublicUrl(fileName);
+      // For private bucket, store the file path instead of public URL
+      const filePath = fileName;
 
       // Create database record
       const { error: dbError } = await supabase
@@ -64,7 +62,7 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
         .insert({
           matter_id: matterId,
           file_name: file.name,
-          file_url: publicUrl,
+          file_url: filePath,
           file_type: file.type,
           file_size: file.size,
           description: description.trim() || null,

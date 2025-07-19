@@ -166,6 +166,30 @@ export const MatterQueries = {
       .order("uploaded_at", { ascending: false });
 
     if (error) throw error;
+    
+    // Generate signed URLs for each document since the bucket is private
+    if (data) {
+      const documentsWithSignedUrls = await Promise.all(
+        data.map(async (doc) => {
+          // Extract the path from the stored file_url
+          const urlParts = doc.file_url.split('/');
+          const bucketIndex = urlParts.findIndex(part => part === 'matter-documents');
+          const filePath = urlParts.slice(bucketIndex + 1).join('/');
+          
+          // Generate signed URL valid for 1 hour
+          const { data: signedUrlData } = await supabase.storage
+            .from('matter-documents')
+            .createSignedUrl(filePath, 3600);
+          
+          return {
+            ...doc,
+            file_url: signedUrlData?.signedUrl || doc.file_url
+          };
+        })
+      );
+      return documentsWithSignedUrls;
+    }
+    
     return data;
   },
 
@@ -191,10 +215,8 @@ export const MatterQueries = {
 
     if (uploadError) throw uploadError;
 
-    // Get public URL
-    const { data: { publicUrl } } = supabase.storage
-      .from("matter-documents")
-      .getPublicUrl(fileName);
+    // For private bucket, store the file path and generate signed URL when needed
+    const filePath = fileName;
 
     // Save document record
     const { data, error } = await supabase
@@ -203,7 +225,7 @@ export const MatterQueries = {
         matter_id: matterId,
         uploaded_by_profile_id: profile.id,
         file_name: file.name,
-        file_url: publicUrl,
+        file_url: filePath,
         file_type: file.type,
         file_size: file.size,
         description: description || null
