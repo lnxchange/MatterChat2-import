@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -161,7 +160,7 @@ const PostJob = () => {
       navigate("/auth");
     }
   }, [user, navigate]);
-
+  
   if (!user) {
     return null;
   }
@@ -194,6 +193,19 @@ const PostJob = () => {
               onUpdate={updateField}
             />
 
+            <RequirementsSection
+              data={{
+                required_skills: formData.required_skills,
+                location_requirements: formData.location_requirements,
+                special_requirements: formData.special_requirements,
+                client_industry: formData.client_industry,
+                matter_complexity: formData.matter_complexity,
+                document_requirements: formData.document_requirements,
+                documents: formData.documents
+              }}
+              onUpdate={updateField}
+            />
+
             <BudgetConfigurationSection
               data={{
                 budget_type: formData.budget_type,
@@ -214,19 +226,6 @@ const PostJob = () => {
               onUpdate={updateField}
               invoicePaymentTermsOptions={getInvoicePaymentTermsOptions()}
               milestoneStrategyOptions={getMilestoneStrategyOptions()}
-            />
-
-            <RequirementsSection
-              data={{
-                required_skills: formData.required_skills,
-                location_requirements: formData.location_requirements,
-                special_requirements: formData.special_requirements,
-                client_industry: formData.client_industry,
-                matter_complexity: formData.matter_complexity,
-                document_requirements: formData.document_requirements,
-                documents: formData.documents
-              }}
-              onUpdate={updateField}
             />
 
             <DistributionSection
