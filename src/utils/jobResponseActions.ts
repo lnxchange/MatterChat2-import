@@ -50,7 +50,8 @@ export const acceptJobAsIs = async (
     const responseData = {
       job_id: jobId,
       lawyer_id: lawyerId,
-      response_type: "accepted_as_is" as const,
+      response_type: "acceptance" as const,
+      was_accepted_as_is: true,
       parent_response_id: responseId,
       negotiation_round: 1,
       is_active: true,
@@ -67,7 +68,7 @@ export const acceptJobAsIs = async (
     console.log("Prepared response data:", responseData);
 
     // Validate response_type explicitly
-    const validResponseTypes = ['initial', 'counter_offer', 'accepted_as_is'];
+    const validResponseTypes = ['initial', 'counter_offer', 'acceptance', 'revision'];
     if (!validResponseTypes.includes(responseData.response_type)) {
       console.error("Invalid response_type:", responseData.response_type);
       throw new Error(`Invalid response_type: ${responseData.response_type}. Must be one of: ${validResponseTypes.join(', ')}`);

@@ -1,3 +1,4 @@
+// @deprecated Use JobResponse from negotiation.types.ts instead for consistency
 export interface JobResponse {
   id: string;
   job_id: string;
@@ -22,6 +23,7 @@ export interface JobResponse {
   threadCount?: number;
   negotiationThread?: JobResponse[];
   whose_turn?: string;
+  was_accepted_as_is?: boolean;
   profiles: {
     id: string;
     user_id: string;

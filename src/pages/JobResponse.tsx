@@ -132,6 +132,7 @@ const JobResponse = () => {
         lawyer_id: profile.id,
         response_type: "acceptance",
         status: "submitted",
+        was_accepted_as_is: true,
         payment_type: job.payment_type || "hourly",
         proposed_rate: job.payment_type === 'hourly' ? job.hourly_rate : null,
         fixed_price_amount: job.payment_type === 'fixed_price' ? job.fixed_budget : null,

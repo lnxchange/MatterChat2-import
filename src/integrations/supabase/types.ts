@@ -408,6 +408,7 @@ export type Database = {
           special_requirements: string | null
           status: string | null
           updated_at: string | null
+          was_accepted_as_is: boolean | null
         }
         Insert: {
           change_summary?: string | null
@@ -430,6 +431,7 @@ export type Database = {
           special_requirements?: string | null
           status?: string | null
           updated_at?: string | null
+          was_accepted_as_is?: boolean | null
         }
         Update: {
           change_summary?: string | null
@@ -452,6 +454,7 @@ export type Database = {
           special_requirements?: string | null
           status?: string | null
           updated_at?: string | null
+          was_accepted_as_is?: boolean | null
         }
         Relationships: [
           {

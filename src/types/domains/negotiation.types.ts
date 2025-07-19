@@ -8,6 +8,7 @@ export interface JobResponse {
   negotiation_round: number;
   parent_response_id: string | null;
   is_active: boolean;
+  was_accepted_as_is?: boolean;
   
   // Proposal Details
   proposed_rate: number | null;
@@ -101,6 +102,7 @@ export interface CreateResponseRequest {
   proposed_start_date?: string;
   estimated_delivery_date?: string;
   special_requirements?: string;
+  was_accepted_as_is?: boolean;
 }
 
 export interface CreateCounterOfferRequest {
