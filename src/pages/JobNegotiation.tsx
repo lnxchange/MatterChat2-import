@@ -89,9 +89,13 @@ const JobNegotiation = () => {
         .from("profiles")
         .select("*")
         .eq("user_id", lawyerId)
-        .single();
+        .maybeSingle();
 
       if (profileError) throw profileError;
+      
+      if (!profileData) {
+        throw new Error("Job or lawyer not found");
+      }
 
       setJob(jobData);
       setProfile(profileData);
