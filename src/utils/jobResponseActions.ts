@@ -134,7 +134,7 @@ export const acceptJobResponse = async (
       throw threadUpdateError;
     }
 
-    // Update job status to in_progress - THIS IS THE KEY FIX
+    // Update job status to in_progress first (before creating matter)
     const { error: jobStatusError } = await supabase
       .from("jobs")
       .update({ job_status: "in_progress" })
@@ -217,7 +217,7 @@ export const acceptJobResponse = async (
       throw matterError;
     }
 
-    // Update job to link to the matter and change status
+    // Update job to link to the matter and change status to completed
     const { error: jobUpdateError } = await supabase
       .from("jobs")
       .update({ 

@@ -14,7 +14,7 @@ import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3, AlertCircle
 import Navigation from "@/components/Navigation";
 
 const JobNegotiation = () => {
-  const { jobId, lawyerId } = useParams();
+  const { jobId, responseId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -38,11 +38,11 @@ const JobNegotiation = () => {
   });
 
   useEffect(() => {
-    if (!user || !jobId || !lawyerId) return;
-    fetchJobAndProfileDetails();
-  }, [user, jobId, lawyerId]);
+    if (!user || !jobId || !responseId) return;
+    fetchJobAndResponseDetails();
+  }, [user, jobId, responseId]);
 
-  const fetchJobAndProfileDetails = async () => {
+  const fetchJobAndResponseDetails = async () => {
     try {
       setLoading(true);
 
@@ -84,21 +84,20 @@ const JobNegotiation = () => {
         return;
       }
 
-      // Fetch lawyer profile
-      const { data: profileData, error: profileError } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("user_id", lawyerId)
-        .maybeSingle();
+      // Fetch job response and lawyer profile 
+      const { data: responseData, error: responseError } = await supabase
+        .from("job_responses")
+        .select(`
+          *,
+          profiles!inner(*)
+        `)
+        .eq("id", responseId)
+        .single();
 
-      if (profileError) throw profileError;
-      
-      if (!profileData) {
-        throw new Error("Job or lawyer not found");
-      }
+      if (responseError) throw responseError;
 
       setJob(jobData);
-      setProfile(profileData);
+      setProfile(responseData.profiles);
 
       // Pre-populate counter-offer form with job's payment information
       if (jobData.payment_type && jobData.payment_type !== 'open_to_offer') {
