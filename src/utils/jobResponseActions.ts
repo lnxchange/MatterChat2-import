@@ -9,34 +9,96 @@ export const acceptJobAsIs = async (
   jobId: string, 
   job: any
 ) => {
-  // First create a new job response with the job's original terms
-  const { data: newResponse, error: responseError } = await supabase
-    .from("job_responses")
-    .insert([{
+  console.log("acceptJobAsIs called with:", { responseId, lawyerId, jobId, job });
+  
+  try {
+    // Validate required parameters
+    if (!responseId || !lawyerId || !jobId || !job) {
+      console.error("Missing required parameters:", { responseId, lawyerId, jobId, job });
+      throw new Error("Missing required parameters for job acceptance");
+    }
+
+    // Verify lawyer profile exists
+    const { data: lawyerProfile, error: lawyerError } = await supabase
+      .from("profiles")
+      .select("id, user_id")
+      .eq("id", lawyerId)
+      .single();
+
+    if (lawyerError || !lawyerProfile) {
+      console.error("Lawyer profile not found:", { lawyerId, error: lawyerError });
+      throw new Error(`Lawyer profile not found: ${lawyerId}`);
+    }
+
+    console.log("Lawyer profile found:", lawyerProfile);
+
+    // Verify job exists
+    const { data: jobData, error: jobError } = await supabase
+      .from("jobs")
+      .select("*")
+      .eq("id", jobId)
+      .single();
+
+    if (jobError || !jobData) {
+      console.error("Job not found:", { jobId, error: jobError });
+      throw new Error(`Job not found: ${jobId}`);
+    }
+
+    console.log("Job data found:", jobData);
+
+    // Prepare the job response data with explicit validation
+    const responseData = {
       job_id: jobId,
       lawyer_id: lawyerId,
-      response_type: "accepted_as_is",
+      response_type: "accepted_as_is" as const,
       parent_response_id: responseId,
       negotiation_round: 1,
       is_active: true,
-      payment_type: job.payment_type,
-      proposed_rate: job.payment_type === "hourly" ? job.hourly_rate : null,
-      fixed_price_amount: job.payment_type === "fixed_price" ? job.fixed_budget : null,
-      payment_terms: job.invoice_payment_terms || job.payment_terms, // Use new invoice terms, fallback to legacy
+      payment_type: job.payment_type || "fixed_price",
+      proposed_rate: job.payment_type === "hourly" ? (job.hourly_rate ? parseFloat(job.hourly_rate.toString()) : null) : null,
+      fixed_price_amount: job.payment_type === "fixed_price" ? (job.fixed_budget ? parseFloat(job.fixed_budget.toString()) : null) : null,
+      payment_terms: job.invoice_payment_terms || job.payment_terms || "Net 30",
       estimated_hours: null,
-      proposed_start_date: job.preferred_start_date,
-      estimated_delivery_date: job.timeline_deadline,
-      status: "accepted"
-    }])
-    .select()
-    .single();
+      proposed_start_date: job.preferred_start_date || null,
+      estimated_delivery_date: job.timeline_deadline || null,
+      status: "accepted" as const
+    };
 
-  if (responseError) {
-    console.error("Error creating acceptance response:", responseError);
-    throw responseError;
+    console.log("Prepared response data:", responseData);
+
+    // Validate response_type explicitly
+    const validResponseTypes = ['initial', 'counter_offer', 'accepted_as_is'];
+    if (!validResponseTypes.includes(responseData.response_type)) {
+      console.error("Invalid response_type:", responseData.response_type);
+      throw new Error(`Invalid response_type: ${responseData.response_type}. Must be one of: ${validResponseTypes.join(', ')}`);
+    }
+
+    // First create a new job response with the job's original terms
+    const { data: newResponse, error: responseError } = await supabase
+      .from("job_responses")
+      .insert([responseData])
+      .select()
+      .single();
+
+    if (responseError) {
+      console.error("Error creating acceptance response:", {
+        error: responseError,
+        data: responseData,
+        errorCode: responseError.code,
+        errorMessage: responseError.message,
+        errorDetails: responseError.details
+      });
+      throw responseError;
+    }
+
+    console.log("Successfully created job response:", newResponse);
+
+    return acceptJobResponse(newResponse.id, lawyerId, jobId, job);
+    
+  } catch (error) {
+    console.error("acceptJobAsIs failed:", error);
+    throw error;
   }
-
-  return acceptJobResponse(newResponse.id, lawyerId, jobId, job);
 };
 
 export const acceptJobResponse = async (
@@ -45,85 +107,112 @@ export const acceptJobResponse = async (
   jobId: string, 
   job: any
 ) => {
-  // Update response status to accepted
-  const { error: updateError } = await supabase
-    .from("job_responses")
-    .update({ status: "accepted" })
-    .eq("id", responseId);
+  console.log("acceptJobResponse called with:", { responseId, lawyerId, jobId });
+  
+  try {
+    // Update response status to accepted
+    const { error: updateError } = await supabase
+      .from("job_responses")
+      .update({ status: "accepted" })
+      .eq("id", responseId);
 
-  if (updateError) throw updateError;
-
-  // Update negotiation thread status to accepted
-  const { error: threadUpdateError } = await supabase
-    .from("negotiation_threads")
-    .update({ thread_status: "accepted" })
-    .eq("job_id", jobId)
-    .eq("lawyer_id", lawyerId);
-
-  if (threadUpdateError) throw threadUpdateError;
-
-  // Reject all other active responses for this job
-  const { error: rejectError } = await supabase
-    .from("job_responses")
-    .update({ status: "rejected", is_active: false })
-    .eq("job_id", jobId)
-    .neq("id", responseId)
-    .eq("is_active", true);
-
-  if (rejectError) throw rejectError;
-
-  // Mark other negotiation threads as rejected
-  const { error: otherThreadsError } = await supabase
-    .from("negotiation_threads")
-    .update({ thread_status: "rejected" })
-    .eq("job_id", jobId)
-    .neq("lawyer_id", lawyerId);
-
-  if (otherThreadsError) throw otherThreadsError;
-
-  // Create a matter for the accepted response
-  const { data: matterData, error: matterError } = await supabase
-    .from("matters")
-    .insert([{
-      job_id: jobId,
-      instructing_lawyer_id: job.posted_by,
-      responding_lawyer_id: lawyerId,
-      accepted_response_id: responseId,
-      start_date: new Date().toISOString().split('T')[0],
-      status: 'active'
-    }])
-    .select()
-    .single();
-
-  if (matterError) throw matterError;
-
-  // Note: Milestones should already exist from job creation, but if they don't exist for older jobs,
-  // we can generate them here as a fallback
-  if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {
-    // Check if milestones already exist
-    const { data: existingMilestones } = await supabase
-      .from("milestones")
-      .select("id")
-      .eq("job_id", jobId);
-
-    if (!existingMilestones || existingMilestones.length === 0) {
-      // Generate milestones as fallback for older jobs
-      await generateMilestonesForJob(jobId, job);
+    if (updateError) {
+      console.error("Error updating response status:", updateError);
+      throw updateError;
     }
+
+    // Update negotiation thread status to accepted
+    const { error: threadUpdateError } = await supabase
+      .from("negotiation_threads")
+      .update({ thread_status: "accepted" })
+      .eq("job_id", jobId)
+      .eq("lawyer_id", lawyerId);
+
+    if (threadUpdateError) {
+      console.error("Error updating negotiation thread:", threadUpdateError);
+      throw threadUpdateError;
+    }
+
+    // Reject all other active responses for this job
+    const { error: rejectError } = await supabase
+      .from("job_responses")
+      .update({ status: "rejected", is_active: false })
+      .eq("job_id", jobId)
+      .neq("id", responseId)
+      .eq("is_active", true);
+
+    if (rejectError) {
+      console.error("Error rejecting other responses:", rejectError);
+      throw rejectError;
+    }
+
+    // Mark other negotiation threads as rejected
+    const { error: otherThreadsError } = await supabase
+      .from("negotiation_threads")
+      .update({ thread_status: "rejected" })
+      .eq("job_id", jobId)
+      .neq("lawyer_id", lawyerId);
+
+    if (otherThreadsError) {
+      console.error("Error updating other threads:", otherThreadsError);
+      throw otherThreadsError;
+    }
+
+    // Create a matter for the accepted response
+    const { data: matterData, error: matterError } = await supabase
+      .from("matters")
+      .insert([{
+        job_id: jobId,
+        instructing_lawyer_id: job.posted_by,
+        responding_lawyer_id: lawyerId,
+        accepted_response_id: responseId,
+        start_date: new Date().toISOString().split('T')[0],
+        status: 'active'
+      }])
+      .select()
+      .single();
+
+    if (matterError) {
+      console.error("Error creating matter:", matterError);
+      throw matterError;
+    }
+
+    console.log("Successfully created matter:", matterData);
+
+    // Note: Milestones should already exist from job creation, but if they don't exist for older jobs,
+    // we can generate them here as a fallback
+    if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {
+      // Check if milestones already exist
+      const { data: existingMilestones } = await supabase
+        .from("milestones")
+        .select("id")
+        .eq("job_id", jobId);
+
+      if (!existingMilestones || existingMilestones.length === 0) {
+        console.log("No existing milestones found, generating fallback milestones");
+        // Generate milestones as fallback for older jobs
+        await generateMilestonesForJob(jobId, job);
+      }
+    }
+
+    // Create notification for the responding lawyer
+    await supabase
+      .from("notifications")
+      .insert([{
+        user_id: lawyerId,
+        title: "Response Accepted",
+        content: `Your response to "${job.job_title}" has been accepted. The matter is now active.`,
+        type: "response_accepted",
+        related_id: matterData.id
+      }]);
+
+    console.log("Job acceptance process completed successfully");
+    return matterData;
+    
+  } catch (error) {
+    console.error("acceptJobResponse failed:", error);
+    throw error;
   }
-
-  // Create notification for the responding lawyer
-  await supabase
-    .from("notifications")
-    .insert([{
-      user_id: lawyerId,
-      title: "Response Accepted",
-      content: `Your response to "${job.job_title}" has been accepted. The matter is now active.`,
-      type: "response_accepted",
-      related_id: matterData.id
-    }]);
-
-  return matterData;
 };
 
 export const rejectJobResponse = async (responseId: string) => {
