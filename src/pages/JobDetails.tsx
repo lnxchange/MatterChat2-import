@@ -263,9 +263,9 @@ const JobDetails = () => {
 
   // Redirect to matter details if job is converted to matter
   useEffect(() => {
-    if (job && job.job_status === 'converted_to_matter') {
-      // Get the matter_id from the job and redirect
-      const checkMatterId = async () => {
+    const checkForMatterRedirect = async () => {
+      if (job && job.job_status === 'converted_to_matter') {
+        // Get the matter_id from the job and redirect
         const { data: jobWithMatter, error } = await supabase
           .from('jobs')
           .select('matter_id')
@@ -275,9 +275,10 @@ const JobDetails = () => {
         if (!error && jobWithMatter?.matter_id) {
           navigate(`/matters/${jobWithMatter.matter_id}`);
         }
-      };
-      checkMatterId();
-    }
+      }
+    };
+    
+    checkForMatterRedirect();
   }, [job, jobId, navigate]);
 
   return (
