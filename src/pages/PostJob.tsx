@@ -41,6 +41,23 @@ const PostJob = () => {
         throw new Error("Please fill in all required fields");
       }
 
+      // Additional validation for new payment system
+      if (formData.budget_type === "fixed_price") {
+        if (!formData.milestone_breakdown_strategy) {
+          throw new Error("Please select how you want to structure payments for your fixed-price job");
+        }
+        if (formData.milestone_breakdown_strategy === "upfront_and_completion_split" && !formData.upfront_percentage) {
+          throw new Error("Please specify the upfront percentage for split payments");
+        }
+        if (formData.milestone_breakdown_strategy === "custom_milestones" && formData.milestones.length === 0) {
+          throw new Error("Please add at least one milestone for custom milestone structure");
+        }
+      }
+
+      if (!formData.invoice_payment_terms) {
+        throw new Error("Please select when invoices should be paid");
+      }
+
       if (formData.distribution_method === "selected_members" && formData.selected_members.length === 0) {
         throw new Error("Please select at least one member to send the job to");
       }

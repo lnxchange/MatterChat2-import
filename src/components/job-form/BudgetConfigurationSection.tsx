@@ -87,7 +87,7 @@ export function BudgetConfigurationSection({
         {/* For Fixed Price Jobs: Milestone Breakdown Strategy */}
         {data.budget_type === "fixed_price" && (
           <div>
-            <Label htmlFor="milestone_breakdown_strategy">How do you want to structure payments?</Label>
+            <Label htmlFor="milestone_breakdown_strategy">How do you want to structure payments? *</Label>
             <Select 
               value={data.milestone_breakdown_strategy} 
               onValueChange={(value) => onUpdate('milestone_breakdown_strategy', value)}
@@ -103,13 +103,16 @@ export function BudgetConfigurationSection({
                 ))}
               </SelectContent>
             </Select>
+            <p className="text-sm text-muted-foreground mt-1">
+              This determines how your fixed budget will be broken into milestone payments
+            </p>
           </div>
         )}
 
         {/* Upfront Percentage Input for Split Payments */}
         {data.budget_type === "fixed_price" && data.milestone_breakdown_strategy === "upfront_and_completion_split" && (
           <div>
-            <Label htmlFor="upfront_percentage">Upfront Percentage (%)</Label>
+            <Label htmlFor="upfront_percentage">Upfront Percentage (%) *</Label>
             <Input
               id="upfront_percentage"
               type="number"
@@ -119,12 +122,15 @@ export function BudgetConfigurationSection({
               onChange={(e) => onUpdate('upfront_percentage', parseFloat(e.target.value) || undefined)}
               placeholder="50"
             />
+            <p className="text-sm text-muted-foreground mt-1">
+              What percentage should be paid upfront? The remainder will be due on completion.
+            </p>
           </div>
         )}
 
         {/* Invoice Payment Terms - applies to all jobs */}
         <div>
-          <Label htmlFor="invoice_payment_terms">When should invoices be paid?</Label>
+          <Label htmlFor="invoice_payment_terms">When should invoices be paid? *</Label>
           <Select 
             value={data.invoice_payment_terms} 
             onValueChange={(value) => onUpdate('invoice_payment_terms', value)}
@@ -140,6 +146,9 @@ export function BudgetConfigurationSection({
               ))}
             </SelectContent>
           </Select>
+          <p className="text-sm text-muted-foreground mt-1">
+            This determines when invoices must be paid after they're issued (applies to all milestone payments)
+          </p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">

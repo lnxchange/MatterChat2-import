@@ -288,15 +288,17 @@ export class JobMutations {
 
     const result: { job: Job; milestones?: any[]; expenses?: any[] } = { job };
 
-    // Create milestones if provided and job is fixed price
-    if (milestones && milestones.length > 0 && job.fixed_budget) {
-      try {
-        result.milestones = await this.createJobMilestones(job.id, milestones);
-      } catch (error) {
-        console.error('Failed to create milestones:', error);
-        // Job was created successfully, but milestones failed
-        // Could implement rollback here if needed
+    // Create milestones based on milestone_breakdown_strategy for fixed price jobs
+    if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {
+      // For custom milestones, use the provided ones
+      if (job.milestone_breakdown_strategy === "custom_milestones" && milestones && milestones.length > 0) {
+        try {
+          result.milestones = await this.createJobMilestones(job.id, milestones);
+        } catch (error) {
+          console.error('Failed to create custom milestones:', error);
+        }
       }
+      // For other strategies, milestones will be auto-generated when job is accepted
     }
 
     // Create expenses if provided
