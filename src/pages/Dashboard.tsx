@@ -80,29 +80,29 @@ const Dashboard = () => {
         return;
       }
 
-      // Fetch matters where user is either instructing or responding lawyer
-      const { data: matters, error: mattersError } = await supabase
-        .from("matters")
-        .select(`
-          id,
-          job_id,
-          status,
-          start_date,
-          jobs!inner (
+        // Fetch matters where user is either instructing or responding lawyer
+        const { data: matters, error: mattersError } = await supabase
+          .from("matters")
+          .select(`
             id,
-            job_title,
-            job_description,
-            payment_type,
-            hourly_rate,
-            fixed_budget,
-            posted_date,
-            urgency_level
-          )
-        `)
-        .or(`instructing_lawyer_id.eq.${profile.id},responding_lawyer_id.eq.${profile.id}`)
-        .eq("status", "active")
-        .order("start_date", { ascending: false })
-        .limit(5);
+            job_id,
+            status,
+            start_date,
+            jobs!matters_job_id_fkey (
+              id,
+              job_title,
+              job_description,
+              payment_type,
+              hourly_rate,
+              fixed_budget,
+              posted_date,
+              urgency_level
+            )
+          `)
+          .or(`instructing_lawyer_id.eq.${profile.id},responding_lawyer_id.eq.${profile.id}`)
+          .eq("status", "active")
+          .order("start_date", { ascending: false })
+          .limit(5);
 
       if (mattersError) {
         console.error('Error loading matters:', mattersError);

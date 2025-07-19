@@ -22,6 +22,7 @@ import JobResponses from "./pages/JobResponses";
 import JobNegotiation from "./pages/JobNegotiation";
 import JobPosterNegotiation from "./pages/JobPosterNegotiation";
 import MatterDetails from "./pages/MatterDetails";
+import Matters from "./pages/Matters";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -51,6 +52,7 @@ const App = () => (
               <Route path="/members/:userId" element={<MemberProfile />} />
               <Route path="/messages" element={<Messages />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/matters" element={<Matters />} />
               <Route path="/matters/:matterId" element={<MatterDetails />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />

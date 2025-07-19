@@ -19,6 +19,7 @@ const Navigation = () => {
     { path: '/dashboard', label: 'Dashboard' },
     { path: '/jobs', label: 'Browse Jobs' },
     { path: '/post-job', label: 'Post Job' },
+    { path: '/matters', label: 'Matters' },
     { path: '/members', label: 'Members' },
     { path: '/messages', label: 'Messages' },
     { path: '/account-settings', label: 'Settings' },
