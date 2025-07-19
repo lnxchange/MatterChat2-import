@@ -30,7 +30,7 @@ const initialFormData: JobFormData = {
   // New payment system fields
   invoice_payment_terms: "net_30",
   milestone_breakdown_strategy: "single_payment_at_completion",
-  upfront_percentage: undefined,
+  upfront_percentage: 50,
   distribution_method: "jobs_board",
   selected_members: [],
   post_to_jobs_board: false,
