@@ -75,16 +75,32 @@ const JobDetails = () => {
   const [cancellingJob, setCancellingJob] = useState(false);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
-    }
-    if (!jobId) {
-      navigate("/jobs");
+    if (!user || !jobId) {
+      setLoading(false);
       return;
     }
     loadJob();
-  }, [user, jobId, navigate]);
+  }, [user, jobId]);
+
+  // Redirect to matter details if job is converted to matter
+  useEffect(() => {
+    const checkForMatterRedirect = async () => {
+      if (job && job.job_status === 'converted_to_matter') {
+        // Get the matter_id from the job and redirect
+        const { data: jobWithMatter, error } = await supabase
+          .from('jobs')
+          .select('matter_id')
+          .eq('id', jobId)
+          .single();
+
+        if (!error && jobWithMatter?.matter_id) {
+          navigate(`/matters/${jobWithMatter.matter_id}`);
+        }
+      }
+    };
+    
+    checkForMatterRedirect();
+  }, [job, jobId, navigate]);
 
   const loadJob = async () => {
     try {
@@ -261,25 +277,6 @@ const JobDetails = () => {
   const isJobAccepted = job.job_status === 'in_progress' || job.job_status === 'converted_to_matter';
   const canCancelJob = job.job_status === 'posted' && job.posted_by === user?.id;
 
-  // Redirect to matter details if job is converted to matter
-  useEffect(() => {
-    const checkForMatterRedirect = async () => {
-      if (job && job.job_status === 'converted_to_matter') {
-        // Get the matter_id from the job and redirect
-        const { data: jobWithMatter, error } = await supabase
-          .from('jobs')
-          .select('matter_id')
-          .eq('id', jobId)
-          .single();
-
-        if (!error && jobWithMatter?.matter_id) {
-          navigate(`/matters/${jobWithMatter.matter_id}`);
-        }
-      }
-    };
-    
-    checkForMatterRedirect();
-  }, [job, jobId, navigate]);
 
   return (
     <div className="min-h-screen bg-background">
