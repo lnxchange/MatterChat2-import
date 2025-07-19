@@ -66,12 +66,12 @@ export const MatterQueries = {
 
     if (profileError) throw profileError;
 
-    // Query matters where user is poster or participant
-    const { data: matters, error } = await supabase
+    // Get matters where user is the poster
+    const { data: posterMatters, error: posterError } = await supabase
       .from("matters")
       .select(`
         *,
-        jobs!inner (
+        jobs!matters_job_id_fkey (
           id,
           job_title,
           job_description,
@@ -81,22 +81,74 @@ export const MatterQueries = {
           posted_date,
           urgency_level
         ),
-        matter_participants!inner (
+        matter_participants (
           id,
           role,
-          profiles!inner (
+          profiles (
             id,
             first_name,
             last_name
           )
         )
       `)
-      .or(`poster_profile_id.eq.${profile.id},matter_participants.lawyer_profile_id.eq.${profile.id}`)
-      .eq("status", "active")
-      .order("last_activity_at", { ascending: false });
+      .eq("poster_profile_id", profile.id)
+      .eq("status", "active");
 
-    if (error) throw error;
-    return matters;
+    // Get matters where user is a participant
+    const { data: participantMatterIds, error: participantError } = await supabase
+      .from("matter_participants")
+      .select("matter_id")
+      .eq("lawyer_profile_id", profile.id);
+
+    let participantMatters = [];
+    if (!participantError && participantMatterIds?.length > 0) {
+      const matterIds = participantMatterIds.map(p => p.matter_id);
+      const { data: participantMattersData, error: participantMattersError } = await supabase
+        .from("matters")
+        .select(`
+          *,
+          jobs!matters_job_id_fkey (
+            id,
+            job_title,
+            job_description,
+            payment_type,
+            hourly_rate,
+            fixed_budget,
+            posted_date,
+            urgency_level
+          ),
+          matter_participants (
+            id,
+            role,
+            profiles (
+              id,
+              first_name,
+              last_name
+            )
+          )
+        `)
+        .in("id", matterIds)
+        .eq("status", "active");
+
+      if (!participantMattersError) {
+        participantMatters = participantMattersData || [];
+      }
+    }
+
+    if (posterError) throw posterError;
+
+    // Combine and deduplicate results
+    const allMatters = [...(posterMatters || []), ...participantMatters];
+    const uniqueMatters = allMatters.filter((matter, index, self) => 
+      index === self.findIndex(m => m.id === matter.id)
+    );
+
+    // Sort by last activity
+    uniqueMatters.sort((a, b) => 
+      new Date(b.last_activity_at).getTime() - new Date(a.last_activity_at).getTime()
+    );
+
+    return uniqueMatters;
   },
 
   // Get matter documents
