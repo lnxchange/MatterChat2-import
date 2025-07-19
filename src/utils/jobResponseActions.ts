@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { JobResponse } from "@/types/jobResponse";
 import { detectChanges, formatChangeForNotification } from "./negotiationHelpers";
+import { generateMilestonesForStrategy, prepareMilestonesForDatabase } from "./milestoneGenerator";
 
 export const acceptJobAsIs = async (
   responseId: string, 
@@ -96,9 +97,19 @@ export const acceptJobResponse = async (
 
   if (matterError) throw matterError;
 
-  // Generate milestones for fixed-price jobs based on milestone_breakdown_strategy
-  if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy && job.milestone_breakdown_strategy !== "custom_milestones") {
-    await generateMilestonesForJob(jobId, job);
+  // Note: Milestones should already exist from job creation, but if they don't exist for older jobs,
+  // we can generate them here as a fallback
+  if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {
+    // Check if milestones already exist
+    const { data: existingMilestones } = await supabase
+      .from("milestones")
+      .select("id")
+      .eq("job_id", jobId);
+
+    if (!existingMilestones || existingMilestones.length === 0) {
+      // Generate milestones as fallback for older jobs
+      await generateMilestonesForJob(jobId, job);
+    }
   }
 
   // Create notification for the responding lawyer
@@ -287,74 +298,25 @@ export const sendJobMessage = async (
   if (error) throw error;
 };
 
-// Smart milestone generation function
+// Updated milestone generation function to use the new utility
 export const generateMilestonesForJob = async (jobId: string, job: any) => {
-  const milestones = [];
-  const fixedBudget = parseFloat(job.fixed_budget);
-  
-  switch (job.milestone_breakdown_strategy) {
-    case 'single_payment_at_completion':
-      milestones.push({
-        job_id: jobId,
-        title: "Project Completion",
-        description: "100% of fixed budget due upon project completion",
-        amount: fixedBudget,
-        due_date: job.timeline_deadline || job.estimated_delivery_date,
-        order_index: 1,
-        status: 'pending',
-        milestone_type: 'deliverable'
-      });
-      break;
-      
-    case '100%_upfront':
-      milestones.push({
-        job_id: jobId,
-        title: "Full Upfront Payment",
-        description: "100% of fixed budget due upon job acceptance",
-        amount: fixedBudget,
-        due_date: job.preferred_start_date || new Date().toISOString().split('T')[0],
-        order_index: 1,
-        status: 'pending',
-        milestone_type: 'payment_only'
-      });
-      break;
-      
-    case 'upfront_and_completion_split':
-      const upfrontPercentage = job.upfront_percentage || 50;
-      const upfrontAmount = fixedBudget * (upfrontPercentage / 100);
-      const completionAmount = fixedBudget - upfrontAmount;
-      
-      milestones.push({
-        job_id: jobId,
-        title: `Upfront Payment (${upfrontPercentage}%)`,
-        description: `${upfrontPercentage}% of fixed budget due upon job acceptance`,
-        amount: upfrontAmount,
-        due_date: job.preferred_start_date || new Date().toISOString().split('T')[0],
-        order_index: 1,
-        status: 'pending',
-        milestone_type: 'payment_only'
-      }, {
-        job_id: jobId,
-        title: `Final Payment (${100 - upfrontPercentage}%)`,
-        description: `${100 - upfrontPercentage}% of fixed budget due upon project completion`,
-        amount: completionAmount,
-        due_date: job.timeline_deadline || job.estimated_delivery_date,
-        order_index: 2,
-        status: 'pending',
-        milestone_type: 'deliverable'
-      });
-      break;
-      
-    case 'custom_milestones':
-      // Custom milestones should already exist, no need to generate
-      return;
-  }
+  const milestones = generateMilestonesForStrategy({
+    jobId,
+    fixedBudget: parseFloat(job.fixed_budget),
+    strategy: job.milestone_breakdown_strategy,
+    upfrontPercentage: job.upfront_percentage || undefined,
+    preferredStartDate: job.preferred_start_date || undefined,
+    timelineDeadline: job.timeline_deadline || undefined,
+    estimatedDeliveryDate: job.estimated_delivery_date || undefined
+  });
   
   // Insert generated milestones
   if (milestones.length > 0) {
+    const milestonesData = prepareMilestonesForDatabase(jobId, milestones);
+    
     const { error: milestonesError } = await supabase
       .from("milestones")
-      .insert(milestones);
+      .insert(milestonesData);
       
     if (milestonesError) {
       console.error("Error creating milestones:", milestonesError);

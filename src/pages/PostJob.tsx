@@ -108,9 +108,11 @@ const PostJob = () => {
         expense_policy: formData.expense_policy
       };
 
+      // Create job with milestones and expenses
+      // The new system will automatically generate milestones for all strategies
       const jobWithExtras = {
         ...jobData,
-        milestones: formData.milestones,
+        milestones: formData.milestones, // Only used for custom_milestones strategy
         expenses: formData.expenses,
         expense_policy: formData.expense_policy,
         estimated_expenses: safeParseNumber(formData.estimated_expenses, 0)

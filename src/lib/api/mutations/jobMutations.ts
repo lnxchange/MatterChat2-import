@@ -5,6 +5,7 @@ import {
   Job 
 } from "@/types/domains";
 import { Milestone, JobExpense, ExpensePolicy } from "@/types/domains/milestone.types";
+import { generateMilestonesForStrategy, prepareMilestonesForDatabase } from "@/utils/milestoneGenerator";
 
 export class JobMutations {
 
@@ -214,16 +215,7 @@ export class JobMutations {
    * Create milestones for a job
    */
   static async createJobMilestones(jobId: string, milestones: Milestone[]) {
-    const milestonesData = milestones.map(milestone => ({
-      job_id: jobId,
-      title: milestone.title,
-      description: milestone.description,
-      amount: milestone.amount,
-      percentage: milestone.percentage,
-      due_date: milestone.due_date,
-      order_index: milestone.order_index,
-      milestone_type: milestone.milestone_type
-    }));
+    const milestonesData = prepareMilestonesForDatabase(jobId, milestones);
 
     const { data, error } = await supabase
       .from('milestones')
@@ -288,17 +280,33 @@ export class JobMutations {
 
     const result: { job: Job; milestones?: any[]; expenses?: any[] } = { job };
 
-    // Create milestones based on milestone_breakdown_strategy for fixed price jobs
+    // Generate milestones for fixed-price jobs
     if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {
-      // For custom milestones, use the provided ones
-      if (job.milestone_breakdown_strategy === "custom_milestones" && milestones && milestones.length > 0) {
-        try {
-          result.milestones = await this.createJobMilestones(job.id, milestones);
-        } catch (error) {
-          console.error('Failed to create custom milestones:', error);
+      try {
+        let milestonesToCreate: Milestone[] = [];
+
+        if (job.milestone_breakdown_strategy === "custom_milestones" && milestones && milestones.length > 0) {
+          // Use provided custom milestones
+          milestonesToCreate = milestones;
+        } else {
+          // Generate milestones based on strategy
+          milestonesToCreate = generateMilestonesForStrategy({
+            jobId: job.id,
+            fixedBudget: job.fixed_budget,
+            strategy: job.milestone_breakdown_strategy,
+            upfrontPercentage: job.upfront_percentage || undefined,
+            preferredStartDate: job.preferred_start_date || undefined,
+            timelineDeadline: job.timeline_deadline || undefined
+          });
         }
+
+        if (milestonesToCreate.length > 0) {
+          result.milestones = await this.createJobMilestones(job.id, milestonesToCreate);
+        }
+      } catch (error) {
+        console.error('Failed to create milestones:', error);
+        // Don't fail the job creation if milestones fail
       }
-      // For other strategies, milestones will be auto-generated when job is accepted
     }
 
     // Create expenses if provided
@@ -308,7 +316,6 @@ export class JobMutations {
       } catch (error) {
         console.error('Failed to create expenses:', error);
         // Job was created successfully, but expenses failed
-        // Could implement rollback here if needed
       }
     }
 
@@ -345,5 +352,51 @@ export class JobMutations {
 
     if (error) throw error;
     return data;
+  }
+
+  /**
+   * Generate missing milestones for existing fixed-price jobs
+   * This is a utility method to fix jobs that were created before milestone generation was implemented
+   */
+  static async generateMissingMilestones(jobId: string): Promise<any[]> {
+    // Get the job details
+    const { data: job, error: jobError } = await supabase
+      .from('jobs')
+      .select('*')
+      .eq('id', jobId)
+      .single();
+
+    if (jobError) throw jobError;
+
+    // Check if job is fixed-price and has a milestone strategy
+    if (job.payment_type !== "fixed_price" || !job.fixed_budget || !job.milestone_breakdown_strategy) {
+      return [];
+    }
+
+    // Check if milestones already exist
+    const { data: existingMilestones } = await supabase
+      .from("milestones")
+      .select("id")
+      .eq("job_id", jobId);
+
+    if (existingMilestones && existingMilestones.length > 0) {
+      return existingMilestones; // Milestones already exist
+    }
+
+    // Generate milestones
+    const milestones = generateMilestonesForStrategy({
+      jobId,
+      fixedBudget: job.fixed_budget,
+      strategy: job.milestone_breakdown_strategy,
+      upfrontPercentage: job.upfront_percentage || undefined,
+      preferredStartDate: job.preferred_start_date || undefined,
+      timelineDeadline: job.timeline_deadline || undefined
+    });
+
+    if (milestones.length > 0) {
+      return await this.createJobMilestones(jobId, milestones);
+    }
+
+    return [];
   }
 }
