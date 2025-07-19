@@ -101,23 +101,12 @@ export function useJobForm() {
     ];
   }, []);
 
-  // Legacy function for backwards compatibility
-  const getPaymentTermsOptions = useCallback(() => {
-    const baseOptions = ["Net 7", "Net 14", "Net 30", "Net 60", "Net 90", "Monthly", "Quarterly"];
-    const fixedPriceOptions = ["Due on Receipt", "50% Upfront", "100% Upfront"];
-    
-    if (formData.budget_type === "fixed_price") {
-      return [...baseOptions, ...fixedPriceOptions];
-    }
-    return baseOptions;
-  }, [formData.budget_type]);
 
   return {
     formData,
     updateField,
     updateMultiple,
     resetForm,
-    getPaymentTermsOptions, // Legacy - kept for backwards compatibility
     getInvoicePaymentTermsOptions,
     getMilestoneStrategyOptions
   };

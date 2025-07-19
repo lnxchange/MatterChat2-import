@@ -25,7 +25,6 @@ const PostJob = () => {
   const { 
     formData, 
     updateField, 
-    getPaymentTermsOptions, 
     getInvoicePaymentTermsOptions, 
     getMilestoneStrategyOptions 
   } = useJobForm();
@@ -213,7 +212,6 @@ const PostJob = () => {
                 estimated_expenses: formData.estimated_expenses
               }}
               onUpdate={updateField}
-              paymentTermsOptions={getPaymentTermsOptions()}
               invoicePaymentTermsOptions={getInvoicePaymentTermsOptions()}
               milestoneStrategyOptions={getMilestoneStrategyOptions()}
             />

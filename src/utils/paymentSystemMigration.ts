@@ -154,33 +154,33 @@ export const validatePaymentConfiguration = (
 
 /**
  * Legacy field deprecation status
- * This helps track which fields are deprecated and when they should be removed
+ * Updated with realistic dates - legacy fields are now due for immediate removal
  */
 export const LEGACY_FIELD_STATUS = {
   budget_range_min: {
-    status: 'deprecated',
+    status: 'remove_immediately',
     replaceWith: 'Use hourly_rate or fixed_budget instead',
-    removeAfter: '2024-12-31'
+    removeAfter: '2025-01-01' // Already past due
   },
   budget_range_max: {
-    status: 'deprecated', 
+    status: 'remove_immediately', 
     replaceWith: 'Use hourly_rate or fixed_budget instead',
-    removeAfter: '2024-12-31'
+    removeAfter: '2025-01-01' // Already past due
   },
   hourly_rate_min: {
-    status: 'deprecated',
+    status: 'remove_immediately',
     replaceWith: 'Use hourly_rate instead',
-    removeAfter: '2024-12-31'
+    removeAfter: '2025-01-01' // Already past due
   },
   hourly_rate_max: {
-    status: 'deprecated',
+    status: 'remove_immediately',
     replaceWith: 'Use hourly_rate instead', 
-    removeAfter: '2024-12-31'
+    removeAfter: '2025-01-01' // Already past due
   },
   payment_terms: {
-    status: 'legacy_supported',
+    status: 'remove_immediately',
     replaceWith: 'Use invoice_payment_terms and milestone_breakdown_strategy',
-    removeAfter: '2025-06-30'
+    removeAfter: '2025-01-01' // Already past due - kept only for backwards compatibility in very specific cases
   }
 } as const;
 

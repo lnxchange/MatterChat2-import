@@ -21,7 +21,7 @@ export const acceptJobAsIs = async (
       payment_type: job.payment_type,
       proposed_rate: job.payment_type === "hourly" ? job.hourly_rate : null,
       fixed_price_amount: job.payment_type === "fixed_price" ? job.fixed_budget : null,
-      payment_terms: job.payment_terms,
+      payment_terms: job.invoice_payment_terms || job.payment_terms, // Use new invoice terms, fallback to legacy
       estimated_hours: null,
       proposed_start_date: job.preferred_start_date,
       estimated_delivery_date: job.timeline_deadline,
@@ -97,7 +97,7 @@ export const acceptJobResponse = async (
   if (matterError) throw matterError;
 
   // Generate milestones for fixed-price jobs based on milestone_breakdown_strategy
-  if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {
+  if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy && job.milestone_breakdown_strategy !== "custom_milestones") {
     await generateMilestonesForJob(jobId, job);
   }
 

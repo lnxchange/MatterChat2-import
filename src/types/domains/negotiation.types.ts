@@ -82,8 +82,10 @@ export interface JobResponseWithJob extends JobResponse {
     job_title: string;
     practice_area_required: string;
     urgency_level: string;
-    budget_range_min: number | null;
-    budget_range_max: number | null;
+    // Legacy budget range fields removed - use fixed_budget or hourly_rate instead
+    payment_type: string | null;
+    fixed_budget: number | null;
+    hourly_rate: number | null;
   };
 }
 

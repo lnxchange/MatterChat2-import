@@ -11,15 +11,15 @@ export interface Job {
   matter_complexity: MatterComplexity;
   confidentiality_level: ConfidentialityLevel;
   
-  // Budget & Payment
-  budget_range_min: number | null;
-  budget_range_max: number | null;
-  hourly_rate_min: number | null;
-  hourly_rate_max: number | null;
+  // Budget & Payment - Streamlined (legacy fields removed)
   hourly_rate: number | null;
   fixed_budget: number | null;
   payment_type: string | null;
-  payment_terms: string | null;
+  payment_terms: string | null; // Legacy - use invoice_payment_terms and milestone_breakdown_strategy
+  // New payment system fields
+  invoice_payment_terms: string | null;
+  milestone_breakdown_strategy: string | null;
+  upfront_percentage: number | null;
   
   // Timeline
   estimated_hours: number | null;
@@ -61,10 +61,7 @@ export interface CreateJobRequest {
   urgency_level?: UrgencyLevel;
   matter_complexity?: MatterComplexity;
   confidentiality_level?: ConfidentialityLevel;
-  budget_range_min?: number;
-  budget_range_max?: number;
-  hourly_rate_min?: number;
-  hourly_rate_max?: number;
+  // Legacy fields removed: budget_range_min/max, hourly_rate_min/max
   hourly_rate?: number;
   fixed_budget?: number;
   payment_type?: string;
