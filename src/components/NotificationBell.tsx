@@ -154,8 +154,8 @@ const NotificationBell = () => {
           // Job poster sees responses page
           navigate(`/jobs/${notification.related_id}/responses`);
         } else {
-          // Responding lawyer sees negotiation page
-          navigate(`/jobs/${notification.related_id}/negotiation`);
+          // Responding lawyer sees job details page
+          navigate(`/jobs/${notification.related_id}`);
         }
       } catch (error) {
         console.error('Error checking job poster:', error);

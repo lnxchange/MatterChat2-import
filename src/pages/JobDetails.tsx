@@ -552,10 +552,10 @@ const JobDetails = () => {
                       <Button 
                         variant="outline" 
                         className="w-full"
-                        onClick={() => navigate(`/jobs/${jobId}/negotiation`)}
+                        onClick={() => navigate(`/jobs/${jobId}/responses`)}
                       >
                         <Eye className="h-4 w-4 mr-2" />
-                        View Negotiation
+                        View Responses
                       </Button>
                       <Button 
                         variant="outline" 
