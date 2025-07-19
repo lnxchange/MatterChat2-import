@@ -7,7 +7,7 @@ export const MatterQueries = {
       .from("matters")
       .select(`
         *,
-        jobs!inner (
+        jobs!matters_job_id_fkey (
           id,
           job_title,
           job_description,
