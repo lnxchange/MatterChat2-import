@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3 } from "lucide-react";
+import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3, AlertCircle } from "lucide-react";
 import Navigation from "@/components/Navigation";
 
 const JobNegotiation = () => {
@@ -55,6 +55,35 @@ const JobNegotiation = () => {
 
       if (jobError) throw jobError;
 
+      // Check if job has been accepted (status is in_progress)
+      if (jobData.job_status === 'in_progress') {
+        toast({
+          title: "Job Already Accepted",
+          description: "This job has been accepted and is now an active matter. Redirecting to job details...",
+          variant: "default"
+        });
+        
+        // Redirect to job details page after a short delay
+        setTimeout(() => {
+          navigate(`/jobs/${jobId}`);
+        }, 2000);
+        return;
+      }
+
+      // Check if job has been cancelled
+      if (jobData.job_status === 'cancelled') {
+        toast({
+          title: "Job Cancelled",
+          description: "This job has been cancelled and is no longer available.",
+          variant: "destructive"
+        });
+        
+        setTimeout(() => {
+          navigate(`/jobs/${jobId}`);
+        }, 2000);
+        return;
+      }
+
       // Fetch lawyer profile
       const { data: profileData, error: profileError } = await supabase
         .from("profiles")
@@ -86,6 +115,11 @@ const JobNegotiation = () => {
         description: "Failed to load job and profile details",
         variant: "destructive"
       });
+      
+      // Redirect back to jobs on error
+      setTimeout(() => {
+        navigate('/jobs');
+      }, 2000);
     } finally {
       setLoading(false);
     }
@@ -287,7 +321,16 @@ const JobNegotiation = () => {
       <div className="min-h-screen bg-background">
         <Navigation />
         <div className="container mx-auto py-8">
-          <div className="text-center">Job not found</div>
+          <div className="flex flex-col items-center justify-center space-y-4">
+            <AlertCircle className="h-12 w-12 text-muted-foreground" />
+            <div className="text-center">
+              <h2 className="text-lg font-semibold">Job Not Available</h2>
+              <p className="text-muted-foreground">This job may have been accepted, cancelled, or no longer exists.</p>
+            </div>
+            <Button onClick={() => navigate('/jobs')}>
+              Back to Jobs
+            </Button>
+          </div>
         </div>
       </div>
     );

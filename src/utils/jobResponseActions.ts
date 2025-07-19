@@ -134,6 +134,17 @@ export const acceptJobResponse = async (
       throw threadUpdateError;
     }
 
+    // Update job status to in_progress - THIS IS THE KEY FIX
+    const { error: jobStatusError } = await supabase
+      .from("jobs")
+      .update({ job_status: "in_progress" })
+      .eq("id", jobId);
+
+    if (jobStatusError) {
+      console.error("Error updating job status:", jobStatusError);
+      throw jobStatusError;
+    }
+
     // Reject all other active responses for this job
     const { error: rejectError } = await supabase
       .from("job_responses")
@@ -388,7 +399,6 @@ export const sendJobMessage = async (
   if (error) throw error;
 };
 
-// Updated milestone generation function to use the new utility
 export const generateMilestonesForJob = async (jobId: string, job: any) => {
   const milestones = generateMilestonesForStrategy({
     jobId,

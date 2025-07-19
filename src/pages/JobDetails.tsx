@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, MapPin, Clock, DollarSign, Calendar, Users, FileText, Shield, Send, Eye, MessageSquare, X } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, DollarSign, Calendar, Users, FileText, Shield, Send, Eye, MessageSquare, X, Briefcase, CheckCircle } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import JobDistributionStatus from "@/components/JobDistributionStatus";
 import MessageDialog from "@/components/MessageDialog";
@@ -258,6 +258,9 @@ const JobDetails = () => {
     );
   }
 
+  const isJobAccepted = job.job_status === 'in_progress';
+  const canCancelJob = job.job_status === 'posted' && job.posted_by === user?.id;
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
@@ -274,7 +277,15 @@ const JobDetails = () => {
           <CardHeader>
             <div className="flex items-start justify-between">
               <div className="flex-1">
-                <CardTitle className="text-2xl mb-2">{job.job_title}</CardTitle>
+                <div className="flex items-center gap-2 mb-2">
+                  <CardTitle className="text-2xl">{job.job_title}</CardTitle>
+                  {isJobAccepted && (
+                    <Badge variant="default" className="bg-green-100 text-green-800">
+                      <CheckCircle className="h-3 w-3 mr-1" />
+                      Active Matter
+                    </Badge>
+                  )}
+                </div>
                 <CardDescription className="text-base">
                   {job.client_name_coded && `${job.client_name_coded} • `}
                   {job.client_industry}
@@ -344,19 +355,28 @@ const JobDetails = () => {
                 </div>
               )}
               
-              {/* Milestones for fixed-price jobs */}
+              {/* Enhanced Milestones for fixed-price jobs */}
               {job.payment_type === 'fixed_price' && job.milestones && job.milestones.length > 0 && (
                 <div className="space-y-3">
                   <div className="flex items-center space-x-2">
                     <DollarSign className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                     <span className="font-medium text-sm">Payment Milestones:</span>
                   </div>
-                  <div className="ml-6 space-y-2">
+                  <div className="ml-6 space-y-3">
                     {job.milestones
                       .sort((a, b) => a.order_index - b.order_index)
                       .map((milestone) => (
-                        <div key={milestone.id} className="border-l-2 border-muted pl-3">
-                          <div className="font-medium text-sm">{milestone.title}</div>
+                        <div key={milestone.id} className="border rounded-lg p-3 bg-muted/30">
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="font-medium text-sm">{milestone.title}</div>
+                            <Badge 
+                              variant={milestone.status === 'completed' ? 'default' : 
+                                      milestone.status === 'in_progress' ? 'secondary' : 'outline'}
+                              className="text-xs"
+                            >
+                              {milestone.status}
+                            </Badge>
+                          </div>
                           <div className="text-sm text-muted-foreground">
                             ${milestone.amount.toLocaleString()}
                             {milestone.due_date && (
@@ -364,7 +384,7 @@ const JobDetails = () => {
                             )}
                           </div>
                           {milestone.description && (
-                            <div className="text-xs text-muted-foreground mt-1">
+                            <div className="text-xs text-muted-foreground mt-2 bg-background/50 p-2 rounded">
                               {milestone.description}
                             </div>
                           )}
@@ -418,55 +438,71 @@ const JobDetails = () => {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">
-                {job.posted_by === user?.id ? "Manage Job" : "Apply Now"}
+                {job.posted_by === user?.id ? "Manage Job" : isJobAccepted ? "Matter Status" : "Apply Now"}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {job.posted_by === user?.id ? (
                 // Job poster view
                 <>
-                  <Button 
-                    className="w-full"
-                    onClick={() => navigate(`/jobs/${jobId}/responses`)}
-                    disabled={job.job_status === 'cancelled'}
-                  >
-                    <Eye className="h-4 w-4 mr-2" />
-                    View Responses ({responseCount})
-                  </Button>
-                  
-                  {job.job_status !== 'cancelled' && (
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="destructive" className="w-full">
-                          <X className="h-4 w-4 mr-2" />
-                          Cancel Job
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Cancel Job Post</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Are you sure you want to cancel this job post? This action cannot be undone.
-                            All pending responses will be notified that the job has been cancelled.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Keep Job Active</AlertDialogCancel>
-                          <AlertDialogAction 
-                            onClick={handleCancelJob}
-                            disabled={cancellingJob}
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                          >
-                            {cancellingJob ? "Cancelling..." : "Cancel Job"}
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                  {isJobAccepted ? (
+                    <div className="text-center space-y-3">
+                      <div className="flex items-center justify-center space-x-2 text-green-600">
+                        <Briefcase className="h-5 w-5" />
+                        <span className="font-medium">Active Matter</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        This job has been accepted and is now an active matter.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <Button 
+                        className="w-full"
+                        onClick={() => navigate(`/jobs/${jobId}/responses`)}
+                        disabled={job.job_status === 'cancelled'}
+                      >
+                        <Eye className="h-4 w-4 mr-2" />
+                        View Responses ({responseCount})
+                      </Button>
+                      
+                      {canCancelJob && (
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="destructive" className="w-full">
+                              <X className="h-4 w-4 mr-2" />
+                              Cancel Job
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Cancel Job Post</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to cancel this job post? This action cannot be undone.
+                                All pending responses will be notified that the job has been cancelled.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Keep Job Active</AlertDialogCancel>
+                              <AlertDialogAction 
+                                onClick={handleCancelJob}
+                                disabled={cancellingJob}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                {cancellingJob ? "Cancelling..." : "Cancel Job"}
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      )}
+                    </>
                   )}
                   
                   <div className="text-sm text-muted-foreground text-center">
                     {job.job_status === 'cancelled' ? (
                       <span className="text-destructive font-medium">Job Cancelled</span>
+                    ) : isJobAccepted ? (
+                      <span className="text-green-600 font-medium">Matter Active</span>
                     ) : responseCount === 0 ? (
                       "No responses yet" 
                     ) : (
@@ -477,7 +513,17 @@ const JobDetails = () => {
               ) : (
                 // Potential responder view
                 <>
-                  {userHasResponded ? (
+                  {isJobAccepted ? (
+                    <div className="text-center space-y-2">
+                      <div className="flex items-center justify-center space-x-2 text-green-600">
+                        <CheckCircle className="h-5 w-5" />
+                        <span className="font-medium">Job Accepted</span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        This job has been accepted by another lawyer and is no longer available.
+                      </p>
+                    </div>
+                  ) : userHasResponded ? (
                     <div className="text-center space-y-2">
                       <div className="text-sm text-muted-foreground mb-2">
                         You have already responded to this job
@@ -504,6 +550,7 @@ const JobDetails = () => {
                       <Button 
                         className="w-full"
                         onClick={() => navigate(`/jobs/${jobId}/respond`)}
+                        disabled={job.job_status !== 'posted'}
                       >
                         <Send className="h-4 w-4 mr-2" />
                         Submit Response
@@ -519,7 +566,11 @@ const JobDetails = () => {
                     </div>
                   )}
                   <div className="text-sm text-muted-foreground text-center">
-                    {responseCount} other response{responseCount !== 1 ? 's' : ''} submitted
+                    {isJobAccepted ? (
+                      "This opportunity is no longer available"
+                    ) : (
+                      `${responseCount} other response${responseCount !== 1 ? 's' : ''} submitted`
+                    )}
                   </div>
                 </>
               )}
