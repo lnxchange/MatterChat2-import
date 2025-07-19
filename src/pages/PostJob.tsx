@@ -85,12 +85,18 @@ const PostJob = () => {
         fixed_budget: formData.budget_type === "fixed_price" && formData.fixed_budget ? parseFloat(formData.fixed_budget) : null,
       };
 
-      const jobResult = await JobMutations.createJob(jobData as CreateJobRequest, user.id);
+      const jobResult = await JobMutations.createJobWithMilestonesAndExpenses({
+        ...jobData,
+        milestones: formData.milestones,
+        expenses: formData.expenses,
+        expense_policy: formData.expense_policy,
+        estimated_expenses: formData.estimated_expenses ? parseFloat(formData.estimated_expenses) : 0
+      } as CreateJobRequest, user.id);
 
       // If sending to selected members, create job distributions
       if (formData.distribution_method === "selected_members" || formData.distribution_method === "both") {
         const distributions = formData.selected_members.map(memberId => ({
-          job_id: jobResult.id,
+          job_id: jobResult.job.id,
           member_id: memberId
         }));
 
