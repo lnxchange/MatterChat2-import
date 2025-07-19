@@ -57,6 +57,7 @@ export interface CreateJobRequest {
   job_title: string;
   job_description: string;
   practice_area_required: string;
+  matter_type?: string;
   urgency_level?: UrgencyLevel;
   matter_complexity?: MatterComplexity;
   confidentiality_level?: ConfidentialityLevel;
@@ -64,14 +65,20 @@ export interface CreateJobRequest {
   budget_range_max?: number;
   hourly_rate_min?: number;
   hourly_rate_max?: number;
+  hourly_rate?: number;
+  fixed_budget?: number;
   payment_type?: string;
+  payment_terms?: string;
   estimated_hours?: number;
   preferred_start_date?: string;
   timeline_deadline?: string;
   required_skills?: string[];
   location_requirements?: string;
   special_requirements?: string;
+  document_requirements?: string;
+  communication_preferences?: string;
   client_industry?: string;
+  client_name_coded?: string;
   estimated_expenses?: number;
   expense_policy?: import('./milestone.types').ExpensePolicy;
 }
