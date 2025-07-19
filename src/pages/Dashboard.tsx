@@ -174,7 +174,7 @@ const Dashboard = () => {
                 <Card 
                   key={matter.id} 
                   className="cursor-pointer hover:shadow-md transition-shadow border-l-4 border-l-blue-500" 
-                  onClick={() => navigate(`/jobs/${matter.job_id}`)}
+                  onClick={() => navigate(`/matters/${matter.id}`)}
                 >
                   <CardContent className="pt-4">
                     <div className="flex justify-between items-start mb-2">

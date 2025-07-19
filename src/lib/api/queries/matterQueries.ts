@@ -1,0 +1,212 @@
+import { supabase } from "@/integrations/supabase/client";
+
+export const MatterQueries = {
+  // Get matter details with all related data
+  async getMatterDetails(matterId: string) {
+    const { data, error } = await supabase
+      .from("matters")
+      .select(`
+        *,
+        jobs!inner (
+          id,
+          job_title,
+          job_description,
+          practice_area_required,
+          payment_type,
+          hourly_rate,
+          fixed_budget,
+          payment_terms,
+          urgency_level,
+          confidentiality_level,
+          timeline_deadline,
+          estimated_hours,
+          matter_complexity,
+          milestones (
+            id,
+            title,
+            description,
+            amount,
+            due_date,
+            status,
+            milestone_type,
+            order_index
+          )
+        ),
+        matter_participants!inner (
+          id,
+          role,
+          joined_at,
+          status,
+          joined_via_job_id,
+          profiles!inner (
+            id,
+            first_name,
+            last_name,
+            email,
+            practice_areas,
+            profile_picture
+          )
+        )
+      `)
+      .eq("id", matterId)
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+
+  // Get matters for a user (either as poster or participant)
+  async getUserMatters(userId: string) {
+    // Get user's profile ID first
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("user_id", userId)
+      .single();
+
+    if (profileError) throw profileError;
+
+    // Query matters where user is poster or participant
+    const { data: matters, error } = await supabase
+      .from("matters")
+      .select(`
+        *,
+        jobs!inner (
+          id,
+          job_title,
+          job_description,
+          payment_type,
+          hourly_rate,
+          fixed_budget,
+          posted_date,
+          urgency_level
+        ),
+        matter_participants!inner (
+          id,
+          role,
+          profiles!inner (
+            id,
+            first_name,
+            last_name
+          )
+        )
+      `)
+      .or(`poster_profile_id.eq.${profile.id},matter_participants.lawyer_profile_id.eq.${profile.id}`)
+      .eq("status", "active")
+      .order("last_activity_at", { ascending: false });
+
+    if (error) throw error;
+    return matters;
+  },
+
+  // Get matter documents
+  async getMatterDocuments(matterId: string) {
+    const { data, error } = await supabase
+      .from("matter_documents")
+      .select(`
+        *,
+        profiles!inner (
+          first_name,
+          last_name
+        )
+      `)
+      .eq("matter_id", matterId)
+      .order("uploaded_at", { ascending: false });
+
+    if (error) throw error;
+    return data;
+  },
+
+  // Upload matter document
+  async uploadMatterDocument(matterId: string, file: File, description?: string) {
+    // Get current user's profile
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("user_id", user.id)
+      .single();
+
+    if (profileError) throw profileError;
+
+    // Upload file to storage
+    const fileName = `${matterId}/${Date.now()}-${file.name}`;
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from("matter-documents")
+      .upload(fileName, file);
+
+    if (uploadError) throw uploadError;
+
+    // Get public URL
+    const { data: { publicUrl } } = supabase.storage
+      .from("matter-documents")
+      .getPublicUrl(fileName);
+
+    // Save document record
+    const { data, error } = await supabase
+      .from("matter_documents")
+      .insert([{
+        matter_id: matterId,
+        uploaded_by_profile_id: profile.id,
+        file_name: file.name,
+        file_url: publicUrl,
+        file_type: file.type,
+        file_size: file.size,
+        description: description || null
+      }])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+
+  // Add participant to matter
+  async addMatterParticipant(matterId: string, lawyerProfileId: string, joinedViaJobId?: string) {
+    const { data, error } = await supabase
+      .from("matter_participants")
+      .insert([{
+        matter_id: matterId,
+        lawyer_profile_id: lawyerProfileId,
+        role: 'contributing_lawyer',
+        joined_via_job_id: joinedViaJobId || null
+      }])
+      .select(`
+        *,
+        profiles!inner (
+          first_name,
+          last_name,
+          email
+        )
+      `)
+      .single();
+
+    if (error) throw error;
+
+    // Update matter last activity
+    await supabase
+      .from("matters")
+      .update({ last_activity_at: new Date().toISOString() })
+      .eq("id", matterId);
+
+    return data;
+  },
+
+  // Update matter status
+  async updateMatterStatus(matterId: string, status: string) {
+    const { data, error } = await supabase
+      .from("matters")
+      .update({ 
+        status,
+        last_activity_at: new Date().toISOString()
+      })
+      .eq("id", matterId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+};

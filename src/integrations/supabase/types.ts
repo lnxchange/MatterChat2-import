@@ -510,6 +510,7 @@ export type Database = {
           matter_complexity:
             | Database["public"]["Enums"]["matter_complexity"]
             | null
+          matter_id: string | null
           matter_type: string | null
           milestone_breakdown_strategy: string | null
           payment_terms: string | null
@@ -555,6 +556,7 @@ export type Database = {
           matter_complexity?:
             | Database["public"]["Enums"]["matter_complexity"]
             | null
+          matter_id?: string | null
           matter_type?: string | null
           milestone_breakdown_strategy?: string | null
           payment_terms?: string | null
@@ -600,6 +602,7 @@ export type Database = {
           matter_complexity?:
             | Database["public"]["Enums"]["matter_complexity"]
             | null
+          matter_id?: string | null
           matter_type?: string | null
           milestone_breakdown_strategy?: string | null
           payment_terms?: string | null
@@ -616,49 +619,187 @@ export type Database = {
           upfront_percentage?: number | null
           urgency_level?: Database["public"]["Enums"]["urgency_level"] | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "jobs_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      matter_documents: {
+        Row: {
+          access_level: string | null
+          created_at: string | null
+          description: string | null
+          file_name: string
+          file_size: number | null
+          file_type: string | null
+          file_url: string
+          id: string
+          matter_id: string | null
+          updated_at: string | null
+          uploaded_at: string | null
+          uploaded_by_profile_id: string | null
+        }
+        Insert: {
+          access_level?: string | null
+          created_at?: string | null
+          description?: string | null
+          file_name: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url: string
+          id?: string
+          matter_id?: string | null
+          updated_at?: string | null
+          uploaded_at?: string | null
+          uploaded_by_profile_id?: string | null
+        }
+        Update: {
+          access_level?: string | null
+          created_at?: string | null
+          description?: string | null
+          file_name?: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string
+          id?: string
+          matter_id?: string | null
+          updated_at?: string | null
+          uploaded_at?: string | null
+          uploaded_by_profile_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matter_documents_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matter_documents_uploaded_by_profile_id_fkey"
+            columns: ["uploaded_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      matter_participants: {
+        Row: {
+          created_at: string | null
+          id: string
+          joined_at: string | null
+          joined_via_job_id: string | null
+          lawyer_profile_id: string | null
+          matter_id: string | null
+          role: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          joined_at?: string | null
+          joined_via_job_id?: string | null
+          lawyer_profile_id?: string | null
+          matter_id?: string | null
+          role?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          joined_at?: string | null
+          joined_via_job_id?: string | null
+          lawyer_profile_id?: string | null
+          matter_id?: string | null
+          role?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matter_participants_joined_via_job_id_fkey"
+            columns: ["joined_via_job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matter_participants_lawyer_profile_id_fkey"
+            columns: ["lawyer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matter_participants_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       matters: {
         Row: {
           accepted_response_id: string | null
           actual_completion_date: string | null
           created_at: string | null
+          description: string | null
           estimated_completion_date: string | null
           final_amount: number | null
           id: string
           instructing_lawyer_id: string | null
           job_id: string | null
+          last_activity_at: string | null
+          poster_profile_id: string | null
           responding_lawyer_id: string | null
           start_date: string | null
           status: string | null
+          title: string | null
           updated_at: string | null
         }
         Insert: {
           accepted_response_id?: string | null
           actual_completion_date?: string | null
           created_at?: string | null
+          description?: string | null
           estimated_completion_date?: string | null
           final_amount?: number | null
           id?: string
           instructing_lawyer_id?: string | null
           job_id?: string | null
+          last_activity_at?: string | null
+          poster_profile_id?: string | null
           responding_lawyer_id?: string | null
           start_date?: string | null
           status?: string | null
+          title?: string | null
           updated_at?: string | null
         }
         Update: {
           accepted_response_id?: string | null
           actual_completion_date?: string | null
           created_at?: string | null
+          description?: string | null
           estimated_completion_date?: string | null
           final_amount?: number | null
           id?: string
           instructing_lawyer_id?: string | null
           job_id?: string | null
+          last_activity_at?: string | null
+          poster_profile_id?: string | null
           responding_lawyer_id?: string | null
           start_date?: string | null
           status?: string | null
+          title?: string | null
           updated_at?: string | null
         }
         Relationships: [
@@ -681,6 +822,13 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matters_poster_profile_id_fkey"
+            columns: ["poster_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {

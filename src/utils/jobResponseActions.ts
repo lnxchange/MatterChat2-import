@@ -170,16 +170,44 @@ export const acceptJobResponse = async (
       throw otherThreadsError;
     }
 
+    // Get job poster's profile ID
+    const { data: jobPosterProfile, error: posterError } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("user_id", job.posted_by)
+      .single();
+
+    if (posterError) {
+      console.error("Error getting job poster profile:", posterError);
+      throw posterError;
+    }
+
+    // Get accepting lawyer's profile
+    const { data: lawyerProfile, error: lawyerProfileError } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("id", lawyerId)
+      .single();
+
+    if (lawyerProfileError) {
+      console.error("Error getting lawyer profile:", lawyerProfileError);
+      throw lawyerProfileError;
+    }
+
     // Create a matter for the accepted response
     const { data: matterData, error: matterError } = await supabase
       .from("matters")
       .insert([{
         job_id: jobId,
-        instructing_lawyer_id: job.posted_by,
+        title: job.job_title,
+        description: job.job_description,
+        poster_profile_id: jobPosterProfile.id,
+        instructing_lawyer_id: jobPosterProfile.id,
         responding_lawyer_id: lawyerId,
         accepted_response_id: responseId,
         start_date: new Date().toISOString().split('T')[0],
-        status: 'active'
+        status: 'active',
+        last_activity_at: new Date().toISOString()
       }])
       .select()
       .single();
@@ -189,7 +217,36 @@ export const acceptJobResponse = async (
       throw matterError;
     }
 
-    console.log("Successfully created matter:", matterData);
+    // Update job to link to the matter and change status
+    const { error: jobUpdateError } = await supabase
+      .from("jobs")
+      .update({ 
+        matter_id: matterData.id,
+        job_status: "converted_to_matter"
+      })
+      .eq("id", jobId);
+
+    if (jobUpdateError) {
+      console.error("Error linking job to matter:", jobUpdateError);
+      throw jobUpdateError;
+    }
+
+    // Add the accepting lawyer to matter participants
+    const { error: participantError } = await supabase
+      .from("matter_participants")
+      .insert([{
+        matter_id: matterData.id,
+        lawyer_profile_id: lawyerId,
+        role: 'lead_lawyer',
+        joined_via_job_id: jobId
+      }]);
+
+    if (participantError) {
+      console.error("Error adding matter participant:", participantError);
+      throw participantError;
+    }
+
+    console.log("Successfully created matter and added participant:", matterData);
 
     // Note: Milestones should already exist from job creation, but if they don't exist for older jobs,
     // we can generate them here as a fallback

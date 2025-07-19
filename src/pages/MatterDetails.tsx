@@ -1,0 +1,476 @@
+import { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate, useParams } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Separator } from "@/components/ui/separator";
+import { ArrowLeft, Users, FileText, Calendar, DollarSign, Upload, Plus, Briefcase, CheckCircle } from "lucide-react";
+import Navigation from "@/components/Navigation";
+import { MatterQueries } from "@/lib/api/queries/matterQueries";
+
+interface MatterData {
+  id: string;
+  title: string;
+  description: string;
+  status: string;
+  start_date: string;
+  last_activity_at: string;
+  jobs: {
+    id: string;
+    job_title: string;
+    job_description: string;
+    practice_area_required: string;
+    payment_type: string;
+    hourly_rate?: number;
+    fixed_budget?: number;
+    payment_terms?: string;
+    urgency_level: string;
+    confidentiality_level: string;
+    timeline_deadline?: string;
+    estimated_hours?: number;
+    matter_complexity: string;
+    milestones: Array<{
+      id: string;
+      title: string;
+      description: string | null;
+      amount: number;
+      due_date: string | null;
+      order_index: number;
+      milestone_type: string;
+      status: string;
+    }>;
+  };
+  matter_participants: Array<{
+    id: string;
+    role: string;
+    joined_at: string;
+    status: string;
+    joined_via_job_id: string;
+    profiles: {
+      id: string;
+      first_name: string;
+      last_name: string;
+      email: string;
+      practice_areas: string[];
+      profile_picture?: string;
+    };
+  }>;
+}
+
+interface Document {
+  id: string;
+  file_name: string;
+  file_url: string;
+  file_type: string;
+  file_size: number;
+  description?: string;
+  uploaded_at: string;
+  profiles: {
+    first_name: string;
+    last_name: string;
+  };
+}
+
+const MatterDetails = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { matterId } = useParams();
+  const { toast } = useToast();
+  const [matter, setMatter] = useState<MatterData | null>(null);
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    if (!matterId) {
+      navigate("/dashboard");
+      return;
+    }
+    loadMatterDetails();
+    loadDocuments();
+  }, [user, matterId, navigate]);
+
+  const loadMatterDetails = async () => {
+    try {
+      setLoading(true);
+      const data = await MatterQueries.getMatterDetails(matterId!);
+      setMatter(data);
+    } catch (error) {
+      console.error('Error loading matter details:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load matter details",
+        variant: "destructive"
+      });
+      navigate("/dashboard");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadDocuments = async () => {
+    try {
+      setDocumentsLoading(true);
+      const data = await MatterQueries.getMatterDocuments(matterId!);
+      setDocuments(data);
+    } catch (error) {
+      console.error('Error loading documents:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load documents",
+        variant: "destructive"
+      });
+    } finally {
+      setDocumentsLoading(false);
+    }
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // File size limit: 10MB
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Please select a file smaller than 10MB",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setUploading(true);
+      await MatterQueries.uploadMatterDocument(matterId!, file);
+      
+      toast({
+        title: "File uploaded",
+        description: "Document has been uploaded successfully"
+      });
+
+      // Reload documents
+      await loadDocuments();
+    } catch (error) {
+      console.error('Error uploading file:', error);
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload document",
+        variant: "destructive"
+      });
+    } finally {
+      setUploading(false);
+      // Reset file input
+      event.target.value = '';
+    }
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  const getUserRole = () => {
+    if (!user || !matter) return null;
+    
+    // Check if user is the poster
+    const userProfile = matter.matter_participants.find(p => p.profiles.email === user.email);
+    if (userProfile) return userProfile.role;
+    
+    return null;
+  };
+
+  if (!user || loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 py-8">
+          <p className="text-center text-muted-foreground">Loading matter details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!matter) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 py-8">
+          <p className="text-center text-muted-foreground">Matter not found.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const userRole = getUserRole();
+  const isPoster = matter.matter_participants.some(p => p.profiles.email === user.email && p.role === 'lead_lawyer');
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navigation />
+      
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 py-8">
+        {/* Back button */}
+        <Button variant="ghost" onClick={() => navigate("/dashboard")} className="mb-6">
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to Dashboard
+        </Button>
+
+        {/* Matter Header */}
+        <Card className="mb-6">
+          <CardHeader>
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-2">
+                  <CardTitle className="text-2xl">{matter.title}</CardTitle>
+                  <Badge variant="default" className="bg-green-100 text-green-800">
+                    <CheckCircle className="h-3 w-3 mr-1" />
+                    Active Matter
+                  </Badge>
+                </div>
+                <CardDescription className="text-base">
+                  {matter.description}
+                </CardDescription>
+              </div>
+              <div className="flex items-center space-x-2 ml-4">
+                <Briefcase className="h-5 w-5 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">
+                  Started: {new Date(matter.start_date).toLocaleDateString()}
+                </span>
+              </div>
+            </div>
+          </CardHeader>
+        </Card>
+
+        {/* Content Grid */}
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Team Section */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center">
+                    <Users className="h-5 w-5 mr-2" />
+                    Team Members
+                  </CardTitle>
+                  {isPoster && (
+                    <Button size="sm" variant="outline">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Lawyer
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {matter.matter_participants.map((participant) => (
+                    <div key={participant.id} className="flex items-center space-x-3">
+                      <Avatar>
+                        <AvatarImage src={participant.profiles.profile_picture} />
+                        <AvatarFallback>
+                          {participant.profiles.first_name[0]}{participant.profiles.last_name[0]}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1">
+                        <div className="font-medium">
+                          {participant.profiles.first_name} {participant.profiles.last_name}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {participant.role === 'lead_lawyer' ? 'Lead Lawyer' : 'Contributing Lawyer'}
+                          {participant.profiles.practice_areas && (
+                            <span> • {participant.profiles.practice_areas.join(', ')}</span>
+                          )}
+                        </div>
+                      </div>
+                      <Badge variant="outline" className="text-xs">
+                        Joined {new Date(participant.joined_at).toLocaleDateString()}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Documents Section */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center">
+                    <FileText className="h-5 w-5 mr-2" />
+                    Documents
+                  </CardTitle>
+                  <div className="relative">
+                    <input
+                      type="file"
+                      id="file-upload"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      onChange={handleFileUpload}
+                      disabled={uploading}
+                    />
+                    <Button size="sm" variant="outline" disabled={uploading}>
+                      <Upload className="h-4 w-4 mr-2" />
+                      {uploading ? 'Uploading...' : 'Upload'}
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {documentsLoading ? (
+                  <div className="text-center py-6">
+                    <p className="text-muted-foreground">Loading documents...</p>
+                  </div>
+                ) : documents.length === 0 ? (
+                  <div className="text-center py-6">
+                    <p className="text-muted-foreground">No documents uploaded yet.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {documents.map((doc) => (
+                      <div key={doc.id} className="flex items-center justify-between p-3 border rounded-lg">
+                        <div className="flex-1">
+                          <div className="font-medium">{doc.file_name}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {formatFileSize(doc.file_size)} • 
+                            Uploaded by {doc.profiles.first_name} {doc.profiles.last_name} • 
+                            {new Date(doc.uploaded_at).toLocaleDateString()}
+                          </div>
+                          {doc.description && (
+                            <div className="text-sm text-muted-foreground mt-1">
+                              {doc.description}
+                            </div>
+                          )}
+                        </div>
+                        <Button variant="outline" size="sm" asChild>
+                          <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
+                            View
+                          </a>
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            {/* Job Details */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Job Details</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <div className="font-medium text-sm">Practice Area</div>
+                  <Badge variant="outline" className="mt-1">
+                    {matter.jobs.practice_area_required}
+                  </Badge>
+                </div>
+                
+                <div>
+                  <div className="font-medium text-sm">Complexity</div>
+                  <Badge variant="outline" className="mt-1">
+                    {matter.jobs.matter_complexity}
+                  </Badge>
+                </div>
+
+                {/* Payment Information */}
+                <div>
+                  <div className="font-medium text-sm mb-2">Payment</div>
+                  <div className="space-y-2">
+                    <Badge variant="outline">
+                      {matter.jobs.payment_type === 'hourly' ? 'Hourly Rate' : 'Fixed Price'}
+                    </Badge>
+                    {matter.jobs.payment_type === 'hourly' && matter.jobs.hourly_rate && (
+                      <div className="text-lg font-semibold text-primary">
+                        ${matter.jobs.hourly_rate.toLocaleString()}/hour
+                      </div>
+                    )}
+                    {matter.jobs.payment_type === 'fixed_price' && matter.jobs.fixed_budget && (
+                      <div className="text-lg font-semibold text-primary">
+                        ${matter.jobs.fixed_budget.toLocaleString()}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {matter.jobs.estimated_hours && (
+                  <div>
+                    <div className="font-medium text-sm">Estimated Hours</div>
+                    <div className="text-muted-foreground">{matter.jobs.estimated_hours} hours</div>
+                  </div>
+                )}
+
+                {matter.jobs.timeline_deadline && (
+                  <div>
+                    <div className="font-medium text-sm">Deadline</div>
+                    <div className="text-muted-foreground">
+                      {new Date(matter.jobs.timeline_deadline).toLocaleDateString()}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Milestones */}
+            {matter.jobs.milestones && matter.jobs.milestones.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center text-lg">
+                    <DollarSign className="h-5 w-5 mr-2" />
+                    Payment Milestones
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {matter.jobs.milestones
+                      .sort((a, b) => a.order_index - b.order_index)
+                      .map((milestone) => (
+                        <div key={milestone.id} className="border rounded-lg p-3">
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="font-medium text-sm">{milestone.title}</div>
+                            <Badge 
+                              variant={milestone.status === 'completed' ? 'default' : 
+                                      milestone.status === 'in_progress' ? 'secondary' : 'outline'}
+                              className="text-xs"
+                            >
+                              {milestone.status}
+                            </Badge>
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            ${milestone.amount.toLocaleString()}
+                            {milestone.due_date && (
+                              <span> • Due: {new Date(milestone.due_date).toLocaleDateString()}</span>
+                            )}
+                          </div>
+                          {milestone.description && (
+                            <div className="text-xs text-muted-foreground mt-2 bg-muted/30 p-2 rounded">
+                              {milestone.description}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MatterDetails;
