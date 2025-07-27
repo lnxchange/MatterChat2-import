@@ -113,9 +113,20 @@ export function RoleManagement() {
     }
   };
 
-  const assignRole = async (userId: string, role: 'admin' | 'moderator' | 'user') => {
+  const assignRole = async (userId: string, role: 'admin' | 'moderator' | 'user', reason?: string) => {
     try {
-      const { error } = await supabase
+      // Validate input
+      if (!userId || !role) {
+        throw new Error('User ID and role are required');
+      }
+
+      // Prevent self-admin assignment for security
+      if (userId === user?.id && role === 'admin') {
+        throw new Error('Cannot assign admin role to yourself');
+      }
+
+      // Insert role with audit logging
+      const { error: insertError } = await supabase
         .from('user_roles')
         .upsert({
           user_id: userId,
@@ -123,7 +134,19 @@ export function RoleManagement() {
           assigned_by: user?.id
         });
 
-      if (error) throw error;
+      if (insertError) throw insertError;
+
+      // Log role change for audit trail
+      const { error: logError } = await supabase
+        .from('role_changes')
+        .insert({
+          user_id: userId,
+          new_role: role,
+          changed_by: user?.id,
+          change_reason: reason || 'Role assigned via admin dashboard'
+        });
+
+      if (logError) console.warn('Failed to log role change:', logError);
 
       toast.success(`Role assigned successfully`);
       loadUserRoles();
@@ -131,7 +154,7 @@ export function RoleManagement() {
       setShowAssignDialog(false);
     } catch (error) {
       console.error('Error assigning role:', error);
-      toast.error('Failed to assign role');
+      toast.error(error instanceof Error ? error.message : 'Failed to assign role');
     }
   };
 

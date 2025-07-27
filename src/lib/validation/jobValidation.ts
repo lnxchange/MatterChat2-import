@@ -1,8 +1,24 @@
 import { z } from "zod";
 
+// Input sanitization function
+const sanitizeHtml = (input: string): string => {
+  // Basic HTML/script tag removal for XSS prevention
+  return input
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<[^>]*>/g, '')
+    .trim();
+};
+
+// Enhanced validation schema with XSS prevention
 export const createJobSchema = z.object({
-  job_title: z.string().min(5, "Job title must be at least 5 characters").max(200, "Job title must be less than 200 characters"),
-  job_description: z.string().min(50, "Job description must be at least 50 characters").max(5000, "Job description must be less than 5000 characters"),
+  job_title: z.string()
+    .min(5, "Job title must be at least 5 characters")
+    .max(200, "Job title must be less than 200 characters")
+    .transform(sanitizeHtml),
+  job_description: z.string()
+    .min(50, "Job description must be at least 50 characters")
+    .max(5000, "Job description must be less than 5000 characters")
+    .transform(sanitizeHtml),
   practice_area_required: z.string().min(1, "Practice area is required"),
   matter_type: z.string().optional(),
   your_reference: z.string().optional(),
