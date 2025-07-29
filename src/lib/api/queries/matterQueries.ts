@@ -151,9 +151,9 @@ export const MatterQueries = {
     return uniqueMatters;
   },
 
-  // Get matter documents
-  async getMatterDocuments(matterId: string) {
-    const { data, error } = await supabase
+  // Get matter documents with category filtering
+  async getMatterDocuments(matterId: string, category?: 'correspondence' | 'drafts') {
+    let query = supabase
       .from("matter_documents")
       .select(`
         *,
@@ -162,39 +162,23 @@ export const MatterQueries = {
           last_name
         )
       `)
-      .eq("matter_id", matterId)
-      .order("uploaded_at", { ascending: false });
+      .eq("matter_id", matterId);
+    
+    if (category) {
+      query = query.eq("document_category", category);
+    }
+    
+    const { data, error } = await query.order("uploaded_at", { ascending: false });
 
     if (error) throw error;
     
-    // Generate signed URLs for each document since the bucket is private
-    if (data) {
-      const documentsWithSignedUrls = await Promise.all(
-        data.map(async (doc) => {
-          // Extract the path from the stored file_url
-          const urlParts = doc.file_url.split('/');
-          const bucketIndex = urlParts.findIndex(part => part === 'matter-documents');
-          const filePath = urlParts.slice(bucketIndex + 1).join('/');
-          
-          // Generate signed URL valid for 1 hour
-          const { data: signedUrlData } = await supabase.storage
-            .from('matter-documents')
-            .createSignedUrl(filePath, 3600);
-          
-          return {
-            ...doc,
-            file_url: signedUrlData?.signedUrl || doc.file_url
-          };
-        })
-      );
-      return documentsWithSignedUrls;
-    }
-    
+    // Documents are now stored with folder_path, no need to generate signed URLs here
+    // since the frontend handles signed URL generation on download
     return data;
   },
 
-  // Upload matter document
-  async uploadMatterDocument(matterId: string, file: File, description?: string) {
+  // Upload matter document with category support
+  async uploadMatterDocument(matterId: string, file: File, description?: string, category: 'correspondence' | 'drafts' = 'correspondence') {
     // Get current user's profile
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("User not authenticated");
@@ -207,28 +191,30 @@ export const MatterQueries = {
 
     if (profileError) throw profileError;
 
-    // Upload file to storage
-    const fileName = `${matterId}/${Date.now()}-${file.name}`;
+    // Upload file to storage with category-based folder structure
+    const timestamp = Date.now();
+    const fileExt = file.name.split('.').pop();
+    const folderPath = `${matterId}/${category}/${timestamp}.${fileExt}`;
+    
     const { data: uploadData, error: uploadError } = await supabase.storage
       .from("matter-documents")
-      .upload(fileName, file);
+      .upload(folderPath, file);
 
     if (uploadError) throw uploadError;
 
-    // For private bucket, store the file path and generate signed URL when needed
-    const filePath = fileName;
-
-    // Save document record
+    // Save document record with category and folder path
     const { data, error } = await supabase
       .from("matter_documents")
       .insert([{
         matter_id: matterId,
         uploaded_by_profile_id: profile.id,
         file_name: file.name,
-        file_url: filePath,
+        file_url: file.name, // Store original filename
+        folder_path: folderPath, // Store full storage path
         file_type: file.type,
         file_size: file.size,
-        description: description || null
+        description: description || null,
+        document_category: category
       }])
       .select()
       .single();

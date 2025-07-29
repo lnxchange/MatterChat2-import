@@ -634,10 +634,14 @@ export type Database = {
           access_level: string | null
           created_at: string | null
           description: string | null
+          document_category:
+            | Database["public"]["Enums"]["document_category"]
+            | null
           file_name: string
           file_size: number | null
           file_type: string | null
           file_url: string
+          folder_path: string | null
           id: string
           matter_id: string | null
           updated_at: string | null
@@ -648,10 +652,14 @@ export type Database = {
           access_level?: string | null
           created_at?: string | null
           description?: string | null
+          document_category?:
+            | Database["public"]["Enums"]["document_category"]
+            | null
           file_name: string
           file_size?: number | null
           file_type?: string | null
           file_url: string
+          folder_path?: string | null
           id?: string
           matter_id?: string | null
           updated_at?: string | null
@@ -662,10 +670,14 @@ export type Database = {
           access_level?: string | null
           created_at?: string | null
           description?: string | null
+          document_category?:
+            | Database["public"]["Enums"]["document_category"]
+            | null
           file_name?: string
           file_size?: number | null
           file_type?: string | null
           file_url?: string
+          folder_path?: string | null
           id?: string
           matter_id?: string | null
           updated_at?: string | null
@@ -2104,6 +2116,7 @@ export type Database = {
       app_role: "admin" | "moderator" | "user"
       collaboration_interest: "instructing" | "picking_up_work" | "both"
       confidentiality_level: "low" | "medium" | "high" | "strict"
+      document_category: "correspondence" | "drafts"
       job_status: "posted" | "in_progress" | "completed" | "cancelled"
       matter_complexity: "simple" | "moderate" | "complex" | "highly_complex"
       member_status: "active" | "inactive" | "pending"
@@ -2251,6 +2264,7 @@ export const Constants = {
       app_role: ["admin", "moderator", "user"],
       collaboration_interest: ["instructing", "picking_up_work", "both"],
       confidentiality_level: ["low", "medium", "high", "strict"],
+      document_category: ["correspondence", "drafts"],
       job_status: ["posted", "in_progress", "completed", "cancelled"],
       matter_complexity: ["simple", "moderate", "complex", "highly_complex"],
       member_status: ["active", "inactive", "pending"],

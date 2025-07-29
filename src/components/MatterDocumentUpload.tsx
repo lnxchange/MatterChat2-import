@@ -4,10 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Upload, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+
+type DocumentCategory = 'correspondence' | 'drafts';
 
 interface MatterDocumentUploadProps {
   matterId: string;
@@ -17,6 +20,7 @@ interface MatterDocumentUploadProps {
 export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocumentUploadProps) {
   const [file, setFile] = useState<File | null>(null);
   const [description, setDescription] = useState("");
+  const [category, setCategory] = useState<DocumentCategory>('correspondence');
   const [isUploading, setIsUploading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
@@ -43,18 +47,17 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
 
     setIsUploading(true);
     try {
-      // Upload to Supabase Storage
+      // Upload to Supabase Storage with category-based folder structure
       const fileExt = file.name.split('.').pop();
-      const fileName = `${matterId}/${Date.now()}.${fileExt}`;
+      const timestamp = Date.now();
+      const fileName = `${file.name}`;
+      const folderPath = `${matterId}/${category}/${timestamp}.${fileExt}`;
       
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('matter-documents')
-        .upload(fileName, file);
+        .upload(folderPath, file);
 
       if (uploadError) throw uploadError;
-
-      // For private bucket, store the file path instead of public URL
-      const filePath = fileName;
 
       // Create database record
       const { error: dbError } = await supabase
@@ -62,10 +65,12 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
         .insert({
           matter_id: matterId,
           file_name: file.name,
-          file_url: filePath,
+          file_url: fileName,
+          folder_path: folderPath,
           file_type: file.type,
           file_size: file.size,
           description: description.trim() || null,
+          document_category: category,
         });
 
       if (dbError) throw dbError;
@@ -78,6 +83,7 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
       // Reset form
       setFile(null);
       setDescription("");
+      setCategory('correspondence');
       setIsOpen(false);
       
       // Refresh the documents list
@@ -109,6 +115,25 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
           <DialogTitle>Upload Matter Document</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label htmlFor="category">Document Category</Label>
+            <Select value={category} onValueChange={(value: DocumentCategory) => setCategory(value)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select document category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="correspondence">Correspondence</SelectItem>
+                <SelectItem value="drafts">Drafts</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              {category === 'correspondence' 
+                ? 'Formal communications, letters, court filings, notices'
+                : 'Work-in-progress documents, draft contracts, preliminary research'
+              }
+            </p>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="file">Select File</Label>
             <Input
