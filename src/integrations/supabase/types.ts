@@ -58,6 +58,63 @@ export type Database = {
           },
         ]
       }
+      document_audit_log: {
+        Row: {
+          action_type: Database["public"]["Enums"]["document_action_type"]
+          details: Json | null
+          document_id: string | null
+          id: string
+          ip_address: unknown | null
+          matter_id: string | null
+          new_category: Database["public"]["Enums"]["document_category"] | null
+          old_category: Database["public"]["Enums"]["document_category"] | null
+          performed_at: string | null
+          performed_by_user_id: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          action_type: Database["public"]["Enums"]["document_action_type"]
+          details?: Json | null
+          document_id?: string | null
+          id?: string
+          ip_address?: unknown | null
+          matter_id?: string | null
+          new_category?: Database["public"]["Enums"]["document_category"] | null
+          old_category?: Database["public"]["Enums"]["document_category"] | null
+          performed_at?: string | null
+          performed_by_user_id?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          action_type?: Database["public"]["Enums"]["document_action_type"]
+          details?: Json | null
+          document_id?: string | null
+          id?: string
+          ip_address?: unknown | null
+          matter_id?: string | null
+          new_category?: Database["public"]["Enums"]["document_category"] | null
+          old_category?: Database["public"]["Enums"]["document_category"] | null
+          performed_at?: string | null
+          performed_by_user_id?: string | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_audit_log_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "matter_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_audit_log_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       documents: {
         Row: {
           access_permissions: string[] | null
@@ -1029,6 +1086,21 @@ export type Database = {
           rule_type?: string
           severity?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      mv_refresh_log: {
+        Row: {
+          last_refresh: string
+          view_name: string
+        }
+        Insert: {
+          last_refresh?: string
+          view_name: string
+        }
+        Update: {
+          last_refresh?: string
+          view_name?: string
         }
         Relationships: []
       }
@@ -2029,7 +2101,13 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      user_accessible_matters: {
+        Row: {
+          matter_id: string | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       analyze_security_trends: {
@@ -2086,6 +2164,34 @@ export type Database = {
         }
         Returns: boolean
       }
+      log_document_action: {
+        Args: {
+          p_document_id: string
+          p_action_type: Database["public"]["Enums"]["document_action_type"]
+          p_old_category?: Database["public"]["Enums"]["document_category"]
+          p_new_category?: Database["public"]["Enums"]["document_category"]
+          p_ip_address?: unknown
+          p_user_agent?: string
+          p_details?: Json
+        }
+        Returns: string
+      }
+      log_document_download: {
+        Args: {
+          p_document_id: string
+          p_ip_address?: unknown
+          p_user_agent?: string
+        }
+        Returns: string
+      }
+      log_document_view: {
+        Args: {
+          p_document_id: string
+          p_ip_address?: unknown
+          p_user_agent?: string
+        }
+        Returns: string
+      }
       log_security_event: {
         Args: {
           _user_id: string
@@ -2107,6 +2213,14 @@ export type Database = {
         }
         Returns: string
       }
+      refresh_user_accessible_matters: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      should_refresh_immediately: {
+        Args: { refresh_interval?: unknown }
+        Returns: boolean
+      }
       trigger_automated_response: {
         Args: { p_alert_id: string }
         Returns: boolean
@@ -2116,6 +2230,13 @@ export type Database = {
       app_role: "admin" | "moderator" | "user"
       collaboration_interest: "instructing" | "picking_up_work" | "both"
       confidentiality_level: "low" | "medium" | "high" | "strict"
+      document_action_type:
+        | "upload"
+        | "download"
+        | "view"
+        | "move"
+        | "delete"
+        | "categorize"
       document_category: "correspondence" | "drafts"
       job_status: "posted" | "in_progress" | "completed" | "cancelled"
       matter_complexity: "simple" | "moderate" | "complex" | "highly_complex"
@@ -2264,6 +2385,14 @@ export const Constants = {
       app_role: ["admin", "moderator", "user"],
       collaboration_interest: ["instructing", "picking_up_work", "both"],
       confidentiality_level: ["low", "medium", "high", "strict"],
+      document_action_type: [
+        "upload",
+        "download",
+        "view",
+        "move",
+        "delete",
+        "categorize",
+      ],
       document_category: ["correspondence", "drafts"],
       job_status: ["posted", "in_progress", "completed", "cancelled"],
       matter_complexity: ["simple", "moderate", "complex", "highly_complex"],
