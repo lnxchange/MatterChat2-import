@@ -115,7 +115,7 @@ export function RoleManagement() {
 
   const assignRole = async (userId: string, role: 'admin' | 'moderator' | 'user', reason?: string) => {
     try {
-      // Validate input
+      // Enhanced validation
       if (!userId || !role) {
         throw new Error('User ID and role are required');
       }
@@ -125,7 +125,49 @@ export function RoleManagement() {
         throw new Error('Cannot assign admin role to yourself');
       }
 
-      // Insert role with audit logging
+      // Rate limiting check - prevent rapid role changes
+      const { data: recentChanges, error: recentError } = await supabase
+        .from('security_logs')
+        .select('created_at')
+        .eq('user_id', user?.id)
+        .eq('event_type', 'role_assigned')
+        .gte('created_at', new Date(Date.now() - 60000).toISOString()) // Last minute
+        .limit(5);
+
+      if (recentError) throw recentError;
+
+      if (recentChanges && recentChanges.length >= 3) {
+        throw new Error('Too many role changes. Please wait before making more changes.');
+      }
+
+      // Validate user exists and get their current roles
+      const { data: targetUser, error: userError } = await supabase
+        .from('profiles')
+        .select('id, email, first_name, last_name')
+        .eq('user_id', userId)
+        .single();
+
+      if (userError || !targetUser) {
+        throw new Error('Target user not found');
+      }
+
+      // Check if user already has this role
+      const { data: existingRole, error: roleCheckError } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .eq('role', role)
+        .single();
+
+      if (roleCheckError && roleCheckError.code !== 'PGRST116') {
+        throw roleCheckError;
+      }
+
+      if (existingRole) {
+        throw new Error(`User already has the ${role} role`);
+      }
+
+      // Insert role with enhanced security logging
       const { error: insertError } = await supabase
         .from('user_roles')
         .upsert({
@@ -136,19 +178,24 @@ export function RoleManagement() {
 
       if (insertError) throw insertError;
 
-      // Log role change for audit trail
-      const { error: logError } = await supabase
-        .from('role_changes')
-        .insert({
-          user_id: userId,
-          new_role: role,
-          changed_by: user?.id,
-          change_reason: reason || 'Role assigned via admin dashboard'
-        });
+      // Enhanced security logging
+      const { error: logError } = await supabase.rpc('log_security_event', {
+        _user_id: user?.id,
+        _event_type: 'role_assigned',
+        _event_details: {
+          target_user_id: userId,
+          target_user_email: targetUser.email,
+          role_assigned: role,
+          change_reason: reason || 'Role assigned via admin dashboard',
+          admin_user_id: user?.id,
+          timestamp: new Date().toISOString()
+        },
+        _risk_score: role === 'admin' ? 50 : 20
+      });
 
-      if (logError) console.warn('Failed to log role change:', logError);
+      if (logError) console.warn('Failed to log security event:', logError);
 
-      toast.success(`Role assigned successfully`);
+      toast.success(`${role} role assigned to ${targetUser.first_name} ${targetUser.last_name}`);
       loadUserRoles();
       loadRoleStats();
       setShowAssignDialog(false);

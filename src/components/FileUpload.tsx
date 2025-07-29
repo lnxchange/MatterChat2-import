@@ -1,6 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { Upload, X, FileText } from 'lucide-react';
+import { Upload, X, FileText, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { validateFile, logSecurityEvent, type FileValidationResult } from '@/lib/security';
+import { toast } from 'sonner';
 
 interface FileUploadProps {
   files: File[];
@@ -20,6 +22,60 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   className
 }) => {
   const [isDragOver, setIsDragOver] = useState(false);
+  const [fileValidations, setFileValidations] = useState<Map<string, FileValidationResult>>(new Map());
+
+  const validateAndProcessFiles = useCallback(async (newFiles: File[]) => {
+    const validatedFiles: File[] = [];
+    const validations = new Map<string, FileValidationResult>();
+    
+    for (const file of newFiles) {
+      const validation = validateFile(file);
+      const fileKey = `${file.name}-${file.size}-${file.lastModified}`;
+      validations.set(fileKey, validation);
+      
+      if (!validation.isValid) {
+        // Log security events for invalid files
+        await logSecurityEvent('file_upload_blocked', {
+          filename: file.name,
+          size: file.size,
+          type: file.type,
+          errors: validation.errors
+        }, 60);
+        
+        // Show error toasts
+        validation.errors.forEach(error => {
+          toast.error(`File ${file.name}: ${error}`);
+        });
+      } else {
+        // Show warnings if any
+        validation.warnings.forEach(warning => {
+          toast.warning(`File ${file.name}: ${warning}`);
+        });
+        
+        // Create new file with sanitized name if needed
+        if (validation.sanitizedFileName !== file.name) {
+          const renamedFile = new File([file], validation.sanitizedFileName, {
+            type: file.type,
+            lastModified: file.lastModified,
+          });
+          validatedFiles.push(renamedFile);
+        } else {
+          validatedFiles.push(file);
+        }
+        
+        // Log successful file validation
+        await logSecurityEvent('file_upload_validated', {
+          filename: validation.sanitizedFileName,
+          original_filename: file.name,
+          size: file.size,
+          type: file.type
+        }, 10);
+      }
+    }
+    
+    setFileValidations(validations);
+    return validatedFiles;
+  }, []);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -31,33 +87,39 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     setIsDragOver(false);
   }, []);
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleDrop = useCallback(async (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
 
     const droppedFiles = Array.from(e.dataTransfer.files);
-    const newFiles = multiple ? [...files, ...droppedFiles] : [droppedFiles[0]].filter(Boolean);
+    const validatedFiles = await validateAndProcessFiles(droppedFiles);
     
-    if (maxFiles && newFiles.length > maxFiles) {
-      onFilesChange(newFiles.slice(0, maxFiles));
+    const combinedFiles = multiple ? [...files, ...validatedFiles] : [validatedFiles[0]].filter(Boolean);
+    
+    if (maxFiles && combinedFiles.length > maxFiles) {
+      toast.warning(`Only the first ${maxFiles} files will be kept`);
+      onFilesChange(combinedFiles.slice(0, maxFiles));
     } else {
-      onFilesChange(newFiles);
+      onFilesChange(combinedFiles);
     }
-  }, [files, multiple, maxFiles, onFilesChange]);
+  }, [files, multiple, maxFiles, onFilesChange, validateAndProcessFiles]);
 
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
-    const newFiles = multiple ? [...files, ...selectedFiles] : [selectedFiles[0]].filter(Boolean);
+    const validatedFiles = await validateAndProcessFiles(selectedFiles);
     
-    if (maxFiles && newFiles.length > maxFiles) {
-      onFilesChange(newFiles.slice(0, maxFiles));
+    const combinedFiles = multiple ? [...files, ...validatedFiles] : [validatedFiles[0]].filter(Boolean);
+    
+    if (maxFiles && combinedFiles.length > maxFiles) {
+      toast.warning(`Only the first ${maxFiles} files will be kept`);
+      onFilesChange(combinedFiles.slice(0, maxFiles));
     } else {
-      onFilesChange(newFiles);
+      onFilesChange(combinedFiles);
     }
     
     // Reset input value to allow selecting the same file again
     e.target.value = '';
-  }, [files, multiple, maxFiles, onFilesChange]);
+  }, [files, multiple, maxFiles, onFilesChange, validateAndProcessFiles]);
 
   const removeFile = useCallback((index: number) => {
     const newFiles = files.filter((_, i) => i !== index);

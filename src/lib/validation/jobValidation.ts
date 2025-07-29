@@ -1,12 +1,65 @@
 import { z } from "zod";
 
-// Input sanitization function
+// Enhanced HTML sanitization to prevent XSS
 const sanitizeHtml = (input: string): string => {
-  // Basic HTML/script tag removal for XSS prevention
+  if (!input || typeof input !== 'string') return '';
+  
   return input
+    // Remove all script tags and content
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/<[^>]*>/g, '')
+    // Remove all style tags and content
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+    // Remove all HTML tags
+    .replace(/<[^>]*>?/gm, '')
+    // Remove javascript: and data: URLs
+    .replace(/javascript:/gi, '')
+    .replace(/data:/gi, '')
+    // Remove potential script injection attempts
+    .replace(/on\w+\s*=/gi, '')
+    // Decode HTML entities and re-encode dangerous ones
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;/g, "'")
+    .replace(/&#x2F;/g, '/')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+    .replace(/\//g, '&#x2F;')
     .trim();
+};
+
+// Enhanced input validation for security
+const validateSecureInput = (input: string, fieldName: string, maxLength: number = 5000): string => {
+  if (!input || typeof input !== 'string') {
+    return '';
+  }
+  
+  // Check for suspiciously long inputs
+  if (input.length > maxLength) {
+    throw new Error(`${fieldName} exceeds maximum length of ${maxLength} characters`);
+  }
+  
+  // Check for potential injection patterns
+  const suspiciousPatterns = [
+    /(\bselect\b|\binsert\b|\bupdate\b|\bdelete\b|\bdrop\b|\bunion\b)/i,
+    /<script[^>]*>.*?<\/script>/gi,
+    /javascript:/gi,
+    /vbscript:/gi,
+    /onload\s*=/gi,
+    /onerror\s*=/gi,
+    /eval\s*\(/gi,
+    /document\.cookie/gi
+  ];
+  
+  for (const pattern of suspiciousPatterns) {
+    if (pattern.test(input)) {
+      throw new Error(`${fieldName} contains potentially malicious content`);
+    }
+  }
+  
+  return sanitizeHtml(input);
 };
 
 // Enhanced validation schema with XSS prevention
@@ -14,11 +67,11 @@ export const createJobSchema = z.object({
   job_title: z.string()
     .min(5, "Job title must be at least 5 characters")
     .max(200, "Job title must be less than 200 characters")
-    .transform(sanitizeHtml),
+    .transform((val) => validateSecureInput(val, "Job title", 200)),
   job_description: z.string()
     .min(50, "Job description must be at least 50 characters")
     .max(5000, "Job description must be less than 5000 characters")
-    .transform(sanitizeHtml),
+    .transform((val) => validateSecureInput(val, "Job description", 5000)),
   practice_area_required: z.string().min(1, "Practice area is required"),
   matter_type: z.string().optional(),
   your_reference: z.string().optional(),
