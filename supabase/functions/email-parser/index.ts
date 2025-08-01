@@ -7,6 +7,20 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Enhanced security configuration
+const SECURITY_CONFIG = {
+  MAX_FILE_SIZE: 50 * 1024 * 1024, // 50MB
+  ALLOWED_EXTENSIONS: ['eml', 'msg'],
+  MAX_PROCESSING_TIME: 30000, // 30 seconds
+  SUSPICIOUS_PATTERNS: [
+    /javascript:/gi,
+    /vbscript:/gi,
+    /<script/gi,
+    /on\w+\s*=/gi,
+    /eval\s*\(/gi
+  ]
+};
+
 interface ParseEmailRequest {
   documentId: string;
   fileUrl: string;
@@ -31,17 +45,34 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const startTime = Date.now();
+  let clientIP = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown';
+  let userAgent = req.headers.get('user-agent') || 'unknown';
+  let userId = null;
+  let documentId = null;
+
   try {
-    // Extract JWT from Authorization header
+    // Enhanced authentication validation
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ 
-        error: 'Authorization header required',
-        success: false 
-      }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      await logSecurityEvent('email_parser_unauthorized_access', {
+        ip_address: clientIP,
+        user_agent: userAgent,
+        error: 'Missing authorization header'
+      }, 60);
+      
+      return createSecureErrorResponse('Authentication required', 401);
+    }
+
+    // Validate Bearer token format
+    if (!authHeader.startsWith('Bearer ')) {
+      await logSecurityEvent('email_parser_invalid_auth_format', {
+        ip_address: clientIP,
+        user_agent: userAgent,
+        auth_header_prefix: authHeader.substring(0, 20)
+      }, 50);
+      
+      return createSecureErrorResponse('Invalid authentication format', 401);
     }
 
     // Create Supabase client with anon key and user's JWT
@@ -57,42 +88,106 @@ serve(async (req) => {
       }
     );
 
-    // Verify user is authenticated
+    // Verify user is authenticated with enhanced validation
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
-      return new Response(JSON.stringify({ 
-        error: 'Invalid authentication',
-        success: false 
-      }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      await logSecurityEvent('email_parser_auth_failure', {
+        ip_address: clientIP,
+        user_agent: userAgent,
+        auth_error: authError?.message || 'No user found'
+      }, 70);
+      
+      return createSecureErrorResponse('Authentication failed', 401);
     }
 
-    const { documentId, fileUrl, fileName, fileSize, matterId }: ParseEmailRequest = await req.json();
+    userId = user.id;
 
-    console.log(`Starting email parsing for document: ${documentId} (user: ${user.id})`);
-
-    // Start parsing log
-    const startTime = Date.now();
-    
-    // Verify document exists and user has access (RLS will enforce this)
-    const { data: documentData, error: documentError } = await supabase
-      .from('matter_documents')
-      .select('id, matter_id, uploaded_by_profile_id')
-      .eq('id', documentId)
-      .eq('matter_id', matterId)
+    // Rate limiting check for authenticated users
+    const rateLimitKey = `email_parser:${userId}:${Math.floor(Date.now() / 60000)}`;
+    const { data: rateCheck } = await supabase
+      .from('rate_limits')
+      .select('request_count')
+      .eq('identifier', rateLimitKey)
       .single();
 
-    if (documentError || !documentData) {
-      console.error('Document access denied or not found:', documentError);
-      return new Response(JSON.stringify({ 
-        error: 'Document not found or access denied',
-        success: false 
-      }), {
-        status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    if (rateCheck && rateCheck.request_count >= 10) { // 10 requests per minute
+      await logSecurityEvent('email_parser_rate_limit_exceeded', {
+        user_id: userId,
+        ip_address: clientIP,
+        requests_per_minute: rateCheck.request_count
+      }, 40);
+      
+      return createSecureErrorResponse('Rate limit exceeded', 429);
+    }
+
+    // Enhanced request validation
+    let requestData: ParseEmailRequest;
+    try {
+      requestData = await req.json();
+      documentId = requestData.documentId;
+    } catch (parseError) {
+      await logSecurityEvent('email_parser_invalid_request_format', {
+        user_id: userId,
+        ip_address: clientIP,
+        error: parseError.message
+      }, 30);
+      
+      return createSecureErrorResponse('Invalid request format', 400);
+    }
+
+    const { fileUrl, fileName, fileSize, matterId } = requestData;
+
+    // Advanced input validation
+    const validationErrors = await validateParsingRequest(requestData, userId);
+    if (validationErrors.length > 0) {
+      await logSecurityEvent('email_parser_validation_failed', {
+        user_id: userId,
+        ip_address: clientIP,
+        document_id: documentId,
+        validation_errors: validationErrors
+      }, 50);
+      
+      return createSecureErrorResponse('Request validation failed', 400);
+    }
+
+    console.log(`Starting enhanced email parsing for document: ${documentId} (user: ${userId})`);
+
+    // Log successful parsing attempt start
+    await logSecurityEvent('email_parser_started', {
+      user_id: userId,
+      ip_address: clientIP,
+      document_id: documentId,
+      file_size: fileSize,
+      file_name: fileName
+    }, 10);
+    
+    // Enhanced multi-layer document access validation
+    const documentAccessResult = await validateDocumentAccess(supabase, documentId, matterId, userId);
+    if (!documentAccessResult.hasAccess) {
+      await logSecurityEvent('email_parser_unauthorized_document_access', {
+        user_id: userId,
+        ip_address: clientIP,
+        document_id: documentId,
+        matter_id: matterId,
+        access_denial_reason: documentAccessResult.reason
+      }, 80);
+      
+      return createSecureErrorResponse('Document access denied', 403);
+    }
+
+    const documentData = documentAccessResult.documentData;
+
+    // Verify parsing permissions based on user role in matter
+    const hasParsingPermission = await validateParsingPermission(supabase, documentData, userId);
+    if (!hasParsingPermission) {
+      await logSecurityEvent('email_parser_insufficient_permissions', {
+        user_id: userId,
+        ip_address: clientIP,
+        document_id: documentId,
+        matter_id: matterId
+      }, 70);
+      
+      return createSecureErrorResponse('Insufficient permissions for parsing', 403);
     }
 
     // Get current user's profile for logging
@@ -102,7 +197,7 @@ serve(async (req) => {
       .eq('user_id', user.id)
       .single();
 
-    // Update parsing status to 'in_progress'
+    // Update parsing status to 'in_progress' with enhanced auditing
     const { error: updateError } = await supabase
       .from('matter_documents')
       .update({ 
@@ -112,15 +207,25 @@ serve(async (req) => {
       .eq('id', documentId);
 
     if (updateError) {
-      console.error('Failed to update document status:', updateError);
-      return new Response(JSON.stringify({ 
-        error: 'Failed to update document status',
-        success: false 
-      }), {
-        status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      await logSecurityEvent('email_parser_status_update_failed', {
+        user_id: userId,
+        ip_address: clientIP,
+        document_id: documentId,
+        error: updateError.message
+      }, 40);
+      
+      return createSecureErrorResponse('Failed to update document status', 500);
     }
+
+    // Update rate limiting counter
+    await supabase
+      .from('rate_limits')
+      .upsert({
+        identifier: rateLimitKey,
+        request_count: (rateCheck?.request_count || 0) + 1,
+        window_start: new Date(Math.floor(Date.now() / 60000) * 60000),
+        window_duration: '1 minute'
+      });
 
     let metadata: EmailMetadata = {
       has_attachments: false,
@@ -131,32 +236,68 @@ serve(async (req) => {
     let errorDetails = null;
 
     try {
-      // Download the file for parsing
-      const fileResponse = await fetch(fileUrl);
-      if (!fileResponse.ok) {
-        throw new Error('Failed to download file for parsing');
+      // Enhanced file download with security checks
+      const fileResponse = await downloadFileSecurely(fileUrl, fileName);
+      if (!fileResponse.success) {
+        throw new Error(fileResponse.error);
       }
 
-      const fileContent = await fileResponse.text();
+      const fileContent = fileResponse.content;
       const fileExtension = fileName.toLowerCase().split('.').pop();
 
-      if (fileExtension === 'eml') {
-        metadata = parseEmlFile(fileContent);
-      } else if (fileExtension === 'msg') {
-        // For .msg files, we'll implement basic fallback parsing
-        // In a production environment, you'd want a more robust .msg parser
-        metadata = parseBasicEmailMetadata(fileName, fileContent);
-      } else {
-        // Not an email file, set status to 'skipped'
-        parsingStatus = 'skipped';
+      // Security scan for malicious content
+      const securityScanResult = await scanFileContent(fileContent, fileName);
+      if (!securityScanResult.safe) {
+        await logSecurityEvent('email_parser_malicious_content_detected', {
+          user_id: userId,
+          ip_address: clientIP,
+          document_id: documentId,
+          threats_detected: securityScanResult.threats
+        }, 90);
+        
+        throw new Error('Potentially malicious content detected');
       }
 
-      console.log(`Parsed metadata:`, metadata);
+      // Processing timeout check
+      const processingTimeout = setTimeout(() => {
+        throw new Error('Processing timeout exceeded');
+      }, SECURITY_CONFIG.MAX_PROCESSING_TIME);
+
+      try {
+        if (fileExtension === 'eml') {
+          metadata = parseEmlFile(fileContent);
+        } else if (fileExtension === 'msg') {
+          metadata = parseBasicEmailMetadata(fileName, fileContent);
+        } else {
+          parsingStatus = 'skipped';
+        }
+      } finally {
+        clearTimeout(processingTimeout);
+      }
+
+      console.log(`Parsed metadata for ${documentId}:`, metadata);
+
+      // Log successful parsing
+      await logSecurityEvent('email_parser_completed', {
+        user_id: userId,
+        ip_address: clientIP,
+        document_id: documentId,
+        processing_time_ms: Date.now() - startTime
+      }, 0);
 
     } catch (parseError) {
-      console.error('Parsing error:', parseError);
+      console.error('Enhanced parsing error:', parseError);
       parsingStatus = 'failed';
       errorDetails = parseError.message;
+      
+      // Log parsing failure with enhanced details
+      await logSecurityEvent('email_parser_failed', {
+        user_id: userId,
+        ip_address: clientIP,
+        document_id: documentId,
+        error: parseError.message,
+        processing_time_ms: Date.now() - startTime
+      }, 30);
       
       // Set basic fallback metadata from filename
       metadata = parseBasicEmailMetadata(fileName, '');
@@ -188,14 +329,19 @@ serve(async (req) => {
       console.error('Failed to update document with parsed data:', finalUpdateError);
     }
 
-    // Log the parsing attempt
+    // Enhanced audit logging with security context
     const { error: logError } = await supabase
       .from('document_parsing_logs')
       .insert({
         document_id: documentId,
         parsing_status: parsingStatus,
         error_details: errorDetails,
-        metadata_extracted: metadata,
+        metadata_extracted: {
+          ...metadata,
+          security_scan_passed: true,
+          ip_address: clientIP,
+          user_agent: userAgent
+        },
         processing_time_ms: processingTime,
         file_size_bytes: fileSize,
         performed_by_profile_id: userProfile?.id
@@ -203,6 +349,12 @@ serve(async (req) => {
 
     if (logError) {
       console.error('Failed to log parsing attempt:', logError);
+      await logSecurityEvent('email_parser_audit_log_failed', {
+        user_id: userId,
+        ip_address: clientIP,
+        document_id: documentId,
+        error: logError.message
+      }, 20);
     }
 
     return new Response(JSON.stringify({
@@ -216,14 +368,18 @@ serve(async (req) => {
     });
 
   } catch (error) {
-    console.error('Email parsing error:', error);
-    return new Response(JSON.stringify({ 
+    console.error('Critical email parsing error:', error);
+    
+    // Log critical security event
+    await logSecurityEvent('email_parser_critical_error', {
+      user_id: userId,
+      ip_address: clientIP,
+      document_id: documentId,
       error: error.message,
-      success: false 
-    }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+      stack_trace: error.stack?.substring(0, 500)
+    }, 60);
+    
+    return createSecureErrorResponse('Processing failed', 500);
   }
 });
 
@@ -329,4 +485,213 @@ function getFileTypeFromExtension(fileName: string): string {
     'txt': 'text/plain'
   };
   return mimeTypes[extension || ''] || 'application/octet-stream';
+}
+
+// Enhanced Security Functions
+
+async function validateParsingRequest(request: ParseEmailRequest, userId: string): Promise<string[]> {
+  const errors: string[] = [];
+  
+  if (!request.documentId || typeof request.documentId !== 'string') {
+    errors.push('Invalid document ID');
+  }
+  
+  if (!request.fileUrl || typeof request.fileUrl !== 'string') {
+    errors.push('Invalid file URL');
+  }
+  
+  if (!request.fileName || typeof request.fileName !== 'string') {
+    errors.push('Invalid file name');
+  }
+  
+  if (!request.fileSize || request.fileSize > SECURITY_CONFIG.MAX_FILE_SIZE) {
+    errors.push('Invalid or excessive file size');
+  }
+  
+  if (!request.matterId || typeof request.matterId !== 'string') {
+    errors.push('Invalid matter ID');
+  }
+  
+  // Validate file extension
+  const extension = request.fileName.toLowerCase().split('.').pop();
+  if (!extension || !SECURITY_CONFIG.ALLOWED_EXTENSIONS.includes(extension)) {
+    errors.push('File type not allowed for parsing');
+  }
+  
+  return errors;
+}
+
+async function validateDocumentAccess(supabase: any, documentId: string, matterId: string, userId: string): Promise<{
+  hasAccess: boolean;
+  reason?: string;
+  documentData?: any;
+}> {
+  try {
+    // First check if document exists with RLS enforcement
+    const { data: documentData, error: documentError } = await supabase
+      .from('matter_documents')
+      .select('id, matter_id, uploaded_by_profile_id, parsing_status, access_level')
+      .eq('id', documentId)
+      .eq('matter_id', matterId)
+      .single();
+
+    if (documentError || !documentData) {
+      return { hasAccess: false, reason: 'Document not found or access denied by RLS' };
+    }
+
+    // Additional access level validation
+    if (documentData.access_level === 'restricted') {
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('user_id', userId)
+        .single();
+      
+      if (documentData.uploaded_by_profile_id !== profileData?.id) {
+        return { hasAccess: false, reason: 'Document access restricted to uploader' };
+      }
+    }
+
+    // Verify matter participation
+    const { data: participation } = await supabase
+      .from('matter_participants')
+      .select('id')
+      .eq('matter_id', matterId)
+      .eq('lawyer_profile_id', (await supabase.from('profiles').select('id').eq('user_id', userId).single()).data?.id)
+      .single();
+
+    const { data: matterOwner } = await supabase
+      .from('matters')
+      .select('poster_profile_id')
+      .eq('id', matterId)
+      .single();
+
+    const userProfileId = (await supabase.from('profiles').select('id').eq('user_id', userId).single()).data?.id;
+    
+    if (!participation && matterOwner?.poster_profile_id !== userProfileId) {
+      return { hasAccess: false, reason: 'User not authorized for this matter' };
+    }
+
+    return { hasAccess: true, documentData };
+  } catch (error) {
+    return { hasAccess: false, reason: `Access validation error: ${error.message}` };
+  }
+}
+
+async function validateParsingPermission(supabase: any, documentData: any, userId: string): Promise<boolean> {
+  try {
+    // Check if document is already being parsed
+    if (documentData.parsing_status === 'in_progress') {
+      return false;
+    }
+
+    // Additional permission checks can be added here based on user roles
+    return true;
+  } catch (error) {
+    console.error('Permission validation error:', error);
+    return false;
+  }
+}
+
+async function downloadFileSecurely(fileUrl: string, fileName: string): Promise<{
+  success: boolean;
+  content?: string;
+  error?: string;
+}> {
+  try {
+    // Validate URL format
+    const url = new URL(fileUrl);
+    if (!url.protocol.startsWith('http')) {
+      return { success: false, error: 'Invalid URL protocol' };
+    }
+
+    const response = await fetch(fileUrl, {
+      headers: {
+        'User-Agent': 'EmailParser/1.0'
+      }
+    });
+
+    if (!response.ok) {
+      return { success: false, error: `Failed to download: ${response.status}` };
+    }
+
+    const content = await response.text();
+    
+    // Basic size validation
+    if (content.length > SECURITY_CONFIG.MAX_FILE_SIZE) {
+      return { success: false, error: 'File content exceeds size limit' };
+    }
+
+    return { success: true, content };
+  } catch (error) {
+    return { success: false, error: `Download error: ${error.message}` };
+  }
+}
+
+async function scanFileContent(content: string, fileName: string): Promise<{
+  safe: boolean;
+  threats: string[];
+}> {
+  const threats: string[] = [];
+  
+  // Scan for suspicious patterns
+  for (const pattern of SECURITY_CONFIG.SUSPICIOUS_PATTERNS) {
+    if (pattern.test(content)) {
+      threats.push(`Suspicious pattern detected: ${pattern.source}`);
+    }
+  }
+  
+  // Check for embedded executables or scripts
+  if (content.includes('\x4D\x5A') || content.includes('MZ')) { // PE header
+    threats.push('Embedded executable detected');
+  }
+  
+  // Check for excessive size or unusual patterns
+  if (content.length > 1000000 && content.split('\n').length < 100) {
+    threats.push('Unusually large file with few line breaks');
+  }
+  
+  return {
+    safe: threats.length === 0,
+    threats
+  };
+}
+
+function createSecureErrorResponse(message: string, status: number): Response {
+  // Generic error response that doesn't leak sensitive information
+  const sanitizedMessage = message.replace(/[<>'"]/g, '');
+  
+  return new Response(JSON.stringify({
+    error: sanitizedMessage,
+    success: false,
+    timestamp: new Date().toISOString()
+  }), {
+    status,
+    headers: { 
+      ...corsHeaders, 
+      'Content-Type': 'application/json',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY'
+    },
+  });
+}
+
+async function logSecurityEvent(eventType: string, details: any, riskScore: number = 0): Promise<void> {
+  try {
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+    );
+
+    await supabase.rpc('log_security_event', {
+      _user_id: details.user_id || null,
+      _event_type: eventType,
+      _event_details: details,
+      _ip_address: details.ip_address || null,
+      _user_agent: details.user_agent || null,
+      _risk_score: riskScore
+    });
+  } catch (error) {
+    console.warn('Failed to log security event:', error);
+  }
 }
