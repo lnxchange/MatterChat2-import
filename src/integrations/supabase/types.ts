@@ -115,6 +115,60 @@ export type Database = {
           },
         ]
       }
+      document_parsing_logs: {
+        Row: {
+          created_at: string
+          document_id: string
+          error_details: string | null
+          file_size_bytes: number | null
+          id: string
+          metadata_extracted: Json | null
+          parsing_attempt_at: string
+          parsing_status: string
+          performed_by_profile_id: string | null
+          processing_time_ms: number | null
+        }
+        Insert: {
+          created_at?: string
+          document_id: string
+          error_details?: string | null
+          file_size_bytes?: number | null
+          id?: string
+          metadata_extracted?: Json | null
+          parsing_attempt_at?: string
+          parsing_status: string
+          performed_by_profile_id?: string | null
+          processing_time_ms?: number | null
+        }
+        Update: {
+          created_at?: string
+          document_id?: string
+          error_details?: string | null
+          file_size_bytes?: number | null
+          id?: string
+          metadata_extracted?: Json | null
+          parsing_attempt_at?: string
+          parsing_status?: string
+          performed_by_profile_id?: string | null
+          processing_time_ms?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_document_parsing_logs_document"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "matter_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_document_parsing_logs_performed_by"
+            columns: ["performed_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       documents: {
         Row: {
           access_permissions: string[] | null
@@ -689,59 +743,112 @@ export type Database = {
       matter_documents: {
         Row: {
           access_level: string | null
+          attachment_count: number | null
           created_at: string | null
           description: string | null
           document_category:
             | Database["public"]["Enums"]["document_category"]
             | null
+          email_date: string | null
+          email_from: string | null
+          email_subject: string | null
+          email_to: string | null
+          file_mime_type: string | null
           file_name: string
           file_size: number | null
           file_type: string | null
           file_url: string
           folder_path: string | null
+          has_attachments: boolean | null
           id: string
           matter_id: string | null
+          modified_by_profile_id: string | null
+          original_message_id: string | null
+          parent_document_id: string | null
+          parsing_error_details: string | null
+          parsing_status: string | null
+          requires_manual_review: boolean | null
           updated_at: string | null
           uploaded_at: string | null
           uploaded_by_profile_id: string | null
         }
         Insert: {
           access_level?: string | null
+          attachment_count?: number | null
           created_at?: string | null
           description?: string | null
           document_category?:
             | Database["public"]["Enums"]["document_category"]
             | null
+          email_date?: string | null
+          email_from?: string | null
+          email_subject?: string | null
+          email_to?: string | null
+          file_mime_type?: string | null
           file_name: string
           file_size?: number | null
           file_type?: string | null
           file_url: string
           folder_path?: string | null
+          has_attachments?: boolean | null
           id?: string
           matter_id?: string | null
+          modified_by_profile_id?: string | null
+          original_message_id?: string | null
+          parent_document_id?: string | null
+          parsing_error_details?: string | null
+          parsing_status?: string | null
+          requires_manual_review?: boolean | null
           updated_at?: string | null
           uploaded_at?: string | null
           uploaded_by_profile_id?: string | null
         }
         Update: {
           access_level?: string | null
+          attachment_count?: number | null
           created_at?: string | null
           description?: string | null
           document_category?:
             | Database["public"]["Enums"]["document_category"]
             | null
+          email_date?: string | null
+          email_from?: string | null
+          email_subject?: string | null
+          email_to?: string | null
+          file_mime_type?: string | null
           file_name?: string
           file_size?: number | null
           file_type?: string | null
           file_url?: string
           folder_path?: string | null
+          has_attachments?: boolean | null
           id?: string
           matter_id?: string | null
+          modified_by_profile_id?: string | null
+          original_message_id?: string | null
+          parent_document_id?: string | null
+          parsing_error_details?: string | null
+          parsing_status?: string | null
+          requires_manual_review?: boolean | null
           updated_at?: string | null
           uploaded_at?: string | null
           uploaded_by_profile_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "fk_matter_documents_modified_by"
+            columns: ["modified_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_matter_documents_parent"
+            columns: ["parent_document_id"]
+            isOneToOne: false
+            referencedRelation: "matter_documents"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "matter_documents_matter_id_fkey"
             columns: ["matter_id"]
@@ -903,6 +1010,61 @@ export type Database = {
           {
             foreignKeyName: "matters_responding_lawyer_id_fkey"
             columns: ["responding_lawyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_attachments: {
+        Row: {
+          created_at: string
+          id: string
+          matter_document_id: string
+          message_id: string
+          original_filename: string
+          saved_at: string
+          saved_by_profile_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          matter_document_id: string
+          message_id: string
+          original_filename: string
+          saved_at?: string
+          saved_by_profile_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          matter_document_id?: string
+          message_id?: string
+          original_filename?: string
+          saved_at?: string
+          saved_by_profile_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_message_attachments_document"
+            columns: ["matter_document_id"]
+            isOneToOne: false
+            referencedRelation: "matter_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_message_attachments_message"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_message_attachments_saved_by"
+            columns: ["saved_by_profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
