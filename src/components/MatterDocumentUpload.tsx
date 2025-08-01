@@ -6,7 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Upload, FileText } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Upload, FileText, Mail, Clock, CheckCircle, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -23,6 +25,9 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
   const [category, setCategory] = useState<DocumentCategory>('correspondence');
   const [isUploading, setIsUploading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [parsingStatus, setParsingStatus] = useState<'pending' | 'parsing' | 'completed' | 'failed' | null>(null);
+  const [isEmailFile, setIsEmailFile] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -38,7 +43,19 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
         });
         return;
       }
+      
+      // Check if it's an email file
+      const isEmail = selectedFile.name.toLowerCase().endsWith('.eml') || 
+                     selectedFile.name.toLowerCase().endsWith('.msg');
+      setIsEmailFile(isEmail);
+      
+      // Auto-categorize email files as correspondence
+      if (isEmail && category !== 'correspondence') {
+        setCategory('correspondence');
+      }
+      
       setFile(selectedFile);
+      setParsingStatus(null);
     }
   };
 
@@ -46,7 +63,23 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
     if (!file) return;
 
     setIsUploading(true);
+    setUploadProgress(0);
+    
     try {
+      // Get current user profile
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("User not authenticated");
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("user_id", user.id)
+        .single();
+
+      if (profileError) throw profileError;
+
+      setUploadProgress(20);
+
       // Upload to Supabase Storage with category-based folder structure
       const fileExt = file.name.split('.').pop();
       const timestamp = Date.now();
@@ -58,12 +91,21 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
         .upload(folderPath, file);
 
       if (uploadError) throw uploadError;
+      setUploadProgress(60);
 
-      // Create database record
-      const { error: dbError } = await supabase
+      // Get signed URL for parsing
+      const { data: signedUrl, error: urlError } = await supabase.storage
+        .from('matter-documents')
+        .createSignedUrl(folderPath, 3600); // 1 hour expiry
+
+      if (urlError) throw urlError;
+
+      // Create database record with parsing status
+      const { data: documentData, error: dbError } = await supabase
         .from('matter_documents')
         .insert({
           matter_id: matterId,
+          uploaded_by_profile_id: profile.id,
           file_name: file.name,
           file_url: fileName,
           folder_path: folderPath,
@@ -71,19 +113,73 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
           file_size: file.size,
           description: description.trim() || null,
           document_category: category,
-        });
+          file_mime_type: file.type,
+          parsing_status: isEmailFile ? 'pending' : 'completed',
+        })
+        .select()
+        .single();
 
       if (dbError) throw dbError;
+      setUploadProgress(80);
+
+      // If it's an email file, trigger parsing
+      if (isEmailFile) {
+        setParsingStatus('parsing');
+        
+        try {
+          const { data: parseResult, error: parseError } = await supabase.functions.invoke('email-parser', {
+            body: {
+              fileUrl: signedUrl.signedUrl,
+              fileName: file.name,
+              fileSize: file.size,
+              matterId: matterId,
+              uploadedByProfileId: profile.id
+            }
+          });
+
+          if (parseError) throw parseError;
+          
+          setParsingStatus(parseResult.success ? 'completed' : 'failed');
+          
+          if (parseResult.success) {
+            toast({
+              title: "Email document processed",
+              description: `Email metadata extracted successfully. Found ${parseResult.metadata?.attachment_count || 0} attachments.`,
+            });
+          } else {
+            toast({
+              title: "Email parsing failed",
+              description: "Document uploaded but email metadata could not be extracted.",
+              variant: "destructive",
+            });
+          }
+        } catch (parseError) {
+          console.error("Parsing error:", parseError);
+          setParsingStatus('failed');
+          toast({
+            title: "Email parsing failed",
+            description: "Document uploaded but email metadata could not be extracted.",
+            variant: "destructive",
+          });
+        }
+      }
+
+      setUploadProgress(100);
 
       toast({
         title: "Document uploaded",
-        description: "The document has been successfully uploaded to the matter.",
+        description: isEmailFile 
+          ? "Email document uploaded and processed successfully."
+          : "The document has been successfully uploaded to the matter.",
       });
 
       // Reset form
       setFile(null);
       setDescription("");
       setCategory('correspondence');
+      setIsEmailFile(false);
+      setParsingStatus(null);
+      setUploadProgress(0);
       setIsOpen(false);
       
       // Refresh the documents list
@@ -97,6 +193,8 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
         description: "There was an error uploading the document. Please try again.",
         variant: "destructive",
       });
+      setParsingStatus(null);
+      setUploadProgress(0);
     } finally {
       setIsUploading(false);
     }
@@ -140,12 +238,28 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
               id="file"
               type="file"
               onChange={handleFileSelect}
-              accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png"
+              accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.eml,.msg"
             />
             {file && (
-              <div className="flex items-center text-sm text-muted-foreground">
-                <FileText className="w-4 h-4 mr-2" />
-                {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)
+              <div className="space-y-2">
+                <div className="flex items-center text-sm text-muted-foreground">
+                  {isEmailFile ? (
+                    <Mail className="w-4 h-4 mr-2" />
+                  ) : (
+                    <FileText className="w-4 h-4 mr-2" />
+                  )}
+                  {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)
+                </div>
+                {isEmailFile && (
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary" className="text-xs">
+                      Email File
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">
+                      Email metadata will be automatically extracted
+                    </span>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -161,15 +275,52 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
             />
           </div>
           
+          {/* Progress and Status */}
+          {isUploading && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <div className="flex-1">
+                  <Progress value={uploadProgress} className="h-2" />
+                </div>
+                <span className="text-xs text-muted-foreground">{uploadProgress}%</span>
+              </div>
+              
+              {parsingStatus && (
+                <div className="flex items-center gap-2 text-sm">
+                  {parsingStatus === 'parsing' && (
+                    <>
+                      <Clock className="w-4 h-4 animate-spin" />
+                      <span>Extracting email metadata...</span>
+                    </>
+                  )}
+                  {parsingStatus === 'completed' && (
+                    <>
+                      <CheckCircle className="w-4 h-4 text-green-600" />
+                      <span className="text-green-600">Email processing completed</span>
+                    </>
+                  )}
+                  {parsingStatus === 'failed' && (
+                    <>
+                      <AlertCircle className="w-4 h-4 text-orange-600" />
+                      <span className="text-orange-600">Email processing failed (file still uploaded)</span>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+          
           <div className="flex justify-end space-x-2">
-            <Button variant="outline" onClick={() => setIsOpen(false)}>
+            <Button variant="outline" onClick={() => setIsOpen(false)} disabled={isUploading}>
               Cancel
             </Button>
             <Button 
               onClick={uploadDocument} 
               disabled={!file || isUploading}
             >
-              {isUploading ? "Uploading..." : "Upload"}
+              {isUploading ? (
+                isEmailFile ? "Processing Email..." : "Uploading..."
+              ) : "Upload"}
             </Button>
           </div>
         </div>

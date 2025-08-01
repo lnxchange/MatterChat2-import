@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, Download, Calendar, User, Mail, FileEdit, Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { MatterQueries } from "@/lib/api/queries/matterQueries";
 
 interface MatterDocument {
   id: string;
@@ -17,6 +18,18 @@ interface MatterDocument {
   description: string | null;
   uploaded_at: string;
   document_category: 'correspondence' | 'drafts' | null;
+  // New email metadata fields
+  email_date?: string | null;
+  email_from?: string | null;
+  email_to?: string | null;
+  email_subject?: string | null;
+  has_attachments?: boolean | null;
+  attachment_count?: number | null;
+  original_message_id?: string | null;
+  parsing_status?: string | null;
+  requires_manual_review?: boolean | null;
+  file_mime_type?: string | null;
+  parent_document_id?: string | null;
   profiles: {
     first_name: string | null;
     last_name: string | null;
@@ -33,23 +46,7 @@ export function MatterDocumentsList({ matterId }: MatterDocumentsListProps) {
   
   const { data: documents, isLoading, error } = useQuery({
     queryKey: ["matter-documents", matterId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("matter_documents")
-        .select(`
-          *,
-          profiles:uploaded_by_profile_id (
-            first_name,
-            last_name,
-            practice_name
-          )
-        `)
-        .eq("matter_id", matterId)
-        .order("uploaded_at", { ascending: false });
-
-      if (error) throw error;
-      return data as MatterDocument[];
-    },
+    queryFn: () => MatterQueries.getMatterDocuments(matterId),
   });
 
   const correspondenceDocuments = documents?.filter(doc => doc.document_category === 'correspondence') || [];

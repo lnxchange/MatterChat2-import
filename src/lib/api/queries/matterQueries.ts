@@ -156,11 +156,27 @@ export const MatterQueries = {
     let query = supabase
       .from("matter_documents")
       .select(`
-        *,
-        profiles!inner (
-          first_name,
-          last_name
-        )
+        id,
+        file_name,
+        file_url,
+        folder_path,
+        file_type,
+        file_size,
+        description,
+        uploaded_at,
+        document_category,
+        email_date,
+        email_from,
+        email_to,
+        email_subject,
+        has_attachments,
+        attachment_count,
+        original_message_id,
+        parsing_status,
+        requires_manual_review,
+        file_mime_type,
+        parent_document_id,
+        uploaded_by_profile_id
       `)
       .eq("matter_id", matterId);
     
@@ -168,13 +184,32 @@ export const MatterQueries = {
       query = query.eq("document_category", category);
     }
     
-    const { data, error } = await query.order("uploaded_at", { ascending: false });
+    const { data: documents, error } = await query.order("uploaded_at", { ascending: false });
 
     if (error) throw error;
+
+    // Get unique profile IDs
+    const profileIds = [...new Set(documents?.map(d => d.uploaded_by_profile_id).filter(Boolean))];
     
-    // Documents are now stored with folder_path, no need to generate signed URLs here
-    // since the frontend handles signed URL generation on download
-    return data;
+    // Fetch profiles separately
+    const { data: profiles, error: profilesError } = await supabase
+      .from("profiles")
+      .select("id, first_name, last_name, practice_name")
+      .in("id", profileIds);
+
+    if (profilesError) throw profilesError;
+
+    // Map profiles to documents
+    const documentsWithProfiles = documents?.map(doc => ({
+      ...doc,
+      profiles: profiles?.find(p => p.id === doc.uploaded_by_profile_id) || {
+        first_name: null,
+        last_name: null,
+        practice_name: null
+      }
+    }));
+    
+    return documentsWithProfiles;
   },
 
   // Upload matter document with category support

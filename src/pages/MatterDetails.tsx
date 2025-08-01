@@ -70,9 +70,22 @@ interface Document {
   file_size: number;
   description?: string;
   uploaded_at: string;
+  // New email metadata fields
+  email_date?: string | null;
+  email_from?: string | null;
+  email_to?: string | null;
+  email_subject?: string | null;
+  has_attachments?: boolean | null;
+  attachment_count?: number | null;
+  original_message_id?: string | null;
+  parsing_status?: string | null;
+  requires_manual_review?: boolean | null;
+  file_mime_type?: string | null;
+  parent_document_id?: string | null;
   profiles: {
     first_name: string;
     last_name: string;
+    practice_name?: string;
   };
 }
 
