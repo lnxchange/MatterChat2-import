@@ -7,9 +7,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Users, FileText, Calendar, DollarSign, Upload, Plus, Briefcase, CheckCircle } from "lucide-react";
+import { ArrowLeft, Users, FileText, Calendar, DollarSign, Upload, Plus, Briefcase, CheckCircle, MessageCircle } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { MatterQueries } from "@/lib/api/queries/matterQueries";
+import MessageDialog from "@/components/MessageDialog";
+import { useMessages } from "@/hooks/useMessages";
 
 interface MatterData {
   id: string;
@@ -84,6 +86,10 @@ const MatterDetails = () => {
   const [loading, setLoading] = useState(true);
   const [documentsLoading, setDocumentsLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [messageDialogOpen, setMessageDialogOpen] = useState(false);
+  const [selectedParticipant, setSelectedParticipant] = useState<any>(null);
+  
+  const { startNewMessage, sendingMessage } = useMessages();
 
   useEffect(() => {
     if (!user) {
@@ -215,6 +221,20 @@ const MatterDetails = () => {
   const userRole = getUserRole();
   const isPoster = matter.matter_participants.some(p => p.profiles.email === user.email && p.role === 'lead_lawyer');
 
+  const handleMessageParticipant = (participant: any) => {
+    setSelectedParticipant(participant);
+    setMessageDialogOpen(true);
+  };
+
+  const handleSendMessage = async (content: string, subject: string) => {
+    if (!selectedParticipant) return;
+    
+    const matterSubject = subject || `Re: ${matter.title}`;
+    await startNewMessage(content, matterSubject, selectedParticipant.profiles.id);
+    setMessageDialogOpen(false);
+    setSelectedParticipant(null);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
@@ -293,9 +313,20 @@ const MatterDetails = () => {
                           )}
                         </div>
                       </div>
-                      <Badge variant="outline" className="text-xs">
-                        Joined {new Date(participant.joined_at).toLocaleDateString()}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleMessageParticipant(participant)}
+                          className="h-8"
+                        >
+                          <MessageCircle className="h-3 w-3 mr-1" />
+                          Message
+                        </Button>
+                        <Badge variant="outline" className="text-xs">
+                          Joined {new Date(participant.joined_at).toLocaleDateString()}
+                        </Badge>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -469,6 +500,24 @@ const MatterDetails = () => {
           </div>
         </div>
       </div>
+
+      {/* Message Dialog */}
+      <MessageDialog
+        isOpen={messageDialogOpen}
+        onClose={() => {
+          setMessageDialogOpen(false);
+          setSelectedParticipant(null);
+        }}
+        onSend={handleSendMessage}
+        recipientName={
+          selectedParticipant 
+            ? `${selectedParticipant.profiles.first_name} ${selectedParticipant.profiles.last_name}`
+            : ""
+        }
+        defaultSubject={`Re: ${matter.title}`}
+        allowCustomSubject={true}
+        isSending={sendingMessage}
+      />
     </div>
   );
 };
