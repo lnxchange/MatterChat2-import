@@ -8,11 +8,11 @@ const corsHeaders = {
 };
 
 interface ParseEmailRequest {
+  documentId: string;
   fileUrl: string;
   fileName: string;
   fileSize: number;
   matterId: string;
-  uploadedByProfileId: string;
 }
 
 interface EmailMetadata {
@@ -32,38 +32,95 @@ serve(async (req) => {
   }
 
   try {
+    // Extract JWT from Authorization header
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(JSON.stringify({ 
+        error: 'Authorization header required',
+        success: false 
+      }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Create Supabase client with anon key and user's JWT
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      {
+        global: {
+          headers: {
+            Authorization: authHeader,
+          },
+        },
+      }
     );
 
-    const { fileUrl, fileName, fileSize, matterId, uploadedByProfileId }: ParseEmailRequest = await req.json();
+    // Verify user is authenticated
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return new Response(JSON.stringify({ 
+        error: 'Invalid authentication',
+        success: false 
+      }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
-    console.log(`Starting email parsing for file: ${fileName}`);
+    const { documentId, fileUrl, fileName, fileSize, matterId }: ParseEmailRequest = await req.json();
+
+    console.log(`Starting email parsing for document: ${documentId} (user: ${user.id})`);
 
     // Start parsing log
     const startTime = Date.now();
+    
+    // Verify document exists and user has access (RLS will enforce this)
     const { data: documentData, error: documentError } = await supabase
       .from('matter_documents')
-      .select('id')
-      .eq('file_name', fileName)
+      .select('id, matter_id, uploaded_by_profile_id')
+      .eq('id', documentId)
       .eq('matter_id', matterId)
       .single();
 
     if (documentError || !documentData) {
-      throw new Error(`Document not found: ${documentError?.message}`);
+      console.error('Document access denied or not found:', documentError);
+      return new Response(JSON.stringify({ 
+        error: 'Document not found or access denied',
+        success: false 
+      }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
-    const documentId = documentData.id;
+    // Get current user's profile for logging
+    const { data: userProfile } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('user_id', user.id)
+      .single();
 
     // Update parsing status to 'in_progress'
-    await supabase
+    const { error: updateError } = await supabase
       .from('matter_documents')
       .update({ 
         parsing_status: 'in_progress',
-        modified_by_profile_id: uploadedByProfileId
+        modified_by_profile_id: userProfile?.id
       })
       .eq('id', documentId);
+
+    if (updateError) {
+      console.error('Failed to update document status:', updateError);
+      return new Response(JSON.stringify({ 
+        error: 'Failed to update document status',
+        success: false 
+      }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     let metadata: EmailMetadata = {
       has_attachments: false,
@@ -112,7 +169,7 @@ serve(async (req) => {
     const updateData: any = {
       parsing_status: parsingStatus,
       parsing_error_details: errorDetails,
-      modified_by_profile_id: uploadedByProfileId,
+      modified_by_profile_id: userProfile?.id,
       file_mime_type: getFileTypeFromExtension(fileName),
       requires_manual_review: parsingStatus === 'failed'
     };
@@ -122,13 +179,17 @@ serve(async (req) => {
       Object.assign(updateData, metadata);
     }
 
-    await supabase
+    const { error: finalUpdateError } = await supabase
       .from('matter_documents')
       .update(updateData)
       .eq('id', documentId);
 
+    if (finalUpdateError) {
+      console.error('Failed to update document with parsed data:', finalUpdateError);
+    }
+
     // Log the parsing attempt
-    await supabase
+    const { error: logError } = await supabase
       .from('document_parsing_logs')
       .insert({
         document_id: documentId,
@@ -137,8 +198,12 @@ serve(async (req) => {
         metadata_extracted: metadata,
         processing_time_ms: processingTime,
         file_size_bytes: fileSize,
-        performed_by_profile_id: uploadedByProfileId
+        performed_by_profile_id: userProfile?.id
       });
+
+    if (logError) {
+      console.error('Failed to log parsing attempt:', logError);
+    }
 
     return new Response(JSON.stringify({
       success: true,

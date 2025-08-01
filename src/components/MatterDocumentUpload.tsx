@@ -129,11 +129,11 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
         try {
           const { data: parseResult, error: parseError } = await supabase.functions.invoke('email-parser', {
             body: {
+              documentId: documentData.id,
               fileUrl: signedUrl.signedUrl,
               fileName: file.name,
               fileSize: file.size,
-              matterId: matterId,
-              uploadedByProfileId: profile.id
+              matterId: matterId
             }
           });
 
