@@ -53,9 +53,9 @@ const ResponseActionsSection = ({
             >
               <div className="flex items-center gap-2">
                 <CheckCircle className="h-4 w-4" />
-                <span>Finalize Job</span>
+                <span>Accept Job</span>
               </div>
-              <span className="text-xs text-foreground/80 mt-1">Create matter and begin work</span>
+              <span className="text-xs text-foreground/80 mt-1">Accept negotiated terms and begin work</span>
             </Button>
 
             <Button
@@ -67,7 +67,7 @@ const ResponseActionsSection = ({
             >
               <div className="flex items-center gap-2">
                 <DollarSign className="h-4 w-4" />
-                <span>Still Negotiate</span>
+                <span>Counter-offer</span>
               </div>
               <span className="text-xs text-muted-foreground mt-1">Propose different terms</span>
             </Button>

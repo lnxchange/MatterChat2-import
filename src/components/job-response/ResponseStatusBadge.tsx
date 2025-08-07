@@ -13,7 +13,7 @@ const ResponseStatusBadge = ({ response }: ResponseStatusBadgeProps) => {
     
     switch (response.negotiationStatus) {
       case 'accepted_awaiting_finalization':
-        return { variant: 'default', text: 'Ready to Finalize' };
+        return { variant: 'default', text: 'Your Turn' };
       case 'awaiting_your_response':
         return { variant: 'default', text: 'Your Turn' };
       case 'awaiting_lawyer_response':
