@@ -5,12 +5,14 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, Briefcase } from "lucide-react";
+import { DollarSign, Briefcase, Mail, MessageCircle, Users } from "lucide-react";
 import Navigation from "@/components/Navigation";
-import { JobQueries } from "@/lib/api/queries/jobQueries";
 import { Job } from "@/types/domains";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { JobInvitationsSection } from "@/components/dashboard/JobInvitationsSection";
+import { ActiveNegotiationsSection } from "@/components/dashboard/ActiveNegotiationsSection";
+import { MyJobPostingsSection } from "@/components/dashboard/MyJobPostingsSection";
 
 interface Matter {
   id: string;
@@ -33,9 +35,7 @@ const Dashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [recentJobs, setRecentJobs] = useState<Job[]>([]);
   const [currentMatters, setCurrentMatters] = useState<Matter[]>([]);
-  const [loading, setLoading] = useState(true);
   const [mattersLoading, setMattersLoading] = useState(true);
 
   useEffect(() => {
@@ -43,26 +43,8 @@ const Dashboard = () => {
       navigate("/auth");
       return;
     }
-    loadRecentJobs();
     loadCurrentMatters();
   }, [user, navigate]);
-
-  const loadRecentJobs = async () => {
-    try {
-      setLoading(true);
-      const result = await JobQueries.getJobs({ limit: 5, status: ['posted'] });
-      setRecentJobs(result.data);
-    } catch (error) {
-      console.error('Error loading recent jobs:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load recent jobs. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const loadCurrentMatters = async () => {
     try {
@@ -148,11 +130,38 @@ const Dashboard = () => {
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Welcome to Your Dashboard</h1>
           <p className="text-muted-foreground">
-            Here's a quick overview of recent activity and opportunities
+            Here's a quick overview of your current activity and opportunities
           </p>
         </div>
 
-        {/* Current Matters Section */}
+        {/* Job Invitations Section - Priority 1 */}
+        <section className="mb-8">
+          <h2 className="text-2xl font-semibold mb-4 flex items-center">
+            <Mail className="h-6 w-6 mr-2" />
+            Job Invitations
+          </h2>
+          <JobInvitationsSection />
+        </section>
+
+        {/* Active Negotiations Section - Priority 2 */}
+        <section className="mb-8">
+          <h2 className="text-2xl font-semibold mb-4 flex items-center">
+            <MessageCircle className="h-6 w-6 mr-2" />
+            Active Negotiations
+          </h2>
+          <ActiveNegotiationsSection />
+        </section>
+
+        {/* My Job Postings Section - Priority 3 */}
+        <section className="mb-8">
+          <h2 className="text-2xl font-semibold mb-4 flex items-center">
+            <Users className="h-6 w-6 mr-2" />
+            My Job Postings
+          </h2>
+          <MyJobPostingsSection />
+        </section>
+
+        {/* Current Matters Section - Priority 4 */}
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4 flex items-center">
             <Briefcase className="h-6 w-6 mr-2" />
@@ -210,52 +219,19 @@ const Dashboard = () => {
           )}
         </section>
 
-        {/* Recent Jobs */}
+        {/* Browse More Opportunities */}
         <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-4">Recent Opportunities</h2>
-          {loading ? (
-            <div className="text-center py-6">
-              <p className="text-muted-foreground">Loading recent opportunities...</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {recentJobs.map((job) => (
-                <Card key={job.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/jobs/${job.id}`)}>
-                  <CardContent className="pt-4">
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="font-medium text-sm">{job.job_title}</h3>
-                      <Badge variant={job.urgency_level === 'urgent' ? 'destructive' : 'secondary'} className="text-xs">
-                        {job.urgency_level}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground mb-2">
-                      {job.job_description.length > 100 
-                        ? `${job.job_description.substring(0, 100)}...`
-                        : job.job_description}
-                    </p>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">
-                        {new Date(job.posted_date).toLocaleDateString()}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <DollarSign className="h-3 w-3" />
-                        <span>
-                          {job.payment_type === 'hourly' && job.hourly_rate 
-                            ? `$${job.hourly_rate}/hr`
-                            : job.payment_type === 'fixed_price' && job.fixed_budget 
-                            ? `$${job.fixed_budget.toLocaleString()}`
-                            : 'Open'}
-                        </span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-          <Button variant="secondary" className="w-full mt-4" onClick={() => navigate('/jobs')}>
-            View All Opportunities
-          </Button>
+          <Card className="bg-accent hover:bg-accent/80 transition-colors cursor-pointer" onClick={() => navigate('/jobs')}>
+            <CardContent className="text-center py-6">
+              <CardTitle className="text-lg font-semibold mb-2">Browse More Opportunities</CardTitle>
+              <CardDescription className="text-sm text-muted-foreground mb-4">
+                Discover additional job opportunities on the job board
+              </CardDescription>
+              <Button variant="default">
+                View Job Board
+              </Button>
+            </CardContent>
+          </Card>
         </section>
 
         {/* Quick Actions */}
