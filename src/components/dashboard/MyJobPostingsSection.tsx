@@ -90,7 +90,7 @@ export const MyJobPostingsSection = () => {
             <Card 
               key={job.id} 
               className="cursor-pointer hover:shadow-md transition-shadow border-l-4 border-l-green-500"
-              onClick={() => navigate(`/job-responses/${job.id}`)}
+              onClick={() => navigate(`/jobs/${job.id}/responses`)}
             >
               <CardContent className="pt-4">
                 <div className="flex justify-between items-start mb-3">
