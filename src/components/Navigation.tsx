@@ -1,12 +1,14 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { Menu, X } from "lucide-react";
+import { Menu, X, MessageSquare, FolderOpen } from "lucide-react";
 import { useState } from "react";
 import NotificationBell from "./NotificationBell";
+import { CommunityDropdown } from "./navigation/CommunityDropdown";
+import { JobsDropdown } from "./navigation/JobsDropdown";
+import { UserMenu } from "./navigation/UserMenu";
 
 const Navigation = () => {
-  const { signOut } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
@@ -15,15 +17,13 @@ const Navigation = () => {
     return location.pathname === path;
   };
 
-  const navItems = [
-    { path: '/dashboard', label: 'Dashboard' },
-    { path: '/jobs', label: 'Browse Jobs' },
-    { path: '/post-job', label: 'Post Job' },
-    { path: '/matters', label: 'Matters' },
-    { path: '/members', label: 'Members' },
-    { path: '/messages', label: 'Messages' },
-    { path: '/account-settings', label: 'Settings' },
-  ];
+  const isJobsActive = () => {
+    return location.pathname === '/jobs' || location.pathname === '/post-job';
+  };
+
+  const isCommunityActive = () => {
+    return location.pathname === '/members' || location.pathname === '/profile';
+  };
 
   const handleNavClick = () => {
     setMobileMenuOpen(false);
@@ -43,21 +43,46 @@ const Navigation = () => {
         </div>
         
         {/* Desktop Navigation */}
-        <div className="hidden md:flex items-center space-x-4">
-          {navItems.map((item) => (
-            <Link key={item.path} to={item.path}>
-              <Button 
-                variant={isActive(item.path) ? "default" : "ghost"}
-                size="sm"
-              >
-                {item.label}
-              </Button>
-            </Link>
-          ))}
+        <div className="hidden md:flex items-center space-x-1">
+          <Link to="/dashboard">
+            <Button 
+              variant={isActive('/dashboard') ? "default" : "ghost"}
+              size="sm"
+            >
+              Dashboard
+            </Button>
+          </Link>
+          
+          <JobsDropdown isActive={isJobsActive()} />
+          <CommunityDropdown isActive={isCommunityActive()} />
+          
+          <Link to="/matters">
+            <Button 
+              variant={isActive('/matters') ? "default" : "ghost"}
+              size="sm"
+              className="flex items-center gap-1"
+            >
+              <FolderOpen className="h-4 w-4" />
+              Matters
+            </Button>
+          </Link>
+          
+          <Link to="/messages">
+            <Button 
+              variant={isActive('/messages') ? "default" : "ghost"}
+              size="sm"
+              className="flex items-center gap-1"
+            >
+              <MessageSquare className="h-4 w-4" />
+              Messages
+            </Button>
+          </Link>
+        </div>
+        
+        {/* Right side - Notifications and User Menu */}
+        <div className="hidden md:flex items-center space-x-3">
           <NotificationBell />
-          <Button variant="outline" onClick={signOut}>
-            Sign Out
-          </Button>
+          <UserMenu />
         </div>
         
         {/* Mobile Navigation Button */}
@@ -77,20 +102,85 @@ const Navigation = () => {
       {mobileMenuOpen && (
         <div className="md:hidden mt-4 pb-4 border-t">
           <div className="flex flex-col space-y-2 pt-4">
-            {navItems.map((item) => (
-              <Link key={item.path} to={item.path} onClick={handleNavClick}>
-                <Button 
-                  variant={isActive(item.path) ? "default" : "ghost"}
-                  size="sm"
-                  className="w-full justify-start"
-                >
-                  {item.label}
-                </Button>
-              </Link>
-            ))}
-            <Button variant="outline" onClick={signOut} className="w-full justify-start mt-4">
-              Sign Out
-            </Button>
+            <Link to="/dashboard" onClick={handleNavClick}>
+              <Button 
+                variant={isActive('/dashboard') ? "default" : "ghost"}
+                size="sm"
+                className="w-full justify-start"
+              >
+                Dashboard
+              </Button>
+            </Link>
+            
+            <Link to="/jobs" onClick={handleNavClick}>
+              <Button 
+                variant={isActive('/jobs') ? "default" : "ghost"}
+                size="sm"
+                className="w-full justify-start"
+              >
+                Browse Jobs
+              </Button>
+            </Link>
+            
+            <Link to="/post-job" onClick={handleNavClick}>
+              <Button 
+                variant={isActive('/post-job') ? "default" : "ghost"}
+                size="sm"
+                className="w-full justify-start"
+              >
+                Post Job
+              </Button>
+            </Link>
+            
+            <Link to="/members" onClick={handleNavClick}>
+              <Button 
+                variant={isActive('/members') ? "default" : "ghost"}
+                size="sm"
+                className="w-full justify-start"
+              >
+                Members
+              </Button>
+            </Link>
+            
+            <Link to="/profile" onClick={handleNavClick}>
+              <Button 
+                variant={isActive('/profile') ? "default" : "ghost"}
+                size="sm"
+                className="w-full justify-start"
+              >
+                My Profile
+              </Button>
+            </Link>
+            
+            <Link to="/matters" onClick={handleNavClick}>
+              <Button 
+                variant={isActive('/matters') ? "default" : "ghost"}
+                size="sm"
+                className="w-full justify-start"
+              >
+                Matters
+              </Button>
+            </Link>
+            
+            <Link to="/messages" onClick={handleNavClick}>
+              <Button 
+                variant={isActive('/messages') ? "default" : "ghost"}
+                size="sm"
+                className="w-full justify-start"
+              >
+                Messages
+              </Button>
+            </Link>
+            
+            <Link to="/account-settings" onClick={handleNavClick}>
+              <Button 
+                variant={isActive('/account-settings') ? "default" : "ghost"}
+                size="sm"
+                className="w-full justify-start"
+              >
+                Account Settings
+              </Button>
+            </Link>
           </div>
         </div>
       )}

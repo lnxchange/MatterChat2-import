@@ -158,10 +158,15 @@ const Profile = () => {
             Back to Dashboard
           </Button>
           
-          <Button onClick={() => navigate("/account-settings")}>
-            <Settings className="h-4 w-4 mr-2" />
-            Edit Profile
-          </Button>
+          <div className="flex items-center gap-2">
+            <div className="text-sm text-muted-foreground">
+              This is how your profile appears to other members
+            </div>
+            <Button onClick={() => navigate("/account-settings")}>
+              <Settings className="h-4 w-4 mr-2" />
+              Edit Profile
+            </Button>
+          </div>
         </div>
 
         <div className="space-y-8">
