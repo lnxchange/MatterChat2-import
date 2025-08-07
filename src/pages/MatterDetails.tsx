@@ -12,6 +12,7 @@ import Navigation from "@/components/Navigation";
 import { MatterQueries } from "@/lib/api/queries/matterQueries";
 import MessageDialog from "@/components/MessageDialog";
 import { useMessages } from "@/hooks/useMessages";
+import { MatterDocumentAttachments } from "@/components/MatterDocumentAttachments";
 
 interface MatterData {
   id: string;
@@ -345,6 +346,9 @@ const MatterDetails = () => {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Email Attachments Section */}
+            <MatterDocumentAttachments matterId={matterId!} />
 
             {/* Documents Section */}
             <Card>

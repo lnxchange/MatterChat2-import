@@ -141,6 +141,22 @@ export function MatterDocumentsList({ matterId }: MatterDocumentsListProps) {
                     {document.description}
                   </div>
                 )}
+                {/* Email metadata display */}
+                {document.email_subject && (
+                  <div className="text-sm text-muted-foreground mt-1">
+                    <strong>Subject:</strong> {document.email_subject}
+                  </div>
+                )}
+                {document.email_from && (
+                  <div className="text-sm text-muted-foreground">
+                    <strong>From:</strong> {document.email_from}
+                  </div>
+                )}
+                {document.has_attachments && (
+                  <div className="text-sm text-blue-600 mt-1">
+                    📎 {document.attachment_count || 0} attachment{(document.attachment_count || 0) !== 1 ? 's' : ''}
+                  </div>
+                )}
                 <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <User className="w-3 h-3" />
@@ -155,6 +171,23 @@ export function MatterDocumentsList({ matterId }: MatterDocumentsListProps) {
               </div>
             </div>
             <div className="flex items-center space-x-2 ml-4">
+              {/* Parsing status badge */}
+              {document.parsing_status === 'in_progress' && (
+                <Badge variant="outline" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
+                  Parsing...
+                </Badge>
+              )}
+              {document.parsing_status === 'failed' && (
+                <Badge variant="outline" className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+                  Parse Failed
+                </Badge>
+              )}
+              {document.parsing_status === 'completed' && document.has_attachments && (
+                <Badge variant="outline" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                  Parsed
+                </Badge>
+              )}
+              
               {document.file_type && (
                 <Badge variant="secondary" className={getFileTypeColor(document.file_type)}>
                   {document.file_type.split('/')[1]?.toUpperCase() || 'FILE'}
