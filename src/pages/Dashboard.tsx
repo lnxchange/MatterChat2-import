@@ -8,9 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign, Briefcase, Mail, MessageCircle, Users, Eye, TrendingUp, Plus, Search } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import DashboardSearch from "@/components/dashboard/DashboardSearch";
 import { Job } from "@/types/domains";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { DashboardSearchResult } from "@/types/dashboard-search.types";
 import { JobInvitationsSection } from "@/components/dashboard/JobInvitationsSection";
 import { ActiveNegotiationsSection } from "@/components/dashboard/ActiveNegotiationsSection";
 import { MyJobPostingsSection } from "@/components/dashboard/MyJobPostingsSection";
@@ -53,6 +55,17 @@ const Dashboard = () => {
     loadCurrentMatters();
     loadDashboardStats();
   }, [user, navigate]);
+
+  const handleSearchResultSelect = (result: DashboardSearchResult) => {
+    if (result.navigateTo.startsWith('/dashboard?tab=')) {
+      // Handle dashboard tab navigation
+      const tab = result.navigateTo.split('tab=')[1];
+      // You can add tab switching logic here if needed
+    } else {
+      // Navigate to external pages
+      navigate(result.navigateTo);
+    }
+  };
 
   const loadDashboardStats = async () => {
     try {
@@ -167,7 +180,8 @@ const Dashboard = () => {
         <div className="mb-6">
           <div className="flex items-center justify-between mb-4">
             <h1 className="text-2xl font-bold">Dashboard</h1>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
+              <DashboardSearch onResultSelect={handleSearchResultSelect} />
               <Button size="sm" variant="outline" onClick={() => navigate('/post-job')}>
                 <Plus className="h-4 w-4 mr-1" />
                 Post Job
