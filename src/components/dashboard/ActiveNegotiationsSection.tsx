@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DollarSign, MessageCircle, Clock } from "lucide-react";
+import { DollarSign, MessageCircle, Clock, ArrowRight } from "lucide-react";
 import { DashboardQueries, ActiveNegotiation } from "@/lib/api/queries/job/dashboardQueries";
 import { useToast } from "@/hooks/use-toast";
 
@@ -24,7 +24,7 @@ export const ActiveNegotiationsSection = () => {
   const loadActiveNegotiations = async () => {
     try {
       setLoading(true);
-      const data = await DashboardQueries.getActiveNegotiations(user!.id, 5);
+      const data = await DashboardQueries.getActiveNegotiations(user!.id, 20);
       setNegotiations(data);
     } catch (error) {
       console.error('Error loading active negotiations:', error);
@@ -51,7 +51,7 @@ export const ActiveNegotiationsSection = () => {
 
   if (loading) {
     return (
-      <div className="text-center py-6">
+      <div className="text-center py-8">
         <p className="text-muted-foreground">Loading active negotiations...</p>
       </div>
     );
@@ -60,7 +60,7 @@ export const ActiveNegotiationsSection = () => {
   if (negotiations.length === 0) {
     return (
       <Card>
-        <CardContent className="text-center py-6">
+        <CardContent className="text-center py-8">
           <MessageCircle className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
           <p className="text-muted-foreground">No active negotiations at the moment.</p>
           <p className="text-sm text-muted-foreground mt-2">
@@ -72,48 +72,38 @@ export const ActiveNegotiationsSection = () => {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4">
+    <div className="space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         {negotiations.map((negotiation) => {
           const statusInfo = getStatusInfo(negotiation);
           
           return (
             <Card 
               key={negotiation.id} 
-              className="cursor-pointer hover:shadow-md transition-shadow border-l-4 border-l-orange-500"
+              className="cursor-pointer hover:shadow-md transition-all duration-200 border-l-4 border-l-orange-500"
               onClick={() => navigate(`/job-negotiation/${negotiation.job_id}`)}
             >
-              <CardContent className="pt-4">
-                <div className="flex justify-between items-start mb-3">
-                  <div className="flex-1">
-                    <h3 className="font-medium text-base mb-1">{negotiation.job.job_title}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Practice Area: {negotiation.job.practice_area_required}
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-2 items-end">
-                    <Badge variant={statusInfo.variant} className="text-xs">
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="font-medium text-sm line-clamp-1">{negotiation.job.job_title}</h3>
+                  <div className="flex flex-col gap-1 items-end">
+                    <Badge variant={statusInfo.variant} className="text-xs px-2 py-0.5">
                       {statusInfo.status}
                     </Badge>
-                    <Badge variant="outline" className="text-xs">
-                      Round {negotiation.negotiation_round}
-                    </Badge>
-                    <Badge variant={negotiation.job.urgency_level === 'urgent' ? 'destructive' : 'secondary'} className="text-xs">
-                      {negotiation.job.urgency_level}
+                    <Badge variant="outline" className="text-xs px-2 py-0.5">
+                      R{negotiation.negotiation_round}
                     </Badge>
                   </div>
                 </div>
                 
-                <p className="text-sm text-muted-foreground mb-3">
-                  {negotiation.job.job_description.length > 120 
-                    ? `${negotiation.job.job_description.substring(0, 120)}...`
-                    : negotiation.job.job_description}
+                <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
+                  {negotiation.job.practice_area_required} • {negotiation.job.job_description}
                 </p>
                 
-                <div className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-4">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-3">
                     <div className="flex items-center gap-1">
-                      <DollarSign className="h-4 w-4" />
+                      <DollarSign className="h-3 w-3" />
                       <span>
                         {negotiation.job.payment_type === 'hourly' && negotiation.job.hourly_rate 
                           ? `$${negotiation.job.hourly_rate}/hr`
@@ -124,13 +114,13 @@ export const ActiveNegotiationsSection = () => {
                     </div>
                     {negotiation.job.timeline_deadline && (
                       <div className="flex items-center gap-1">
-                        <Clock className="h-4 w-4" />
+                        <Clock className="h-3 w-3" />
                         <span>Due: {new Date(negotiation.job.timeline_deadline).toLocaleDateString()}</span>
                       </div>
                     )}
                   </div>
                   <span className="text-muted-foreground">
-                    Updated: {new Date(negotiation.updated_at).toLocaleDateString()}
+                    {new Date(negotiation.updated_at).toLocaleDateString()}
                   </span>
                 </div>
               </CardContent>
@@ -139,13 +129,13 @@ export const ActiveNegotiationsSection = () => {
         })}
       </div>
       
-      {negotiations.length > 0 && (
+      {negotiations.length > 12 && (
         <Button 
           variant="outline" 
           className="w-full" 
           onClick={() => navigate('/jobs?filter=negotiations')}
         >
-          View All Active Negotiations
+          View All Negotiations ({negotiations.length})
         </Button>
       )}
     </div>

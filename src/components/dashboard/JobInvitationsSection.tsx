@@ -24,7 +24,7 @@ export const JobInvitationsSection = () => {
   const loadJobInvitations = async () => {
     try {
       setLoading(true);
-      const data = await DashboardQueries.getJobInvitations(user!.id, 5);
+      const data = await DashboardQueries.getJobInvitations(user!.id, 20);
       setInvitations(data);
     } catch (error) {
       console.error('Error loading job invitations:', error);
@@ -54,7 +54,7 @@ export const JobInvitationsSection = () => {
 
   if (loading) {
     return (
-      <div className="text-center py-6">
+      <div className="text-center py-8">
         <p className="text-muted-foreground">Loading job invitations...</p>
       </div>
     );
@@ -63,7 +63,7 @@ export const JobInvitationsSection = () => {
   if (invitations.length === 0) {
     return (
       <Card>
-        <CardContent className="text-center py-6">
+        <CardContent className="text-center py-8">
           <Mail className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
           <p className="text-muted-foreground">No job invitations at the moment.</p>
           <p className="text-sm text-muted-foreground mt-2">
@@ -75,8 +75,8 @@ export const JobInvitationsSection = () => {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4">
+    <div className="space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         {invitations.map((invitation) => {
           const statusInfo = getInvitationStatus(invitation);
           const urgent = isUrgent(invitation);
@@ -84,45 +84,35 @@ export const JobInvitationsSection = () => {
           return (
             <Card 
               key={invitation.id} 
-              className={`cursor-pointer hover:shadow-md transition-shadow ${
+              className={`cursor-pointer hover:shadow-md transition-all duration-200 ${
                 urgent ? 'border-l-4 border-l-destructive' : 
                 statusInfo.status === 'New' ? 'border-l-4 border-l-primary' : ''
               }`}
               onClick={() => navigate(`/jobs/${invitation.job_id}`)}
             >
-              <CardContent className="pt-4">
-                <div className="flex justify-between items-start mb-3">
-                  <div className="flex-1">
-                    <h3 className="font-medium text-base mb-1">{invitation.job.job_title}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Practice Area: {invitation.job.practice_area_required}
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-2 items-end">
-                    <Badge variant={statusInfo.variant} className="text-xs">
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="font-medium text-sm line-clamp-1">{invitation.job.job_title}</h3>
+                  <div className="flex flex-col gap-1 items-end">
+                    <Badge variant={statusInfo.variant} className="text-xs px-2 py-0.5">
                       {statusInfo.status}
                     </Badge>
                     {urgent && (
-                      <Badge variant="destructive" className="text-xs">
+                      <Badge variant="destructive" className="text-xs px-2 py-0.5">
                         Urgent
                       </Badge>
                     )}
-                    <Badge variant={invitation.job.urgency_level === 'urgent' ? 'destructive' : 'secondary'} className="text-xs">
-                      {invitation.job.urgency_level}
-                    </Badge>
                   </div>
                 </div>
                 
-                <p className="text-sm text-muted-foreground mb-3">
-                  {invitation.job.job_description.length > 120 
-                    ? `${invitation.job.job_description.substring(0, 120)}...`
-                    : invitation.job.job_description}
+                <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
+                  {invitation.job.practice_area_required} • {invitation.job.job_description}
                 </p>
                 
-                <div className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-4">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-3">
                     <div className="flex items-center gap-1">
-                      <DollarSign className="h-4 w-4" />
+                      <DollarSign className="h-3 w-3" />
                       <span>
                         {invitation.job.payment_type === 'hourly' && invitation.job.hourly_rate 
                           ? `$${invitation.job.hourly_rate}/hr`
@@ -133,43 +123,28 @@ export const JobInvitationsSection = () => {
                     </div>
                     {invitation.job.timeline_deadline && (
                       <div className="flex items-center gap-1">
-                        <Clock className="h-4 w-4" />
+                        <Clock className="h-3 w-3" />
                         <span>Due: {new Date(invitation.job.timeline_deadline).toLocaleDateString()}</span>
                       </div>
                     )}
                   </div>
                   <span className="text-muted-foreground">
-                    Invited: {new Date(invitation.sent_at).toLocaleDateString()}
+                    {new Date(invitation.sent_at).toLocaleDateString()}
                   </span>
                 </div>
-                
-                {statusInfo.status === 'New' && (
-                  <div className="mt-3 pt-3 border-t">
-                    <Button 
-                      size="sm" 
-                      className="w-full"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/jobs/${invitation.job_id}`);
-                      }}
-                    >
-                      View Details & Respond
-                    </Button>
-                  </div>
-                )}
               </CardContent>
             </Card>
           );
         })}
       </div>
       
-      {invitations.length > 0 && (
+      {invitations.length > 12 && (
         <Button 
           variant="outline" 
           className="w-full" 
           onClick={() => navigate('/jobs?filter=invitations')}
         >
-          View All Job Invitations
+          View All Invitations ({invitations.length})
         </Button>
       )}
     </div>

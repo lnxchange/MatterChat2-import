@@ -5,7 +5,8 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, Briefcase, Mail, MessageCircle, Users } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DollarSign, Briefcase, Mail, MessageCircle, Users, Eye, TrendingUp } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { Job } from "@/types/domains";
 import { useToast } from "@/hooks/use-toast";
@@ -37,6 +38,12 @@ const Dashboard = () => {
   const { toast } = useToast();
   const [currentMatters, setCurrentMatters] = useState<Matter[]>([]);
   const [mattersLoading, setMattersLoading] = useState(true);
+  const [dashboardStats, setDashboardStats] = useState({
+    invitations: 0,
+    negotiations: 0,
+    jobPostings: 0,
+    matters: 0
+  });
 
   useEffect(() => {
     if (!user) {
@@ -44,7 +51,38 @@ const Dashboard = () => {
       return;
     }
     loadCurrentMatters();
+    loadDashboardStats();
   }, [user, navigate]);
+
+  const loadDashboardStats = async () => {
+    try {
+      // Get user's profile ID
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("user_id", user!.id)
+        .single();
+
+      if (profileError) return;
+
+      // Get counts for each section
+      const [invitationsResult, negotiationsResult, jobPostingsResult, mattersResult] = await Promise.allSettled([
+        supabase.from('job_distributions').select('id', { count: 'exact', head: true }).eq('member_id', profile.id),
+        supabase.from('job_responses').select('id', { count: 'exact', head: true }).eq('lawyer_id', profile.id).in('status', ['submitted', 'under_review']),
+        supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('posted_by', user!.id),
+        supabase.from('matters').select('id', { count: 'exact', head: true }).or(`instructing_lawyer_id.eq.${profile.id},responding_lawyer_id.eq.${profile.id}`)
+      ]);
+
+      setDashboardStats({
+        invitations: invitationsResult.status === 'fulfilled' ? invitationsResult.value.count || 0 : 0,
+        negotiations: negotiationsResult.status === 'fulfilled' ? negotiationsResult.value.count || 0 : 0,
+        jobPostings: jobPostingsResult.status === 'fulfilled' ? jobPostingsResult.value.count || 0 : 0,
+        matters: mattersResult.status === 'fulfilled' ? mattersResult.value.count || 0 : 0
+      });
+    } catch (error) {
+      console.error('Error loading dashboard stats:', error);
+    }
+  };
 
   const loadCurrentMatters = async () => {
     try {
@@ -122,147 +160,179 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Navigation */}
       <Navigation />
 
-      <div className="max-w-6xl mx-auto px-3 sm:px-6 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Welcome to Your Dashboard</h1>
-          <p className="text-muted-foreground">
-            Here's a quick overview of your current activity and opportunities
-          </p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        {/* Header with Stats Overview */}
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold mb-4">Dashboard</h1>
+          
+          {/* Quick Stats Cards */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <Card className="p-3">
+              <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-destructive" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Invitations</p>
+                  <p className="text-lg font-semibold">{dashboardStats.invitations}</p>
+                </div>
+              </div>
+            </Card>
+            
+            <Card className="p-3">
+              <div className="flex items-center gap-2">
+                <MessageCircle className="h-4 w-4 text-orange-500" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Negotiations</p>
+                  <p className="text-lg font-semibold">{dashboardStats.negotiations}</p>
+                </div>
+              </div>
+            </Card>
+            
+            <Card className="p-3">
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4 text-green-500" />
+                <div>
+                  <p className="text-xs text-muted-foreground">My Postings</p>
+                  <p className="text-lg font-semibold">{dashboardStats.jobPostings}</p>
+                </div>
+              </div>
+            </Card>
+            
+            <Card className="p-3">
+              <div className="flex items-center gap-2">
+                <Briefcase className="h-4 w-4 text-blue-500" />
+                <div>
+                  <p className="text-xs text-muted-foreground">Active Matters</p>
+                  <p className="text-lg font-semibold">{dashboardStats.matters}</p>
+                </div>
+              </div>
+            </Card>
+          </div>
         </div>
 
-        {/* Job Invitations Section - Priority 1 */}
-        <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-4 flex items-center">
-            <Mail className="h-6 w-6 mr-2" />
-            Job Invitations
-          </h2>
-          <JobInvitationsSection />
-        </section>
+        {/* Tabbed Interface */}
+        <Tabs defaultValue="invitations" className="w-full">
+          <TabsList className="grid w-full grid-cols-4 mb-6">
+            <TabsTrigger value="invitations" className="flex items-center gap-2">
+              <Mail className="h-4 w-4" />
+              Invitations
+              {dashboardStats.invitations > 0 && (
+                <Badge variant="destructive" className="ml-1 px-1.5 py-0.5 text-xs">
+                  {dashboardStats.invitations}
+                </Badge>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="negotiations" className="flex items-center gap-2">
+              <MessageCircle className="h-4 w-4" />
+              Negotiations
+              {dashboardStats.negotiations > 0 && (
+                <Badge variant="secondary" className="ml-1 px-1.5 py-0.5 text-xs">
+                  {dashboardStats.negotiations}
+                </Badge>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="postings" className="flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              My Postings
+            </TabsTrigger>
+            <TabsTrigger value="matters" className="flex items-center gap-2">
+              <Briefcase className="h-4 w-4" />
+              Matters
+            </TabsTrigger>
+          </TabsList>
 
-        {/* Active Negotiations Section - Priority 2 */}
-        <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-4 flex items-center">
-            <MessageCircle className="h-6 w-6 mr-2" />
-            Active Negotiations
-          </h2>
-          <ActiveNegotiationsSection />
-        </section>
+          <TabsContent value="invitations" className="space-y-4">
+            <JobInvitationsSection />
+          </TabsContent>
 
-        {/* My Job Postings Section - Priority 3 */}
-        <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-4 flex items-center">
-            <Users className="h-6 w-6 mr-2" />
-            My Job Postings
-          </h2>
-          <MyJobPostingsSection />
-        </section>
+          <TabsContent value="negotiations" className="space-y-4">
+            <ActiveNegotiationsSection />
+          </TabsContent>
 
-        {/* Current Matters Section - Priority 4 */}
-        <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-4 flex items-center">
-            <Briefcase className="h-6 w-6 mr-2" />
-            Current Matters
-          </h2>
-          {mattersLoading ? (
-            <div className="text-center py-6">
-              <p className="text-muted-foreground">Loading current matters...</p>
-            </div>
-          ) : currentMatters.length === 0 ? (
-            <Card>
-              <CardContent className="text-center py-6">
-                <p className="text-muted-foreground">No active matters at the moment.</p>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {currentMatters.map((matter) => (
-                <Card 
-                  key={matter.id} 
-                  className="cursor-pointer hover:shadow-md transition-shadow border-l-4 border-l-blue-500" 
-                  onClick={() => navigate(`/matters/${matter.id}`)}
-                >
-                  <CardContent className="pt-4">
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="font-medium text-sm">{matter.job.job_title}</h3>
-                      <Badge variant="default" className="text-xs bg-blue-100 text-blue-800">
-                        Active Matter
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground mb-2">
-                      {matter.job.job_description.length > 100 
-                        ? `${matter.job.job_description.substring(0, 100)}...`
-                        : matter.job.job_description}
-                    </p>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">
-                        Started: {new Date(matter.start_date).toLocaleDateString()}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <DollarSign className="h-3 w-3" />
-                        <span>
-                          {matter.job.payment_type === 'hourly' && matter.job.hourly_rate 
-                            ? `$${matter.job.hourly_rate}/hr`
-                            : matter.job.payment_type === 'fixed_price' && matter.job.fixed_budget 
-                            ? `$${matter.job.fixed_budget.toLocaleString()}`
-                            : 'Open'}
-                        </span>
+          <TabsContent value="postings" className="space-y-4">
+            <MyJobPostingsSection />
+          </TabsContent>
+
+          <TabsContent value="matters" className="space-y-4">
+            {mattersLoading ? (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">Loading current matters...</p>
+              </div>
+            ) : currentMatters.length === 0 ? (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <Briefcase className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <p className="text-muted-foreground">No active matters at the moment.</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {currentMatters.map((matter) => (
+                  <Card 
+                    key={matter.id} 
+                    className="cursor-pointer hover:shadow-md transition-all duration-200 border-l-4 border-l-blue-500" 
+                    onClick={() => navigate(`/matters/${matter.id}`)}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <h3 className="font-medium text-sm">{matter.job.job_title}</h3>
+                        <Badge variant="default" className="text-xs">
+                          Active
+                        </Badge>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </section>
+                      <p className="text-xs text-muted-foreground mb-3 line-clamp-2">
+                        {matter.job.job_description}
+                      </p>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">
+                          Started: {new Date(matter.start_date).toLocaleDateString()}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <DollarSign className="h-3 w-3" />
+                          <span>
+                            {matter.job.payment_type === 'hourly' && matter.job.hourly_rate 
+                              ? `$${matter.job.hourly_rate}/hr`
+                              : matter.job.payment_type === 'fixed_price' && matter.job.fixed_budget 
+                              ? `$${matter.job.fixed_budget.toLocaleString()}`
+                              : 'Open'}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
 
-        {/* Browse More Opportunities */}
-        <section className="mb-8">
-          <Card className="bg-accent hover:bg-accent/80 transition-colors cursor-pointer" onClick={() => navigate('/jobs')}>
-            <CardContent className="text-center py-6">
-              <CardTitle className="text-lg font-semibold mb-2">Browse More Opportunities</CardTitle>
-              <CardDescription className="text-sm text-muted-foreground mb-4">
-                Discover additional job opportunities on the job board
-              </CardDescription>
-              <Button variant="default">
-                View Job Board
+        {/* Quick Actions */}
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card className="bg-accent/50 hover:bg-accent/70 transition-colors cursor-pointer" onClick={() => navigate('/post-job')}>
+            <CardContent className="p-6 text-center">
+              <h3 className="font-semibold mb-2">Post a New Job</h3>
+              <p className="text-sm text-muted-foreground mb-3">
+                Create a job posting to find legal professionals
+              </p>
+              <Button variant="default" size="sm">
+                Get Started
               </Button>
             </CardContent>
           </Card>
-        </section>
 
-        {/* Quick Actions */}
-        <section>
-          <h2 className="text-2xl font-semibold mb-4">Quick Actions</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <Card className="bg-accent hover:bg-accent-foreground transition-colors">
-              <CardContent className="text-center py-6">
-                <CardTitle className="text-lg font-semibold mb-2">Post a New Job</CardTitle>
-                <CardDescription className="text-sm text-muted-foreground">
-                  Create a detailed brief for legal professionals to review and submit proposals
-                </CardDescription>
-                <Button variant="default" className="mt-4" onClick={() => navigate('/post-job')}>
-                  Get Started
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-accent hover:bg-accent-foreground transition-colors">
-              <CardContent className="text-center py-6">
-                <CardTitle className="text-lg font-semibold mb-2">Manage Your Profile</CardTitle>
-                <CardDescription className="text-sm text-muted-foreground">
-                  Update your profile information, preferences, and expertise
-                </CardDescription>
-                <Button variant="default" className="mt-4" onClick={() => navigate('/profile')}>
-                  Edit Profile
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
+          <Card className="bg-accent/50 hover:bg-accent/70 transition-colors cursor-pointer" onClick={() => navigate('/jobs')}>
+            <CardContent className="p-6 text-center">
+              <h3 className="font-semibold mb-2">Browse Opportunities</h3>
+              <p className="text-sm text-muted-foreground mb-3">
+                Discover new job opportunities on the job board
+              </p>
+              <Button variant="outline" size="sm">
+                View Jobs
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );
