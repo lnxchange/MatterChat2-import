@@ -1,6 +1,6 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, UserCheck, Ban, DollarSign, User, Eye } from "lucide-react";
+import { MessageSquare, UserCheck, Ban, DollarSign, User, Eye, CheckCircle } from "lucide-react";
 import { JobResponse } from "@/types/jobResponse";
 import { useNavigate } from "react-router-dom";
 
@@ -13,6 +13,7 @@ interface ResponseActionsSectionProps {
   onViewProfile: (lawyerId: string) => void;
   processingResponse: string | null;
   showViewNegotiation?: boolean;
+  onFinalizeJob?: (responseId: string, lawyerId: string) => void;
 }
 
 const ResponseActionsSection = ({
@@ -23,7 +24,8 @@ const ResponseActionsSection = ({
   onMessage,
   onViewProfile,
   processingResponse,
-  showViewNegotiation = false
+  showViewNegotiation = false,
+  onFinalizeJob
 }: ResponseActionsSectionProps) => {
   const navigate = useNavigate();
 
@@ -40,6 +42,36 @@ const ResponseActionsSection = ({
             <Eye className="h-4 w-4 mr-2" />
             View Negotiation
           </Button>
+        ) : response.negotiationStatus === 'accepted_awaiting_finalization' && onFinalizeJob ? (
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => onFinalizeJob(response.id, response.lawyer_id)}
+              disabled={processingResponse === response.id}
+              className="flex flex-col items-center justify-center h-auto py-2 px-3"
+            >
+              <div className="flex items-center gap-2">
+                <CheckCircle className="h-4 w-4" />
+                <span>Finalize Job</span>
+              </div>
+              <span className="text-xs text-foreground/80 mt-1">Create matter and begin work</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onCounterOffer(response)}
+              disabled={processingResponse === response.id}
+              className="flex flex-col items-center justify-center h-auto py-2 px-3"
+            >
+              <div className="flex items-center gap-2">
+                <DollarSign className="h-4 w-4" />
+                <span>Still Negotiate</span>
+              </div>
+              <span className="text-xs text-muted-foreground mt-1">Propose different terms</span>
+            </Button>
+          </div>
         ) : (
           <>
             <div className="flex flex-col sm:flex-row gap-2">

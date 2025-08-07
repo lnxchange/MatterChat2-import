@@ -45,4 +45,5 @@ export interface JobResponseCardProps {
   onMessage: (response: JobResponse) => void;
   onViewProfile: (lawyerId: string) => void;
   processingResponse: string | null;
+  onFinalizeJob?: (responseId: string, lawyerId: string) => void;
 }

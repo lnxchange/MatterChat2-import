@@ -12,6 +12,8 @@ const ResponseStatusBadge = ({ response }: ResponseStatusBadgeProps) => {
     if (response.status === 'rejected') return { variant: 'destructive', text: 'Rejected' };
     
     switch (response.negotiationStatus) {
+      case 'accepted_awaiting_finalization':
+        return { variant: 'default', text: 'Ready to Finalize' };
       case 'awaiting_your_response':
         return { variant: 'default', text: 'Your Turn' };
       case 'awaiting_lawyer_response':
@@ -27,7 +29,7 @@ const ResponseStatusBadge = ({ response }: ResponseStatusBadgeProps) => {
 
   return (
     <Badge variant={statusInfo.variant as any}>
-      {response.negotiationStatus === 'awaiting_your_response' && (
+      {(response.negotiationStatus === 'awaiting_your_response' || response.negotiationStatus === 'accepted_awaiting_finalization') && (
         <Clock className="h-3 w-3 mr-1" />
       )}
       {statusInfo.text}

@@ -130,9 +130,11 @@ const useJobResponses = (jobId: string | undefined) => {
 
         const currentResponse = thread.current_active_response;
         
-        // Determine negotiation status based on whose turn it is and thread status
+        // Determine negotiation status based on thread status first, then whose turn
         let negotiationStatus = "new_response";
-        if (currentResponse.status === "accepted") {
+        if (thread.thread_status === "accepted") {
+          negotiationStatus = "accepted_awaiting_finalization";
+        } else if (currentResponse.status === "accepted") {
           negotiationStatus = "accepted";
         } else if (currentResponse.status === "rejected") {
           negotiationStatus = "rejected";

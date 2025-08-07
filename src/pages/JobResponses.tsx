@@ -17,7 +17,8 @@ import {
   rejectJobResponse,
   submitCounterOffer,
   sendJobMessage,
-  getCounterOfferInitialData
+  getCounterOfferInitialData,
+  finalizeAcceptedJob
 } from "@/utils/jobResponseActions";
 
 const JobResponses = () => {
@@ -131,6 +132,33 @@ const JobResponses = () => {
     }
   };
 
+  const handleFinalizeJob = async (responseId: string, lawyerId: string) => {
+    if (!jobId || !job) return;
+    
+    setProcessingResponse(responseId);
+
+    try {
+      await finalizeAcceptedJob(responseId, lawyerId, jobId, job);
+
+      toast({
+        title: "Job Finalized",
+        description: "The job has been finalized and a matter has been created. Work can now begin."
+      });
+
+      // Navigate to the matter page
+      navigate(`/matters`);
+    } catch (error) {
+      console.error("Error finalizing job:", error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to finalize job. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setProcessingResponse(null);
+    }
+  };
+
   const handleSendMessage = async (messageContent: string, subject: string) => {
     if (!messageContent.trim() || !messagingResponse || !user?.id || !job) return;
 
@@ -209,6 +237,7 @@ const JobResponses = () => {
               onMessage={setMessagingResponse}
               onViewProfile={(lawyerId) => navigate(`/members/${lawyerId}`)}
               processingResponse={processingResponse}
+              onFinalizeJob={handleFinalizeJob}
             />
 
             {/* Dialogs */}

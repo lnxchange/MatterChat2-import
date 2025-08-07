@@ -11,6 +11,7 @@ interface ResponsesListProps {
   onMessage: (response: JobResponse) => void;
   onViewProfile: (lawyerId: string) => void;
   processingResponse: string | null;
+  onFinalizeJob?: (responseId: string, lawyerId: string) => void;
 }
 
 const ResponsesList = ({
@@ -21,7 +22,8 @@ const ResponsesList = ({
   onCounterOffer,
   onMessage,
   onViewProfile,
-  processingResponse
+  processingResponse,
+  onFinalizeJob
 }: ResponsesListProps) => {
   if (responses.length === 0) {
     return (
@@ -46,6 +48,7 @@ const ResponsesList = ({
           onMessage={onMessage}
           onViewProfile={onViewProfile}
           processingResponse={processingResponse}
+          onFinalizeJob={onFinalizeJob}
         />
       ))}
     </div>

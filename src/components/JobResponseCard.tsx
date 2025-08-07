@@ -18,7 +18,8 @@ const JobResponseCard = ({
   onCounterOffer,
   onMessage,
   onViewProfile,
-  processingResponse
+  processingResponse,
+  onFinalizeJob
 }: JobResponseCardProps) => {
   return (
     <Card key={response.id} className="border-l-4 border-l-primary animate-fade-in">
@@ -86,7 +87,8 @@ const JobResponseCard = ({
           onMessage={onMessage}
           onViewProfile={onViewProfile}
           processingResponse={processingResponse}
-          showViewNegotiation={true}
+          onFinalizeJob={onFinalizeJob}
+          showViewNegotiation={false}
         />
       </CardContent>
     </Card>

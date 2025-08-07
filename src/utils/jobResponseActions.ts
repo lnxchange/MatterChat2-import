@@ -482,6 +482,123 @@ export const generateMilestonesForJob = async (jobId: string, job: any) => {
   }
 };
 
+export const finalizeAcceptedJob = async (
+  responseId: string,
+  lawyerId: string,
+  jobId: string,
+  job: any
+) => {
+  console.log("finalizeAcceptedJob called with:", { responseId, lawyerId, jobId });
+  
+  try {
+    // Find the negotiation thread and update its finalization status
+    const { data: thread, error: threadError } = await supabase
+      .from("negotiation_threads")
+      .select("*")
+      .eq("job_id", jobId)
+      .eq("lawyer_id", lawyerId)
+      .eq("thread_status", "accepted")
+      .single();
+
+    if (threadError || !thread) {
+      throw new Error("Accepted negotiation thread not found");
+    }
+
+    // Get job poster's profile ID
+    const { data: jobPosterProfile, error: posterError } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("user_id", job.posted_by)
+      .single();
+
+    if (posterError) {
+      console.error("Error getting job poster profile:", posterError);
+      throw posterError;
+    }
+
+    // Create a matter for the finalized job
+    const { data: matterData, error: matterError } = await supabase
+      .from("matters")
+      .insert([{
+        job_id: jobId,
+        title: job.job_title,
+        description: job.job_description,
+        poster_profile_id: jobPosterProfile.id,
+        instructing_lawyer_id: jobPosterProfile.id,
+        responding_lawyer_id: lawyerId,
+        accepted_response_id: responseId,
+        start_date: new Date().toISOString().split('T')[0],
+        status: 'active',
+        last_activity_at: new Date().toISOString()
+      }])
+      .select()
+      .single();
+
+    if (matterError) {
+      console.error("Error creating matter:", matterError);
+      throw matterError;
+    }
+
+    // Update job to link to the matter and change status to completed
+    const { error: jobUpdateError } = await supabase
+      .from("jobs")
+      .update({ 
+        matter_id: matterData.id,
+        job_status: "completed"
+      })
+      .eq("id", jobId);
+
+    if (jobUpdateError) {
+      console.error("Error linking job to matter:", jobUpdateError);
+      throw jobUpdateError;
+    }
+
+    // Add the accepting lawyer to matter participants
+    const { error: participantError } = await supabase
+      .from("matter_participants")
+      .insert([{
+        matter_id: matterData.id,
+        lawyer_profile_id: lawyerId,
+        role: 'lead_lawyer',
+        joined_via_job_id: jobId
+      }]);
+
+    if (participantError) {
+      console.error("Error adding matter participant:", participantError);
+      throw participantError;
+    }
+
+    // Update negotiation thread to finalized status (optional custom status)
+    const { error: finalThreadUpdateError } = await supabase
+      .from("negotiation_threads")
+      .update({ thread_status: "accepted" }) // Keep as accepted, matter creation indicates finalization
+      .eq("id", thread.id);
+
+    if (finalThreadUpdateError) {
+      console.error("Error finalizing negotiation thread:", finalThreadUpdateError);
+      throw finalThreadUpdateError;
+    }
+
+    // Create notification for the lawyer
+    await supabase
+      .from("notifications")
+      .insert([{
+        user_id: lawyerId,
+        title: "Job Finalized",
+        content: `The job "${job.job_title}" has been finalized. You can now begin work on the matter.`,
+        type: "job_finalized",
+        related_id: matterData.id
+      }]);
+
+    console.log("Job finalization completed successfully");
+    return matterData;
+    
+  } catch (error) {
+    console.error("finalizeAcceptedJob failed:", error);
+    throw error;
+  }
+};
+
 export const getCounterOfferInitialData = (response: JobResponse | null) => ({
   payment_type: response?.payment_type as "hourly" | "fixed_price" || "hourly",
   proposed_rate: response?.proposed_rate?.toString() || "",
