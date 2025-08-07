@@ -115,6 +115,82 @@ export type Database = {
           },
         ]
       }
+      document_chunks: {
+        Row: {
+          chunk_embedding: string | null
+          chunk_index: number
+          chunk_text: string
+          created_at: string
+          document_id: string
+          id: string
+        }
+        Insert: {
+          chunk_embedding?: string | null
+          chunk_index: number
+          chunk_text: string
+          created_at?: string
+          document_id: string
+          id?: string
+        }
+        Update: {
+          chunk_embedding?: string | null
+          chunk_index?: number
+          chunk_text?: string
+          created_at?: string
+          document_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_chunks_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "indexed_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_entities: {
+        Row: {
+          confidence: number | null
+          created_at: string
+          document_id: string
+          entity_type: string
+          entity_value: string
+          id: string
+          position_end: number | null
+          position_start: number | null
+        }
+        Insert: {
+          confidence?: number | null
+          created_at?: string
+          document_id: string
+          entity_type: string
+          entity_value: string
+          id?: string
+          position_end?: number | null
+          position_start?: number | null
+        }
+        Update: {
+          confidence?: number | null
+          created_at?: string
+          document_id?: string
+          entity_type?: string
+          entity_value?: string
+          id?: string
+          position_end?: number | null
+          position_start?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_entities_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "indexed_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_parsing_logs: {
         Row: {
           created_at: string
@@ -165,6 +241,56 @@ export type Database = {
             columns: ["performed_by_profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_processing_queue: {
+        Row: {
+          attempts: number | null
+          completed_at: string | null
+          created_at: string
+          document_id: string
+          error_message: string | null
+          id: string
+          max_attempts: number | null
+          priority: number | null
+          processing_type: string
+          started_at: string | null
+          status: string | null
+        }
+        Insert: {
+          attempts?: number | null
+          completed_at?: string | null
+          created_at?: string
+          document_id: string
+          error_message?: string | null
+          id?: string
+          max_attempts?: number | null
+          priority?: number | null
+          processing_type: string
+          started_at?: string | null
+          status?: string | null
+        }
+        Update: {
+          attempts?: number | null
+          completed_at?: string | null
+          created_at?: string
+          document_id?: string
+          error_message?: string | null
+          id?: string
+          max_attempts?: number | null
+          priority?: number | null
+          processing_type?: string
+          started_at?: string | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_processing_queue_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "indexed_documents"
             referencedColumns: ["id"]
           },
         ]
@@ -404,6 +530,63 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      indexed_documents: {
+        Row: {
+          content_embedding: string | null
+          content_text: string | null
+          created_at: string
+          document_hash: string | null
+          file_name: string
+          file_size: number | null
+          file_type: string | null
+          file_url: string
+          id: string
+          last_modified: string | null
+          matter_id: string
+          processing_error: string | null
+          processing_status: string | null
+          sharepoint_id: string | null
+          sharepoint_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          content_embedding?: string | null
+          content_text?: string | null
+          created_at?: string
+          document_hash?: string | null
+          file_name: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url: string
+          id?: string
+          last_modified?: string | null
+          matter_id: string
+          processing_error?: string | null
+          processing_status?: string | null
+          sharepoint_id?: string | null
+          sharepoint_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          content_embedding?: string | null
+          content_text?: string | null
+          created_at?: string
+          document_hash?: string | null
+          file_name?: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string
+          id?: string
+          last_modified?: string | null
+          matter_id?: string
+          processing_error?: string | null
+          processing_status?: string | null
+          sharepoint_id?: string | null
+          sharepoint_url?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       job_distributions: {
         Row: {
@@ -2015,6 +2198,209 @@ export type Database = {
           },
         ]
       }
+      sharepoint_credentials: {
+        Row: {
+          access_token_encrypted: string
+          client_id: string
+          created_at: string
+          created_by_profile_id: string | null
+          id: string
+          matter_id: string
+          refresh_token_encrypted: string
+          scope: string
+          tenant_id: string
+          token_expires_at: string
+          updated_at: string
+        }
+        Insert: {
+          access_token_encrypted: string
+          client_id: string
+          created_at?: string
+          created_by_profile_id?: string | null
+          id?: string
+          matter_id: string
+          refresh_token_encrypted: string
+          scope?: string
+          tenant_id: string
+          token_expires_at: string
+          updated_at?: string
+        }
+        Update: {
+          access_token_encrypted?: string
+          client_id?: string
+          created_at?: string
+          created_by_profile_id?: string | null
+          id?: string
+          matter_id?: string
+          refresh_token_encrypted?: string
+          scope?: string
+          tenant_id?: string
+          token_expires_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_sharepoint_credentials_matter"
+            columns: ["matter_id"]
+            isOneToOne: true
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sharepoint_sites: {
+        Row: {
+          created_at: string
+          created_by_profile_id: string | null
+          document_library_name: string | null
+          id: string
+          last_sync_at: string | null
+          matter_id: string
+          site_name: string
+          site_url: string
+          sync_enabled: boolean
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by_profile_id?: string | null
+          document_library_name?: string | null
+          id?: string
+          last_sync_at?: string | null
+          matter_id: string
+          site_name: string
+          site_url: string
+          sync_enabled?: boolean
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by_profile_id?: string | null
+          document_library_name?: string | null
+          id?: string
+          last_sync_at?: string | null
+          matter_id?: string
+          site_name?: string
+          site_url?: string
+          sync_enabled?: boolean
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_sharepoint_sites_matter"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sharepoint_sync_logs: {
+        Row: {
+          completed_at: string | null
+          documents_added: number | null
+          documents_failed: number | null
+          documents_processed: number | null
+          documents_updated: number | null
+          error_details: Json | null
+          id: string
+          initiated_by_profile_id: string | null
+          site_id: string
+          started_at: string
+          status: string
+          sync_cursor: string | null
+          sync_type: string
+        }
+        Insert: {
+          completed_at?: string | null
+          documents_added?: number | null
+          documents_failed?: number | null
+          documents_processed?: number | null
+          documents_updated?: number | null
+          error_details?: Json | null
+          id?: string
+          initiated_by_profile_id?: string | null
+          site_id: string
+          started_at?: string
+          status: string
+          sync_cursor?: string | null
+          sync_type: string
+        }
+        Update: {
+          completed_at?: string | null
+          documents_added?: number | null
+          documents_failed?: number | null
+          documents_processed?: number | null
+          documents_updated?: number | null
+          error_details?: Json | null
+          id?: string
+          initiated_by_profile_id?: string | null
+          site_id?: string
+          started_at?: string
+          status?: string
+          sync_cursor?: string | null
+          sync_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_sharepoint_sync_logs_site"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sharepoint_sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sharepoint_webhooks: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          last_notification_at: string | null
+          notification_url: string
+          resource_path: string
+          site_id: string
+          status: string
+          subscription_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          last_notification_at?: string | null
+          notification_url: string
+          resource_path: string
+          site_id: string
+          status?: string
+          subscription_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          last_notification_at?: string | null
+          notification_url?: string
+          resource_path?: string
+          site_id?: string
+          status?: string
+          subscription_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_sharepoint_webhooks_site"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sharepoint_sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       threat_detections: {
         Row: {
           alert_id: string | null
@@ -2286,6 +2672,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      binary_quantize: {
+        Args: { "": string } | { "": unknown }
+        Returns: unknown
+      }
       calculate_security_metrics: {
         Args: { p_period_type?: string; p_start_time?: string }
         Returns: undefined
@@ -2315,9 +2705,29 @@ export type Database = {
         }
         Returns: string
       }
+      extract_legal_entities: {
+        Args: { document_text: string }
+        Returns: Json
+      }
       get_current_user_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
+      }
+      halfvec_avg: {
+        Args: { "": number[] }
+        Returns: unknown
+      }
+      halfvec_out: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      halfvec_send: {
+        Args: { "": unknown }
+        Returns: string
+      }
+      halfvec_typmod_in: {
+        Args: { "": unknown[] }
+        Returns: number
       }
       has_role: {
         Args: {
@@ -2325,6 +2735,68 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
         }
         Returns: boolean
+      }
+      hnsw_bit_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      hnsw_halfvec_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      hnsw_sparsevec_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      hnswhandler: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      hybrid_document_search: {
+        Args: {
+          search_query: string
+          query_embedding?: string
+          matter_filter?: string
+          similarity_threshold?: number
+          text_weight?: number
+          semantic_weight?: number
+          max_results?: number
+        }
+        Returns: {
+          id: string
+          file_name: string
+          file_type: string
+          file_size: number
+          last_modified: string
+          sharepoint_id: string
+          sharepoint_url: string
+          content_text: string
+          processing_status: string
+          matter_id: string
+          text_score: number
+          semantic_score: number
+          combined_score: number
+        }[]
+      }
+      ivfflat_bit_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      ivfflat_halfvec_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      ivfflathandler: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      l2_norm: {
+        Args: { "": unknown } | { "": unknown }
+        Returns: number
+      }
+      l2_normalize: {
+        Args: { "": string } | { "": unknown } | { "": unknown }
+        Returns: unknown
       }
       log_document_action: {
         Args: {
@@ -2379,13 +2851,73 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      search_documents_by_embedding: {
+        Args: {
+          query_embedding: string
+          similarity_threshold?: number
+          max_results?: number
+        }
+        Returns: {
+          id: string
+          file_name: string
+          file_type: string
+          file_size: number
+          last_modified: string
+          sharepoint_id: string
+          sharepoint_url: string
+          content_text: string
+          processing_status: string
+          matter_id: string
+          similarity_score: number
+        }[]
+      }
       should_refresh_immediately: {
         Args: { refresh_interval?: unknown }
         Returns: boolean
       }
+      sparsevec_out: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      sparsevec_send: {
+        Args: { "": unknown }
+        Returns: string
+      }
+      sparsevec_typmod_in: {
+        Args: { "": unknown[] }
+        Returns: number
+      }
       trigger_automated_response: {
         Args: { p_alert_id: string }
         Returns: boolean
+      }
+      update_document_entities: {
+        Args: { doc_id: string; document_text: string }
+        Returns: undefined
+      }
+      vector_avg: {
+        Args: { "": number[] }
+        Returns: string
+      }
+      vector_dims: {
+        Args: { "": string } | { "": unknown }
+        Returns: number
+      }
+      vector_norm: {
+        Args: { "": string }
+        Returns: number
+      }
+      vector_out: {
+        Args: { "": string }
+        Returns: unknown
+      }
+      vector_send: {
+        Args: { "": string }
+        Returns: string
+      }
+      vector_typmod_in: {
+        Args: { "": unknown[] }
+        Returns: number
       }
     }
     Enums: {
