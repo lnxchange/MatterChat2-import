@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DollarSign, Briefcase, Mail, MessageCircle, Users, Eye, TrendingUp } from "lucide-react";
+import { DollarSign, Briefcase, Mail, MessageCircle, Users, Eye, TrendingUp, Plus, Search } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { Job } from "@/types/domains";
 import { useToast } from "@/hooks/use-toast";
@@ -165,7 +165,19 @@ const Dashboard = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
         {/* Header with Stats Overview */}
         <div className="mb-6">
-          <h1 className="text-2xl font-bold mb-4">Dashboard</h1>
+          <div className="flex items-center justify-between mb-4">
+            <h1 className="text-2xl font-bold">Dashboard</h1>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" onClick={() => navigate('/post-job')}>
+                <Plus className="h-4 w-4 mr-1" />
+                Post Job
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => navigate('/jobs')}>
+                <Search className="h-4 w-4 mr-1" />
+                Browse Jobs
+              </Button>
+            </div>
+          </div>
           
           {/* Quick Stats Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
@@ -306,33 +318,6 @@ const Dashboard = () => {
             )}
           </TabsContent>
         </Tabs>
-
-        {/* Quick Actions */}
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Card className="bg-accent/50 hover:bg-accent/70 transition-colors cursor-pointer" onClick={() => navigate('/post-job')}>
-            <CardContent className="p-6 text-center">
-              <h3 className="font-semibold mb-2">Post a New Job</h3>
-              <p className="text-sm text-muted-foreground mb-3">
-                Create a job posting to find legal professionals
-              </p>
-              <Button variant="default" size="sm">
-                Get Started
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-accent/50 hover:bg-accent/70 transition-colors cursor-pointer" onClick={() => navigate('/jobs')}>
-            <CardContent className="p-6 text-center">
-              <h3 className="font-semibold mb-2">Browse Opportunities</h3>
-              <p className="text-sm text-muted-foreground mb-3">
-                Discover new job opportunities on the job board
-              </p>
-              <Button variant="outline" size="sm">
-                View Jobs
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
       </div>
     </div>
   );
