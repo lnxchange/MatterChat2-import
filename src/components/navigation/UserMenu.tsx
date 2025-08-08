@@ -7,7 +7,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Settings, LogOut } from "lucide-react";
+import { Settings, LogOut, Shield } from "lucide-react";
+import { useRole } from "@/hooks/useRole";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,6 +21,7 @@ interface Profile {
 
 export function UserMenu() {
   const { signOut, user } = useAuth();
+  const { isAdmin, isModerator } = useRole();
   const [profile, setProfile] = useState<Profile | null>(null);
 
   useEffect(() => {
@@ -72,6 +74,15 @@ export function UserMenu() {
             Account Settings
           </Link>
         </DropdownMenuItem>
+        
+        {(isAdmin || isModerator) && (
+          <DropdownMenuItem asChild>
+            <Link to="/security" className="flex items-center gap-2 w-full">
+              <Shield className="h-4 w-4" />
+              Security Dashboard
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={signOut} className="flex items-center gap-2 text-destructive">
           <LogOut className="h-4 w-4" />

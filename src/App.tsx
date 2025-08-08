@@ -23,6 +23,7 @@ import JobNegotiation from "./pages/JobNegotiation";
 import JobPosterNegotiation from "./pages/JobPosterNegotiation";
 import MatterDetails from "./pages/MatterDetails";
 import Matters from "./pages/Matters";
+import SecuritySettings from "./pages/SecuritySettings";
 import NotFound from "./pages/NotFound";
 import RedirectToCorrectNegotiation from "./components/RedirectToCorrectNegotiation";
 
@@ -55,6 +56,7 @@ const App = () => (
               <Route path="/profile" element={<Profile />} />
               <Route path="/matters" element={<Matters />} />
               <Route path="/matters/:matterId" element={<MatterDetails />} />
+              <Route path="/security" element={<SecuritySettings />} />
               {/* Legacy redirect for old job-negotiation URLs */}
               <Route path="/job-negotiation/:jobId" element={<RedirectToCorrectNegotiation />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

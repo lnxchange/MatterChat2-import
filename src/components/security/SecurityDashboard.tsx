@@ -25,13 +25,14 @@ import { SecurityAlertsPanel } from './SecurityAlertsPanel';
 import { SecurityIncidentsPanel } from './SecurityIncidentsPanel';
 import { SecurityMetricsPanel } from './SecurityMetricsPanel';
 import { AdvancedSecurityPanel } from './AdvancedSecurityPanel';
+import { SessionsPanel } from './SessionsPanel';
+import { ProductionModeSettings } from './ProductionModeSettings';
 import { useSecurity } from '@/hooks/useSecurity';
 import { useSecurityMetrics } from '@/hooks/useSecurityMetrics';
 import { useSecurityAlerts } from '@/hooks/useSecurityAlerts';
 import { useSecurityIncidents } from '@/hooks/useSecurityIncidents';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
-import { SessionsPanel } from './SessionsPanel';
 
 export function SecurityDashboard() {
   const { 
@@ -331,15 +332,7 @@ export function SecurityDashboard() {
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Security Settings</CardTitle>
-              <CardDescription>Configure your security preferences</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">Security settings will be available here.</p>
-            </CardContent>
-          </Card>
+          <ProductionModeSettings />
         </TabsContent>
 
         <TabsContent value="sessions" className="space-y-6">
