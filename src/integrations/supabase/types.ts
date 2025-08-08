@@ -988,6 +988,91 @@ export type Database = {
           },
         ]
       }
+      matter_change_approvals: {
+        Row: {
+          approver_role: string
+          approver_user_id: string
+          comments: string | null
+          decided_at: string
+          decision: string
+          id: string
+          request_id: string
+        }
+        Insert: {
+          approver_role: string
+          approver_user_id: string
+          comments?: string | null
+          decided_at?: string
+          decision: string
+          id?: string
+          request_id: string
+        }
+        Update: {
+          approver_role?: string
+          approver_user_id?: string
+          comments?: string | null
+          decided_at?: string
+          decision?: string
+          id?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matter_change_approvals_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "matter_change_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      matter_change_requests: {
+        Row: {
+          change_payload: Json
+          created_at: string
+          id: string
+          implemented_at: string | null
+          implemented_by: string | null
+          matter_id: string
+          requested_by_user_id: string
+          review_notes: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          change_payload?: Json
+          created_at?: string
+          id?: string
+          implemented_at?: string | null
+          implemented_by?: string | null
+          matter_id: string
+          requested_by_user_id: string
+          review_notes?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          change_payload?: Json
+          created_at?: string
+          id?: string
+          implemented_at?: string | null
+          implemented_by?: string | null
+          matter_id?: string
+          requested_by_user_id?: string
+          review_notes?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matter_change_requests_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       matter_documents: {
         Row: {
           access_level: string | null
@@ -1154,16 +1239,20 @@ export type Database = {
         Row: {
           accepted_response_id: string | null
           actual_completion_date: string | null
+          billing_type: string | null
           created_at: string | null
           description: string | null
           estimated_completion_date: string | null
           final_amount: number | null
+          hourly_rate: number | null
           id: string
           instructing_lawyer_id: string | null
           job_id: string | null
           last_activity_at: string | null
+          payment_terms: string | null
           poster_profile_id: string | null
           responding_lawyer_id: string | null
+          sow_version: number
           start_date: string | null
           status: string | null
           title: string | null
@@ -1172,16 +1261,20 @@ export type Database = {
         Insert: {
           accepted_response_id?: string | null
           actual_completion_date?: string | null
+          billing_type?: string | null
           created_at?: string | null
           description?: string | null
           estimated_completion_date?: string | null
           final_amount?: number | null
+          hourly_rate?: number | null
           id?: string
           instructing_lawyer_id?: string | null
           job_id?: string | null
           last_activity_at?: string | null
+          payment_terms?: string | null
           poster_profile_id?: string | null
           responding_lawyer_id?: string | null
+          sow_version?: number
           start_date?: string | null
           status?: string | null
           title?: string | null
@@ -1190,16 +1283,20 @@ export type Database = {
         Update: {
           accepted_response_id?: string | null
           actual_completion_date?: string | null
+          billing_type?: string | null
           created_at?: string | null
           description?: string | null
           estimated_completion_date?: string | null
           final_amount?: number | null
+          hourly_rate?: number | null
           id?: string
           instructing_lawyer_id?: string | null
           job_id?: string | null
           last_activity_at?: string | null
+          payment_terms?: string | null
           poster_profile_id?: string | null
           responding_lawyer_id?: string | null
+          sow_version?: number
           start_date?: string | null
           status?: string | null
           title?: string | null
@@ -1627,6 +1724,8 @@ export type Database = {
           matter_id: string | null
           milestone_type: string | null
           paid_at: string | null
+          parent_change_request_id: string | null
+          sow_version: number
           status: string | null
           stripe_payment_intent_id: string | null
           updated_at: string | null
@@ -1640,6 +1739,8 @@ export type Database = {
           matter_id?: string | null
           milestone_type?: string | null
           paid_at?: string | null
+          parent_change_request_id?: string | null
+          sow_version?: number
           status?: string | null
           stripe_payment_intent_id?: string | null
           updated_at?: string | null
@@ -1653,6 +1754,8 @@ export type Database = {
           matter_id?: string | null
           milestone_type?: string | null
           paid_at?: string | null
+          parent_change_request_id?: string | null
+          sow_version?: number
           status?: string | null
           stripe_payment_intent_id?: string | null
           updated_at?: string | null
@@ -1663,6 +1766,13 @@ export type Database = {
             columns: ["matter_id"]
             isOneToOne: false
             referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_milestones_parent_change_request_id_fkey"
+            columns: ["parent_change_request_id"]
+            isOneToOne: false
+            referencedRelation: "matter_change_requests"
             referencedColumns: ["id"]
           },
         ]
@@ -2844,6 +2954,10 @@ export type Database = {
           semantic_score: number
           combined_score: number
         }[]
+      }
+      implement_change_request: {
+        Args: { p_request_id: string }
+        Returns: string
       }
       ivfflat_bit_support: {
         Args: { "": unknown }
