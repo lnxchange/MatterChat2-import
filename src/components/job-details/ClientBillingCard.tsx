@@ -64,7 +64,21 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
     }
   };
 
-  useEffect(() => { loadBills(); }, []);
+  const loadPayouts = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('lawyer_payouts')
+        .select('id, job_id, matter_id, lawyer_id, amount, currency, status, created_at, paid_at')
+        .eq('job_id', jobId)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      setPayouts(data || []);
+    } catch (err) {
+      console.error('Failed to load payouts', err);
+    }
+  };
+
+  useEffect(() => { (async () => { await loadBills(); await loadPayouts(); })(); }, []);
 
   const createPayoutsForBill = async (billId: string) => {
     // Avoid duplicates
@@ -188,9 +202,25 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
 
       toast({ title: "Marked as paid", description: "Bill paid, payouts created and milestones released" });
       await loadBills();
+      await loadPayouts();
     } catch (err) {
       console.error("Failed to mark paid", err);
       toast({ title: "Error", description: "Failed to process bill payment", variant: "destructive" });
+    }
+  };
+
+  const markPayoutPaid = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('lawyer_payouts')
+        .update({ status: 'paid', paid_at: new Date().toISOString() })
+        .eq('id', id);
+      if (error) throw error;
+      toast({ title: 'Payout marked paid' });
+      await loadPayouts();
+    } catch (err) {
+      console.error('Failed to mark payout paid', err);
+      toast({ title: 'Error', description: 'Failed to mark payout as paid', variant: 'destructive' });
     }
   };
 
@@ -245,6 +275,29 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
                   <Button size="sm" variant="outline" onClick={() => markPaid(b.id)}>Mark Paid</Button>
                 ) : (
                   <span className="text-xs text-muted-foreground">Paid {b.paid_at ? new Date(b.paid_at).toLocaleDateString() : ""}</span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-2 mt-6">
+          <div className="text-sm text-muted-foreground">Payouts: {payouts.length}</div>
+          {payouts.map(p => (
+            <div key={p.id} className="flex items-center justify-between rounded-lg border p-3">
+              <div className="space-y-1">
+                <div className="text-sm font-medium">{p.currency.toUpperCase()} ${p.amount}</div>
+                <div className="text-xs text-muted-foreground">
+                  Status: {p.status}
+                  {p.created_at ? ` · Created: ${new Date(p.created_at).toLocaleDateString()}` : ""}
+                  {p.paid_at ? ` · Paid: ${new Date(p.paid_at).toLocaleDateString()}` : ""}
+                </div>
+              </div>
+              <div>
+                {p.status !== 'paid' ? (
+                  <Button size="sm" variant="outline" onClick={() => markPayoutPaid(p.id)}>Mark Payout Paid</Button>
+                ) : (
+                  <span className="text-xs text-muted-foreground">Paid</span>
                 )}
               </div>
             </div>
