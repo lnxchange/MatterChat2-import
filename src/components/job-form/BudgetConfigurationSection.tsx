@@ -1,6 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { FormSection } from "./FormSection";
 import { BudgetConfiguration } from "@/types/domains/job-form.types";
 import { MilestoneBuilder } from "./MilestoneBuilder";
@@ -147,6 +148,32 @@ export function BudgetConfigurationSection({
           <p className="text-sm text-muted-foreground mt-1">
             This determines when invoices must be paid after they're issued (applies to all milestone payments)
           </p>
+        </div>
+
+        {/* Advanced billing flags */}
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="flex items-center justify-between rounded-lg border p-3">
+            <div>
+              <Label htmlFor="client_payment_contingent">Release only after end-client pays</Label>
+              <p className="text-sm text-muted-foreground">Hold milestone release until your client has paid their bill</p>
+            </div>
+            <Switch
+              id="client_payment_contingent"
+              checked={!!data.client_payment_contingent}
+              onCheckedChange={(checked) => onUpdate('client_payment_contingent', checked)}
+            />
+          </div>
+          <div className="flex items-center justify-between rounded-lg border p-3">
+            <div>
+              <Label htmlFor="fee_split_enabled">Enable fee split on client bill</Label>
+              <p className="text-sm text-muted-foreground">Configure split after posting or during negotiation</p>
+            </div>
+            <Switch
+              id="fee_split_enabled"
+              checked={!!data.fee_split_enabled}
+              onCheckedChange={(checked) => onUpdate('fee_split_enabled', checked)}
+            />
+          </div>
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">

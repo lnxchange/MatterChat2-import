@@ -43,7 +43,10 @@ const initialFormData: JobFormData = {
     auto_approval_limit: 0,
     categories: []
   },
-  estimated_expenses: 0
+  estimated_expenses: 0,
+  // Advanced billing flags
+  client_payment_contingent: false,
+  fee_split_enabled: false
 };
 
 function jobFormReducer(state: JobFormData, action: JobFormAction): JobFormData {

@@ -23,6 +23,9 @@ export interface Job {
   invoice_payment_terms: string | null;
   milestone_breakdown_strategy: string | null;
   upfront_percentage: number | null;
+  // Advanced billing flags
+  client_payment_contingent?: boolean | null;
+  fee_split_enabled?: boolean | null;
   
   // Timeline
   estimated_hours: number | null;
@@ -92,6 +95,9 @@ export interface CreateJobRequest {
   estimated_expenses?: number;
   expense_policy?: import('./milestone.types').ExpensePolicy;
   distribution_method?: string;
+  // Advanced billing flags (job-level terms)
+  client_payment_contingent?: boolean;
+  fee_split_enabled?: boolean;
 }
 
 export interface UpdateJobRequest extends Partial<CreateJobRequest> {

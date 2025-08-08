@@ -29,6 +29,9 @@ export interface JobFormData {
   invoice_payment_terms: InvoicePaymentTerms;
   milestone_breakdown_strategy: MilestoneBreakdownStrategy;
   upfront_percentage?: number;
+  // Advanced billing flags
+  client_payment_contingent: boolean;
+  fee_split_enabled: boolean;
   distribution_method: "selected_members" | "jobs_board" | "both";
   selected_members: string[];
   post_to_jobs_board: boolean;
@@ -57,6 +60,9 @@ export interface BudgetConfiguration {
   expenses: JobExpense[];
   expense_policy: ExpensePolicy;
   estimated_expenses: number;
+  // Advanced billing flags
+  client_payment_contingent: boolean;
+  fee_split_enabled: boolean;
 }
 
 export interface BasicJobInformation {

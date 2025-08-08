@@ -58,6 +58,54 @@ export type Database = {
           },
         ]
       }
+      client_bills: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          due_at: string | null
+          id: string
+          invoice_number: string | null
+          issued_at: string
+          job_id: string
+          matter_id: string | null
+          metadata: Json
+          paid_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          due_at?: string | null
+          id?: string
+          invoice_number?: string | null
+          issued_at?: string
+          job_id: string
+          matter_id?: string | null
+          metadata?: Json
+          paid_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          due_at?: string | null
+          id?: string
+          invoice_number?: string | null
+          issued_at?: string
+          job_id?: string
+          matter_id?: string | null
+          metadata?: Json
+          paid_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       conversation_messages: {
         Row: {
           content: string
@@ -502,6 +550,45 @@ export type Database = {
           },
         ]
       }
+      fee_split_rules: {
+        Row: {
+          beneficiary_profile_id: string | null
+          beneficiary_role: string
+          cap_amount: number | null
+          created_at: string
+          fixed_amount: number | null
+          id: string
+          job_id: string
+          notes: string | null
+          percentage: number
+          updated_at: string
+        }
+        Insert: {
+          beneficiary_profile_id?: string | null
+          beneficiary_role?: string
+          cap_amount?: number | null
+          created_at?: string
+          fixed_amount?: number | null
+          id?: string
+          job_id: string
+          notes?: string | null
+          percentage: number
+          updated_at?: string
+        }
+        Update: {
+          beneficiary_profile_id?: string | null
+          beneficiary_role?: string
+          cap_amount?: number | null
+          created_at?: string
+          fixed_amount?: number | null
+          id?: string
+          job_id?: string
+          notes?: string | null
+          percentage?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       incident_timeline: {
         Row: {
           action_details: Json | null
@@ -843,6 +930,7 @@ export type Database = {
           budget_range_min: number | null
           client_industry: string | null
           client_name_coded: string | null
+          client_payment_contingent: boolean
           communication_preferences: string | null
           confidentiality_level:
             | Database["public"]["Enums"]["confidentiality_level"]
@@ -853,6 +941,7 @@ export type Database = {
           estimated_expenses: number | null
           estimated_hours: number | null
           expense_policy: Json | null
+          fee_split_enabled: boolean
           fixed_budget: number | null
           hourly_rate: number | null
           hourly_rate_max: number | null
@@ -890,6 +979,7 @@ export type Database = {
           budget_range_min?: number | null
           client_industry?: string | null
           client_name_coded?: string | null
+          client_payment_contingent?: boolean
           communication_preferences?: string | null
           confidentiality_level?:
             | Database["public"]["Enums"]["confidentiality_level"]
@@ -900,6 +990,7 @@ export type Database = {
           estimated_expenses?: number | null
           estimated_hours?: number | null
           expense_policy?: Json | null
+          fee_split_enabled?: boolean
           fixed_budget?: number | null
           hourly_rate?: number | null
           hourly_rate_max?: number | null
@@ -937,6 +1028,7 @@ export type Database = {
           budget_range_min?: number | null
           client_industry?: string | null
           client_name_coded?: string | null
+          client_payment_contingent?: boolean
           communication_preferences?: string | null
           confidentiality_level?:
             | Database["public"]["Enums"]["confidentiality_level"]
@@ -947,6 +1039,7 @@ export type Database = {
           estimated_expenses?: number | null
           estimated_hours?: number | null
           expense_policy?: Json | null
+          fee_split_enabled?: boolean
           fixed_budget?: number | null
           hourly_rate?: number | null
           hourly_rate_max?: number | null
@@ -987,6 +1080,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      lawyer_payouts: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          job_id: string | null
+          lawyer_id: string
+          matter_id: string | null
+          notes: string | null
+          paid_at: string | null
+          source_client_bill_id: string | null
+          status: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          id?: string
+          job_id?: string | null
+          lawyer_id: string
+          matter_id?: string | null
+          notes?: string | null
+          paid_at?: string | null
+          source_client_bill_id?: string | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          job_id?: string | null
+          lawyer_id?: string
+          matter_id?: string | null
+          notes?: string | null
+          paid_at?: string | null
+          source_client_bill_id?: string | null
+          status?: string
+        }
+        Relationships: []
       }
       matter_change_approvals: {
         Row: {
@@ -1488,42 +1623,57 @@ export type Database = {
       milestones: {
         Row: {
           amount: number
+          approved_at: string | null
+          approved_by: string | null
           created_at: string
           description: string | null
           due_date: string | null
           id: string
+          is_disputed: boolean
           job_id: string
           milestone_type: string | null
           order_index: number
           percentage: number | null
+          release_trigger: string
+          released_at: string | null
           status: string
           title: string
           updated_at: string
         }
         Insert: {
           amount: number
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           description?: string | null
           due_date?: string | null
           id?: string
+          is_disputed?: boolean
           job_id: string
           milestone_type?: string | null
           order_index?: number
           percentage?: number | null
+          release_trigger?: string
+          released_at?: string | null
           status?: string
           title: string
           updated_at?: string
         }
         Update: {
           amount?: number
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           description?: string | null
           due_date?: string | null
           id?: string
+          is_disputed?: boolean
           job_id?: string
           milestone_type?: string | null
           order_index?: number
           percentage?: number | null
+          release_trigger?: string
+          released_at?: string | null
           status?: string
           title?: string
           updated_at?: string
@@ -2002,6 +2152,51 @@ export type Database = {
           updated_at?: string | null
           window_duration?: unknown | null
           window_start?: string | null
+        }
+        Relationships: []
+      }
+      retainer_agreements: {
+        Row: {
+          amount: number
+          billing_interval: string
+          created_at: string
+          currency: string
+          ended_at: string | null
+          id: string
+          matter_id: string
+          next_charge_at: string | null
+          notes: string | null
+          started_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          billing_interval?: string
+          created_at?: string
+          currency?: string
+          ended_at?: string | null
+          id?: string
+          matter_id: string
+          next_charge_at?: string | null
+          notes?: string | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          billing_interval?: string
+          created_at?: string
+          currency?: string
+          ended_at?: string | null
+          id?: string
+          matter_id?: string
+          next_charge_at?: string | null
+          notes?: string | null
+          started_at?: string
+          status?: string
+          updated_at?: string
         }
         Relationships: []
       }

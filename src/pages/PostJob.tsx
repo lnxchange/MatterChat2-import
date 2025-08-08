@@ -112,6 +112,8 @@ const PostJob = () => {
         distribution_method: formData.distribution_method,
         timeout_date: timeout_date ? new Date(timeout_date).toISOString() : null,
         auto_timeout_hours: auto_timeout_hours ?? null,
+        client_payment_contingent: formData.client_payment_contingent,
+        fee_split_enabled: formData.fee_split_enabled,
       };
 
       // Create job with milestones and expenses
@@ -243,7 +245,9 @@ const PostJob = () => {
                 milestones: formData.milestones,
                 expenses: formData.expenses,
                 expense_policy: formData.expense_policy,
-                estimated_expenses: formData.estimated_expenses
+                estimated_expenses: formData.estimated_expenses,
+                client_payment_contingent: formData.client_payment_contingent,
+                fee_split_enabled: formData.fee_split_enabled
               }}
               onUpdate={updateField}
               invoicePaymentTermsOptions={getInvoicePaymentTermsOptions()}
