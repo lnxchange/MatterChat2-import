@@ -58,6 +58,71 @@ export type Database = {
           },
         ]
       }
+      conversation_messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string | null
+          created_by_user_id: string | null
+          id: string
+          metadata: Json | null
+          role: string
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string | null
+          created_by_user_id?: string | null
+          id?: string
+          metadata?: Json | null
+          role: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string | null
+          created_by_user_id?: string | null
+          id?: string
+          metadata?: Json | null
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          created_at: string | null
+          created_by_user_id: string
+          id: string
+          is_archived: boolean | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by_user_id: string
+          id?: string
+          is_archived?: boolean | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by_user_id?: string
+          id?: string
+          is_archived?: boolean | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       document_audit_log: {
         Row: {
           action_type: Database["public"]["Enums"]["document_action_type"]
@@ -236,13 +301,6 @@ export type Database = {
             referencedRelation: "matter_documents"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "fk_document_parsing_logs_performed_by"
-            columns: ["performed_by_profile_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
         ]
       }
       document_processing_queue: {
@@ -297,80 +355,45 @@ export type Database = {
       }
       documents: {
         Row: {
-          access_permissions: string[] | null
-          confidentiality_level:
-            | Database["public"]["Enums"]["confidentiality_level"]
-            | null
-          created_at: string | null
-          document_name: string
-          document_status: string | null
-          document_type: string | null
-          download_count: number | null
-          encryption_status: boolean | null
-          file_path: string | null
+          content_embedding: string | null
+          content_text: string | null
+          file_name: string
           file_size: number | null
+          file_type: string | null
+          file_url: string
           id: string
-          job_id: string
-          last_accessed_date: string | null
-          retention_period: number | null
-          updated_at: string | null
-          upload_date: string | null
-          uploaded_by: string
-          version_number: number | null
+          processing_error: string | null
+          processing_status: string | null
+          uploaded_at: string | null
+          uploaded_by_user_id: string
         }
         Insert: {
-          access_permissions?: string[] | null
-          confidentiality_level?:
-            | Database["public"]["Enums"]["confidentiality_level"]
-            | null
-          created_at?: string | null
-          document_name: string
-          document_status?: string | null
-          document_type?: string | null
-          download_count?: number | null
-          encryption_status?: boolean | null
-          file_path?: string | null
+          content_embedding?: string | null
+          content_text?: string | null
+          file_name: string
           file_size?: number | null
+          file_type?: string | null
+          file_url: string
           id?: string
-          job_id: string
-          last_accessed_date?: string | null
-          retention_period?: number | null
-          updated_at?: string | null
-          upload_date?: string | null
-          uploaded_by: string
-          version_number?: number | null
+          processing_error?: string | null
+          processing_status?: string | null
+          uploaded_at?: string | null
+          uploaded_by_user_id: string
         }
         Update: {
-          access_permissions?: string[] | null
-          confidentiality_level?:
-            | Database["public"]["Enums"]["confidentiality_level"]
-            | null
-          created_at?: string | null
-          document_name?: string
-          document_status?: string | null
-          document_type?: string | null
-          download_count?: number | null
-          encryption_status?: boolean | null
-          file_path?: string | null
+          content_embedding?: string | null
+          content_text?: string | null
+          file_name?: string
           file_size?: number | null
+          file_type?: string | null
+          file_url?: string
           id?: string
-          job_id?: string
-          last_accessed_date?: string | null
-          retention_period?: number | null
-          updated_at?: string | null
-          upload_date?: string | null
-          uploaded_by?: string
-          version_number?: number | null
+          processing_error?: string | null
+          processing_status?: string | null
+          uploaded_at?: string | null
+          uploaded_by_user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "documents_job_id_fkey"
-            columns: ["job_id"]
-            isOneToOne: false
-            referencedRelation: "jobs"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       expense_approvals: {
         Row: {
@@ -404,13 +427,6 @@ export type Database = {
           status?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "expense_approvals_approved_by_fkey"
-            columns: ["approved_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "expense_approvals_expense_request_id_fkey"
             columns: ["expense_request_id"]
@@ -482,13 +498,6 @@ export type Database = {
             columns: ["matter_id"]
             isOneToOne: false
             referencedRelation: "matters"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "expense_requests_requested_by_fkey"
-            columns: ["requested_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -627,13 +636,6 @@ export type Database = {
             referencedRelation: "jobs"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "job_distributions_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
         ]
       }
       job_expenses: {
@@ -756,13 +758,6 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "job_responses_lawyer_id_fkey"
-            columns: ["lawyer_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -1019,13 +1014,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "fk_matter_documents_modified_by"
-            columns: ["modified_by_profile_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "fk_matter_documents_parent"
             columns: ["parent_document_id"]
             isOneToOne: false
@@ -1037,13 +1025,6 @@ export type Database = {
             columns: ["matter_id"]
             isOneToOne: false
             referencedRelation: "matters"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "matter_documents_uploaded_by_profile_id_fkey"
-            columns: ["uploaded_by_profile_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1088,13 +1069,6 @@ export type Database = {
             columns: ["joined_via_job_id"]
             isOneToOne: false
             referencedRelation: "jobs"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "matter_participants_lawyer_profile_id_fkey"
-            columns: ["lawyer_profile_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -1170,31 +1144,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "matters_instructing_lawyer_id_fkey"
-            columns: ["instructing_lawyer_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "matters_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "matters_poster_profile_id_fkey"
-            columns: ["poster_profile_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "matters_responding_lawyer_id_fkey"
-            columns: ["responding_lawyer_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1243,13 +1196,6 @@ export type Database = {
             columns: ["message_id"]
             isOneToOne: false
             referencedRelation: "messages"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fk_message_attachments_saved_by"
-            columns: ["saved_by_profile_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1569,15 +1515,7 @@ export type Database = {
           type?: string
           user_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "notifications_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       payment_milestones: {
         Row: {
@@ -1631,118 +1569,28 @@ export type Database = {
       }
       profiles: {
         Row: {
-          abn: string | null
-          about_me: string | null
-          achievements: string | null
-          address: string | null
-          collaboration_interest:
-            | Database["public"]["Enums"]["collaboration_interest"]
-            | null
           created_at: string | null
-          education: string | null
-          email: string
-          first_name: string | null
+          display_name: string | null
+          email: string | null
           id: string
-          interests: string | null
-          last_contact_date: string | null
-          last_name: string | null
-          linkedin: string | null
-          member_status: Database["public"]["Enums"]["member_status"] | null
-          membership_since: string | null
-          original_profile_picture: string | null
-          phone: string | null
-          practice_areas: string[] | null
-          practice_description: string | null
-          practice_name: string | null
-          preferred_communication: string | null
-          profile_picture: string | null
-          rating_score: number | null
-          review_count: number | null
-          specialization_tags: string[] | null
-          time_zone: string | null
           updated_at: string | null
           user_id: string
-          verification_status:
-            | Database["public"]["Enums"]["verification_status"]
-            | null
-          website: string | null
-          work_specialties: string | null
         }
         Insert: {
-          abn?: string | null
-          about_me?: string | null
-          achievements?: string | null
-          address?: string | null
-          collaboration_interest?:
-            | Database["public"]["Enums"]["collaboration_interest"]
-            | null
           created_at?: string | null
-          education?: string | null
-          email: string
-          first_name?: string | null
+          display_name?: string | null
+          email?: string | null
           id?: string
-          interests?: string | null
-          last_contact_date?: string | null
-          last_name?: string | null
-          linkedin?: string | null
-          member_status?: Database["public"]["Enums"]["member_status"] | null
-          membership_since?: string | null
-          original_profile_picture?: string | null
-          phone?: string | null
-          practice_areas?: string[] | null
-          practice_description?: string | null
-          practice_name?: string | null
-          preferred_communication?: string | null
-          profile_picture?: string | null
-          rating_score?: number | null
-          review_count?: number | null
-          specialization_tags?: string[] | null
-          time_zone?: string | null
           updated_at?: string | null
           user_id: string
-          verification_status?:
-            | Database["public"]["Enums"]["verification_status"]
-            | null
-          website?: string | null
-          work_specialties?: string | null
         }
         Update: {
-          abn?: string | null
-          about_me?: string | null
-          achievements?: string | null
-          address?: string | null
-          collaboration_interest?:
-            | Database["public"]["Enums"]["collaboration_interest"]
-            | null
           created_at?: string | null
-          education?: string | null
-          email?: string
-          first_name?: string | null
+          display_name?: string | null
+          email?: string | null
           id?: string
-          interests?: string | null
-          last_contact_date?: string | null
-          last_name?: string | null
-          linkedin?: string | null
-          member_status?: Database["public"]["Enums"]["member_status"] | null
-          membership_since?: string | null
-          original_profile_picture?: string | null
-          phone?: string | null
-          practice_areas?: string[] | null
-          practice_description?: string | null
-          practice_name?: string | null
-          preferred_communication?: string | null
-          profile_picture?: string | null
-          rating_score?: number | null
-          review_count?: number | null
-          specialization_tags?: string[] | null
-          time_zone?: string | null
           updated_at?: string | null
           user_id?: string
-          verification_status?:
-            | Database["public"]["Enums"]["verification_status"]
-            | null
-          website?: string | null
-          work_specialties?: string | null
         }
         Relationships: []
       }
@@ -2539,13 +2387,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "time_entries_lawyer_id_fkey"
-            columns: ["lawyer_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "time_entries_matter_id_fkey"
             columns: ["matter_id"]
             isOneToOne: false
@@ -2649,13 +2490,7 @@ export type Database = {
       }
     }
     Views: {
-      user_accessible_matters: {
-        Row: {
-          matter_id: string | null
-          user_id: string | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       analyze_security_trends: {
