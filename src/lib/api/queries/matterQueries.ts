@@ -1,4 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { 
+  MatterChangeRequest, 
+  ChangeRequestWithApprovals,
+  CreateChangeRequestInput,
+  ApproveChangeRequestInput,
+  ChangeRequestApproval 
+} from "@/types/domains/matter-change.types";
 
 export const MatterQueries = {
   // Get matter details with all related data
@@ -332,5 +339,260 @@ export const MatterQueries = {
 
     if (error) throw error;
     return data;
+  },
+
+  // ===== CHANGE REQUEST OPERATIONS =====
+
+  // Create a new change request
+  async createChangeRequest(input: CreateChangeRequestInput): Promise<MatterChangeRequest> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
+
+    const { data, error } = await supabase
+      .from("matter_change_requests")
+      .insert([{
+        matter_id: input.matter_id,
+        requested_by_user_id: user.id,
+        change_payload: input.change_payload as any,
+        status: 'proposed'
+      }])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data as any;
+  },
+
+  // Get change requests for a matter
+  async getMatterChangeRequests(matterId: string): Promise<ChangeRequestWithApprovals[]> {
+    const { data: requests, error } = await supabase
+      .from("matter_change_requests")
+      .select(`
+        *,
+        matter_change_approvals (
+          id,
+          request_id,
+          approver_user_id,
+          approver_role,
+          decision,
+          comments,
+          decided_at
+        )
+      `)
+      .eq("matter_id", matterId)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    // Get requester profiles
+    const requesterIds = [...new Set(requests?.map(r => r.requested_by_user_id))];
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("user_id, first_name, last_name, practice_name")
+      .in("user_id", requesterIds);
+
+    // Get current user for permission checks
+    const { data: { user } } = await supabase.auth.getUser();
+    const currentUserId = user?.id;
+
+    // Get matter details for approval logic
+    const { data: matter } = await supabase
+      .from("matters")
+      .select(`
+        instructing_lawyer_id,
+        responding_lawyer_id,
+        jobs!matters_job_id_fkey (posted_by)
+      `)
+      .eq("id", matterId)
+      .single();
+
+    return (requests || []).map(request => {
+      const requesterProfile = profiles?.find(p => p.user_id === request.requested_by_user_id);
+      const approvals = request.matter_change_approvals || [];
+      
+      // Determine who can approve (dual approval: job poster + lawyer)
+      const canApprove = currentUserId && (
+        currentUserId === matter?.jobs?.posted_by ||
+        currentUserId === matter?.instructing_lawyer_id ||
+        currentUserId === matter?.responding_lawyer_id
+      );
+
+      const userApproval = approvals.find(a => a.approver_user_id === currentUserId);
+      const hasUserApproved = !!userApproval;
+
+      return {
+        ...request,
+        approvals: approvals as ChangeRequestApproval[],
+        requested_by: {
+          id: request.requested_by_user_id,
+          first_name: requesterProfile?.first_name || null,
+          last_name: requesterProfile?.last_name || null,
+          practice_name: requesterProfile?.practice_name || null,
+        },
+        approvals_needed: 2, // Dual approval required
+        approvals_received: approvals.filter(a => a.decision === 'approved').length,
+        can_approve: canApprove && !hasUserApproved && request.status === 'under_review',
+        can_implement: request.status === 'approved' && (
+          currentUserId === matter?.jobs?.posted_by ||
+          currentUserId === matter?.instructing_lawyer_id ||
+          currentUserId === matter?.responding_lawyer_id
+        )
+      } as any;
+    });
+  },
+
+  // Submit approval for a change request
+  async approveChangeRequest(input: ApproveChangeRequestInput): Promise<ChangeRequestApproval> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
+
+    // Get request details to determine approver role
+    const { data: request, error: requestError } = await supabase
+      .from("matter_change_requests")
+      .select(`
+        id,
+        matter_id,
+        matters!inner (
+          instructing_lawyer_id,
+          responding_lawyer_id,
+          jobs!matters_job_id_fkey (posted_by)
+        )
+      `)
+      .eq("id", input.request_id)
+      .single();
+
+    if (requestError) throw requestError;
+
+    // Determine approver role
+    let approverRole: string;
+    const matter = request.matters;
+    if (user.id === matter.jobs?.posted_by) {
+      approverRole = 'instructing_lawyer';
+    } else if (user.id === matter.instructing_lawyer_id || user.id === matter.responding_lawyer_id) {
+      approverRole = 'responding_lawyer';
+    } else {
+      throw new Error("User not authorized to approve this request");
+    }
+
+    // Submit approval
+    const { data, error } = await supabase
+      .from("matter_change_approvals")
+      .insert([{
+        request_id: input.request_id,
+        approver_user_id: user.id,
+        approver_role: approverRole as any,
+        decision: input.decision as any,
+        comments: input.comments
+      }])
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    // Check if we have dual approval and update request status
+    const { data: allApprovals } = await supabase
+      .from("matter_change_approvals")
+      .select("decision")
+      .eq("request_id", input.request_id);
+
+    const approvedCount = allApprovals?.filter(a => a.decision === 'approved').length || 0;
+    const rejectedCount = allApprovals?.filter(a => a.decision === 'rejected').length || 0;
+
+    let newStatus = 'under_review';
+    if (rejectedCount > 0) {
+      newStatus = 'rejected';
+    } else if (approvedCount >= 2) {
+      newStatus = 'approved';
+    }
+
+    await supabase
+      .from("matter_change_requests")
+      .update({ status: newStatus })
+      .eq("id", input.request_id);
+
+    return data as any;
+  },
+
+  // Implement an approved change request
+  async implementChangeRequest(requestId: string): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
+
+    // Call the database function to implement the change
+    const { error } = await supabase.rpc('implement_change_request', {
+      p_request_id: requestId
+    });
+
+    if (error) throw error;
+  },
+
+  // Get change request by ID with full details
+  async getChangeRequestById(requestId: string): Promise<ChangeRequestWithApprovals> {
+    const { data: request, error } = await supabase
+      .from("matter_change_requests")
+      .select(`
+        *,
+        matter_change_approvals (
+          id,
+          request_id,
+          approver_user_id,
+          approver_role,
+          decision,
+          comments,
+          decided_at
+        ),
+        matters!inner (
+          id,
+          title,
+          instructing_lawyer_id,
+          responding_lawyer_id,
+          jobs!matters_job_id_fkey (posted_by)
+        )
+      `)
+      .eq("id", requestId)
+      .single();
+
+    if (error) throw error;
+
+    // Get requester profile
+    const { data: requesterProfile } = await supabase
+      .from("profiles")
+      .select("user_id, first_name, last_name, practice_name")
+      .eq("user_id", request.requested_by_user_id)
+      .single();
+
+    const { data: { user } } = await supabase.auth.getUser();
+    const currentUserId = user?.id;
+
+    const approvals = request.matter_change_approvals || [];
+    const matter = request.matters;
+    
+    const canApprove = currentUserId && (
+      currentUserId === matter.jobs?.posted_by ||
+      currentUserId === matter.instructing_lawyer_id ||
+      currentUserId === matter.responding_lawyer_id
+    );
+
+    const userApproval = approvals.find(a => a.approver_user_id === currentUserId);
+    const hasUserApproved = !!userApproval;
+
+    return {
+      ...request,
+      approvals: approvals as ChangeRequestApproval[],
+      requested_by: {
+        id: request.requested_by_user_id,
+        first_name: requesterProfile?.first_name || null,
+        last_name: requesterProfile?.last_name || null,
+        practice_name: requesterProfile?.practice_name || null,
+      },
+      approvals_needed: 2,
+      approvals_received: approvals.filter(a => a.decision === 'approved').length,
+      can_approve: canApprove && !hasUserApproved && request.status === 'under_review',
+      can_implement: request.status === 'approved' && (
+        currentUserId === matter.jobs?.posted_by ||
+        currentUserId === matter.instructing_lawyer_id ||
+        currentUserId === matter.responding_lawyer_id
+      )
+    } as any;
   }
 };
