@@ -238,10 +238,6 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Pending Change Requests */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-          <PendingChangeRequestsWidget />
-        </div>
 
         {/* Tabbed Interface */}
         <Tabs defaultValue="invitations" className="w-full">
@@ -336,6 +332,8 @@ const Dashboard = () => {
                 ))}
               </div>
             )}
+            {/* Pending change requests (shown only when present) */}
+            <PendingChangeRequestsWidget hideWhenEmpty />
           </TabsContent>
         </Tabs>
       </div>

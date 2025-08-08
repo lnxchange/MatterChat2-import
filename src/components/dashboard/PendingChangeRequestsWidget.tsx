@@ -1,10 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useUserPendingChangeRequests } from "@/hooks/useMatterChangeRequests";
+import { useUserPendingChangeRequests, useApproveChangeRequest } from "@/hooks/useMatterChangeRequests";
 import { useNavigate } from "react-router-dom";
-import { FileText, DollarSign, Users, Calendar, CheckCircle, XCircle, Clock } from "lucide-react";
+import { FileText, DollarSign, Users } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 const changeTypeIcons = {
@@ -21,9 +21,28 @@ const changeTypeLabels = {
   participants: "Team Members",
 };
 
-export function PendingChangeRequestsWidget() {
+interface PendingChangeRequestsWidgetProps {
+  hideWhenEmpty?: boolean;
+}
+
+export function PendingChangeRequestsWidget({ hideWhenEmpty = true }: PendingChangeRequestsWidgetProps) {
   const navigate = useNavigate();
   const { data: requests = [], isLoading } = useUserPendingChangeRequests();
+  const approveMutation = useApproveChangeRequest();
+  const [submitting, setSubmitting] = useState<Record<string, boolean>>({});
+
+  if (!isLoading && hideWhenEmpty && requests.length === 0) {
+    return null;
+  }
+
+  const handleQuickApprove = async (requestId: string) => {
+    try {
+      setSubmitting((s) => ({ ...s, [requestId]: true }));
+      await approveMutation.mutateAsync({ request_id: requestId, decision: 'approved' });
+    } finally {
+      setSubmitting((s) => ({ ...s, [requestId]: false }));
+    }
+  };
 
   return (
     <Card>
@@ -42,6 +61,7 @@ export function PendingChangeRequestsWidget() {
               const Icon = changeTypeIcons[req.change_payload.type as keyof typeof changeTypeIcons];
               const approved = req.approvals_received;
               const needed = req.approvals_needed;
+              const isSubmitting = !!submitting[req.id];
               return (
                 <div key={req.id} className="flex items-start justify-between p-3 border rounded-lg">
                   <div className="flex items-start gap-3">
@@ -66,6 +86,9 @@ export function PendingChangeRequestsWidget() {
                   <div className="flex items-center gap-2">
                     <Button size="sm" variant="outline" onClick={() => navigate(`/matters/${req.matter_id}`)}>
                       Review
+                    </Button>
+                    <Button size="sm" onClick={() => handleQuickApprove(req.id)} disabled={isSubmitting}>
+                      {isSubmitting ? 'Approving…' : 'Approve'}
                     </Button>
                   </div>
                 </div>
