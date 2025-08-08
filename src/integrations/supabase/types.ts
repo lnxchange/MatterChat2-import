@@ -638,6 +638,73 @@ export type Database = {
           },
         ]
       }
+      job_documents: {
+        Row: {
+          description: string | null
+          file_name: string
+          file_size: number | null
+          file_type: string | null
+          file_url: string
+          folder_path: string
+          id: string
+          job_id: string
+          migrated_at: string | null
+          migrated_to_matter_id: string | null
+          uploaded_at: string
+          uploaded_by_profile_id: string | null
+        }
+        Insert: {
+          description?: string | null
+          file_name: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url: string
+          folder_path: string
+          id?: string
+          job_id: string
+          migrated_at?: string | null
+          migrated_to_matter_id?: string | null
+          uploaded_at?: string
+          uploaded_by_profile_id?: string | null
+        }
+        Update: {
+          description?: string | null
+          file_name?: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string
+          folder_path?: string
+          id?: string
+          job_id?: string
+          migrated_at?: string | null
+          migrated_to_matter_id?: string | null
+          uploaded_at?: string
+          uploaded_by_profile_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_documents_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_documents_migrated_to_matter_id_fkey"
+            columns: ["migrated_to_matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_documents_uploaded_by_profile_id_fkey"
+            columns: ["uploaded_by_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_expenses: {
         Row: {
           category: string | null
@@ -793,6 +860,7 @@ export type Database = {
           id: string
           invoice_payment_terms: string | null
           job_description: string
+          job_scope: string | null
           job_status: Database["public"]["Enums"]["job_status"] | null
           job_title: string
           location_requirements: string | null
@@ -839,6 +907,7 @@ export type Database = {
           id?: string
           invoice_payment_terms?: string | null
           job_description: string
+          job_scope?: string | null
           job_status?: Database["public"]["Enums"]["job_status"] | null
           job_title: string
           location_requirements?: string | null
@@ -885,6 +954,7 @@ export type Database = {
           id?: string
           invoice_payment_terms?: string | null
           job_description?: string
+          job_scope?: string | null
           job_status?: Database["public"]["Enums"]["job_status"] | null
           job_title?: string
           location_requirements?: string | null

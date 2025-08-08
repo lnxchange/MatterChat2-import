@@ -11,6 +11,9 @@ export interface Job {
   matter_complexity: MatterComplexity;
   confidentiality_level: ConfidentialityLevel;
   
+  // Scope
+  job_scope: string | null;
+  
   // Budget & Payment - Streamlined (legacy fields removed)
   hourly_rate: number | null;
   fixed_budget: number | null;
@@ -60,6 +63,7 @@ export interface CreateJobRequest {
   job_title: string;
   job_description: string;
   practice_area_required: string;
+  job_scope?: string;
   matter_type?: string;
   urgency_level?: UrgencyLevel;
   matter_complexity?: MatterComplexity;
@@ -76,6 +80,8 @@ export interface CreateJobRequest {
   estimated_hours?: number;
   preferred_start_date?: string;
   timeline_deadline?: string;
+  timeout_date?: string | null;
+  auto_timeout_hours?: number | null;
   required_skills?: string[];
   location_requirements?: string;
   special_requirements?: string;
@@ -85,6 +91,7 @@ export interface CreateJobRequest {
   client_name_coded?: string;
   estimated_expenses?: number;
   expense_policy?: import('./milestone.types').ExpensePolicy;
+  distribution_method?: string;
 }
 
 export interface UpdateJobRequest extends Partial<CreateJobRequest> {

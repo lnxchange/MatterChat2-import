@@ -14,6 +14,7 @@ import { BudgetConfigurationSection } from "@/components/job-form/BudgetConfigur
 import { RequirementsSection } from "@/components/job-form/RequirementsSection";
 import { DistributionSection } from "@/components/job-form/DistributionSection";
 import { safeParseNumber, safeParseNumberOrNull } from "@/utils/numericUtils";
+import { JobDocumentService } from "@/services/jobDocumentService";
 
 const PostJob = () => {
   const { user } = useAuth();
@@ -82,6 +83,7 @@ const PostJob = () => {
         job_title: formData.job_title,
         job_description: formData.job_description,
         practice_area_required: formData.practice_area_required,
+        job_scope: formData.scope,
         matter_type: formData.matter_type || undefined,
         client_name_coded: formData.your_reference || undefined,
         urgency_level: formData.urgency_level,
@@ -105,7 +107,11 @@ const PostJob = () => {
         fixed_budget: formData.budget_type === "fixed_price" ? safeParseNumberOrNull(formData.fixed_budget) : undefined,
         // Handle estimated expenses with safe conversion
         estimated_expenses: safeParseNumber(formData.estimated_expenses, 0),
-        expense_policy: formData.expense_policy
+        expense_policy: formData.expense_policy,
+        // Distribution and expiry
+        distribution_method: formData.distribution_method,
+        timeout_date: timeout_date ? new Date(timeout_date).toISOString() : null,
+        auto_timeout_hours: auto_timeout_hours ?? null,
       };
 
       // Create job with milestones and expenses
@@ -132,6 +138,20 @@ const PostJob = () => {
         } catch (distributionError) {
           console.error('Error creating job distributions:', distributionError);
           // Don't fail the whole operation, just log the error
+        }
+      }
+
+      // Upload supporting documents (job-level; will migrate to matter upon acceptance)
+      if (formData.documents && formData.documents.length > 0) {
+        try {
+          await JobDocumentService.uploadJobDocuments(jobResult.job.id, formData.documents, String(user.id));
+        } catch (uploadErr) {
+          console.error('Error uploading job documents:', uploadErr);
+          // Non-blocking: continue flow but inform user
+          toast({
+            title: "Some files failed to upload",
+            description: "Your job was posted, but some supporting documents could not be uploaded.",
+          });
         }
       }
 

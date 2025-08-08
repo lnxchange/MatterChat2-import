@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { JobResponse } from "@/types/jobResponse";
 import { detectChanges, formatChangeForNotification } from "./negotiationHelpers";
 import { generateMilestonesForStrategy, prepareMilestonesForDatabase } from "./milestoneGenerator";
+import { JobDocumentService } from "@/services/jobDocumentService";
 
 export const acceptJobAsIs = async (
   responseId: string, 
@@ -262,6 +263,13 @@ export const acceptJobResponse = async (
         // Generate milestones as fallback for older jobs
         await generateMilestonesForJob(jobId, job);
       }
+    }
+
+    // Migrate job-level supporting documents to matter correspondence folder
+    try {
+      await JobDocumentService.migrateJobDocumentsToMatter(jobId, matterData.id);
+    } catch (docErr) {
+      console.warn("Document migration failed during acceptance", docErr);
     }
 
     // Create notification for the responding lawyer (using profile ID)
@@ -577,6 +585,13 @@ export const finalizeAcceptedJob = async (
     if (finalThreadUpdateError) {
       console.error("Error finalizing negotiation thread:", finalThreadUpdateError);
       throw finalThreadUpdateError;
+    }
+
+    // Migrate job-level supporting documents to matter correspondence folder
+    try {
+      await JobDocumentService.migrateJobDocumentsToMatter(jobId, matterData.id);
+    } catch (docErr) {
+      console.warn("Document migration failed during finalization", docErr);
     }
 
     // Create notification for the lawyer
