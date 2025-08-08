@@ -24,12 +24,24 @@ interface ClientBill {
   paid_at: string | null;
 }
 
+interface LawyerPayout {
+  id: string;
+  job_id: string | null;
+  matter_id: string | null;
+  lawyer_id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  created_at?: string;
+  paid_at?: string | null;
+}
+
 export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [bills, setBills] = useState<ClientBill[]>([]);
-
+  const [payouts, setPayouts] = useState<LawyerPayout[]>([]);
   const [amount, setAmount] = useState<string>("");
   const [currency, setCurrency] = useState<string>("usd");
   const [dueAt, setDueAt] = useState<string>("");
