@@ -5,14 +5,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DollarSign, MessageCircle, Clock, ArrowRight } from "lucide-react";
-import { DashboardQueries, ActiveNegotiation } from "@/lib/api/queries/job/dashboardQueries";
+import { DashboardQueries, CombinedActiveNegotiation } from "@/lib/api/queries/job/dashboardQueries";
 import { useToast } from "@/hooks/use-toast";
 
 export const ActiveNegotiationsSection = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [negotiations, setNegotiations] = useState<ActiveNegotiation[]>([]);
+  const [negotiations, setNegotiations] = useState<CombinedActiveNegotiation[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export const ActiveNegotiationsSection = () => {
   const loadActiveNegotiations = async () => {
     try {
       setLoading(true);
-      const data = await DashboardQueries.getActiveNegotiations(user!.id, 20);
+      const data = await DashboardQueries.getActiveNegotiationsCombined(user!.id, 20);
       setNegotiations(data);
     } catch (error) {
       console.error('Error loading active negotiations:', error);
@@ -38,7 +38,7 @@ export const ActiveNegotiationsSection = () => {
     }
   };
 
-  const getStatusInfo = (negotiation: ActiveNegotiation) => {
+  const getStatusInfo = (negotiation: CombinedActiveNegotiation) => {
     switch (negotiation.status) {
       case 'submitted':
         return { status: "Awaiting Response", variant: "secondary" as const };
@@ -81,11 +81,19 @@ export const ActiveNegotiationsSection = () => {
             <Card 
               key={negotiation.id} 
               className="cursor-pointer hover:shadow-md transition-all duration-200 border-l-4 border-l-orange-500"
-              onClick={() => navigate(`/jobs/${negotiation.job_id}/respond/${negotiation.id}`)}
+              onClick={() => negotiation.actor === 'poster' 
+                ? navigate(`/jobs/${negotiation.job_id}/responses`)
+                : navigate(`/jobs/${negotiation.job_id}/respond/${negotiation.id}`)
+              }
             >
               <CardContent className="p-4">
                 <div className="flex justify-between items-start mb-2">
-                  <h3 className="font-medium text-sm line-clamp-1">{negotiation.job.job_title}</h3>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h3 className="font-medium text-sm line-clamp-1">{negotiation.job.job_title}</h3>
+                    <Badge variant="outline" className="text-[10px] px-1.5 py-0.5">
+                      {negotiation.actor === 'poster' ? 'As Poster' : 'As Respondent'}
+                    </Badge>
+                  </div>
                   <div className="flex flex-col gap-1 items-end">
                     <Badge variant={statusInfo.variant} className="text-xs px-2 py-0.5">
                       {statusInfo.status}

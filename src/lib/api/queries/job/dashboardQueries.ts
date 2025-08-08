@@ -20,6 +20,10 @@ export interface ActiveNegotiation {
   job: Job;
 }
 
+export interface CombinedActiveNegotiation extends ActiveNegotiation {
+  actor: 'poster' | 'respondent';
+}
+
 export interface MyJobPosting extends Job {
   response_count: number;
   has_active_negotiations: boolean;
@@ -108,6 +112,7 @@ export class DashboardQueries {
         updated_at,
         jobs!job_responses_job_id_fkey (
           id,
+          posted_by,
           job_title,
           job_description,
           practice_area_required,
@@ -137,6 +142,130 @@ export class DashboardQueries {
       updated_at: item.updated_at,
       job: item.jobs as Job
     }));
+  }
+
+  /**
+   * Get active negotiations for the current user, including as poster and as respondent
+   */
+  static async getActiveNegotiationsCombined(userId: string, limit: number = 10) {
+    // Get user's profile ID
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('user_id', userId)
+      .single();
+
+    if (profileError || !profile) {
+      throw new Error('User profile not found');
+    }
+
+    // As respondent (lawyer)
+    const { data: asRespondentData, error: asRespondentError } = await supabase
+      .from('job_responses')
+      .select(`
+        id,
+        job_id,
+        lawyer_id,
+        status,
+        negotiation_round,
+        updated_at,
+        jobs!job_responses_job_id_fkey (
+          id,
+          posted_by,
+          job_title,
+          job_description,
+          practice_area_required,
+          urgency_level,
+          posted_date,
+          timeline_deadline,
+          payment_type,
+          hourly_rate,
+          fixed_budget,
+          job_status
+        )
+      `)
+      .eq('lawyer_id', profile.id)
+      .in('status', ['submitted', 'under_review'])
+      .eq('is_active', true)
+      .order('updated_at', { ascending: false })
+      .limit(limit);
+
+    if (asRespondentError) throw asRespondentError;
+
+    // Get jobs posted by the user
+    const { data: myJobs, error: myJobsError } = await supabase
+      .from('jobs')
+      .select('id')
+      .eq('posted_by', userId);
+
+    if (myJobsError) throw myJobsError;
+
+    const postedJobIds = (myJobs || []).map(j => j.id);
+
+    let asPosterData: any[] = [];
+    if (postedJobIds.length > 0) {
+      const { data, error } = await supabase
+        .from('job_responses')
+        .select(`
+          id,
+          job_id,
+          lawyer_id,
+          status,
+          negotiation_round,
+          updated_at,
+          jobs!job_responses_job_id_fkey (
+            id,
+            posted_by,
+            job_title,
+            job_description,
+            practice_area_required,
+            urgency_level,
+            posted_date,
+            timeline_deadline,
+            payment_type,
+            hourly_rate,
+            fixed_budget,
+            job_status
+          )
+        `)
+        .in('job_id', postedJobIds)
+        .in('status', ['submitted', 'under_review'])
+        .eq('is_active', true)
+        .order('updated_at', { ascending: false })
+        .limit(limit);
+
+      if (error) throw error;
+      asPosterData = data || [];
+    }
+
+    const asRespondentMapped = (asRespondentData || []).map(item => ({
+      id: item.id,
+      job_id: item.job_id,
+      lawyer_id: item.lawyer_id,
+      status: item.status,
+      negotiation_round: item.negotiation_round,
+      updated_at: item.updated_at,
+      job: item.jobs as Job,
+      actor: 'respondent' as const,
+    }));
+
+    const asPosterMapped = (asPosterData || []).map(item => ({
+      id: item.id,
+      job_id: item.job_id,
+      lawyer_id: item.lawyer_id,
+      status: item.status,
+      negotiation_round: item.negotiation_round,
+      updated_at: item.updated_at,
+      job: item.jobs as Job,
+      actor: 'poster' as const,
+    }));
+
+    // Merge, sort by updated_at desc, and limit
+    const merged = [...asRespondentMapped, ...asPosterMapped]
+      .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+      .slice(0, limit);
+
+    return merged;
   }
 
   /**
