@@ -299,9 +299,20 @@ export class JobMutations {
             timelineDeadline: job.timeline_deadline || undefined
           });
         }
-
+ 
         if (milestonesToCreate.length > 0) {
           result.milestones = await this.createJobMilestones(job.id, milestonesToCreate);
+          // If job requires client payment before release, enforce trigger on all milestones
+          if (job.client_payment_contingent) {
+            try {
+              await supabase
+                .from('milestones')
+                .update({ release_trigger: 'on_client_payment' })
+                .eq('job_id', job.id);
+            } catch (e) {
+              console.error('Failed to set milestone release triggers:', e);
+            }
+          }
         }
       } catch (error) {
         console.error('Failed to create milestones:', error);
