@@ -14,6 +14,8 @@ import { JobTimelineLocation } from "@/components/job-details/JobTimelineLocatio
 import { JobActionsCard } from "@/components/job-details/JobActionsCard";
 import { useJobDetails } from "@/hooks/useJobDetails";
 import { MessageService } from "@/services/messageService";
+import { FeeSplitRulesCard } from "@/components/job-details/FeeSplitRulesCard";
+import { ClientBillingCard } from "@/components/job-details/ClientBillingCard";
 
 
 const JobDetails = () => {
@@ -168,7 +170,13 @@ const JobDetails = () => {
 
         {/* Distribution Status - Only show for job poster */}
         {job.posted_by === user?.id && (
-          <JobDistributionStatus jobId={job.id} />
+          <>
+            <JobDistributionStatus jobId={job.id} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+              <ClientBillingCard jobId={job.id} />
+              <FeeSplitRulesCard jobId={job.id} enabled={job.fee_split_enabled} />
+            </div>
+          </>
         )}
 
         {/* Message Dialog */}
