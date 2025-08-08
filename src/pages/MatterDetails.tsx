@@ -7,12 +7,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Users, FileText, Calendar, DollarSign, Upload, Plus, Briefcase, CheckCircle, MessageCircle } from "lucide-react";
+import { ArrowLeft, Users, FileText, Calendar, DollarSign, Upload, Plus, Briefcase, CheckCircle, MessageCircle, AlertCircle } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { MatterQueries } from "@/lib/api/queries/matterQueries";
 import MessageDialog from "@/components/MessageDialog";
 import { useMessages } from "@/hooks/useMessages";
 import { MatterDocumentAttachments } from "@/components/MatterDocumentAttachments";
+import { ProposeChangeDialog } from "@/components/ProposeChangeDialog";
+import { ChangeRequestCard } from "@/components/ChangeRequestCard";
+import { ChangeRequestApproval } from "@/components/ChangeRequestApproval";
+import { useMatterChangeRequests, useApproveChangeRequest, useImplementChangeRequest } from "@/hooks/useMatterChangeRequests";
 
 interface MatterData {
   id: string;
@@ -102,8 +106,16 @@ const MatterDetails = () => {
   const [uploading, setUploading] = useState(false);
   const [messageDialogOpen, setMessageDialogOpen] = useState(false);
   const [selectedParticipant, setSelectedParticipant] = useState<any>(null);
+  const [proposeChangeOpen, setProposeChangeOpen] = useState(false);
+  const [approvalDialogOpen, setApprovalDialogOpen] = useState(false);
+  const [selectedChangeRequest, setSelectedChangeRequest] = useState<any>(null);
   
   const { startNewMessage, sendingMessage } = useMessages();
+  
+  // Change request hooks
+  const { data: changeRequests = [], isLoading: changeRequestsLoading } = useMatterChangeRequests(matterId || '');
+  const approveChangeRequest = useApproveChangeRequest();
+  const implementChangeRequest = useImplementChangeRequest();
 
   useEffect(() => {
     if (!user) {
@@ -249,6 +261,30 @@ const MatterDetails = () => {
     setSelectedParticipant(null);
   };
 
+  const handleViewChangeRequestDetails = (requestId: string) => {
+    const request = changeRequests.find(r => r.id === requestId);
+    if (request) {
+      setSelectedChangeRequest(request);
+      setApprovalDialogOpen(true);
+    }
+  };
+
+  const handleApproveChangeRequest = (requestId: string) => {
+    const request = changeRequests.find(r => r.id === requestId);
+    if (request) {
+      setSelectedChangeRequest(request);
+      setApprovalDialogOpen(true);
+    }
+  };
+
+  const handleImplementChangeRequest = async (requestId: string) => {
+    try {
+      await implementChangeRequest.mutateAsync(requestId);
+    } catch (error) {
+      console.error('Error implementing change request:', error);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
@@ -298,12 +334,22 @@ const MatterDetails = () => {
                     <Users className="h-5 w-5 mr-2" />
                     Team Members
                   </CardTitle>
-                  {isPoster && (
-                    <Button size="sm" variant="outline">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add Lawyer
+                  <div className="flex items-center gap-2">
+                    {isPoster && (
+                      <Button size="sm" variant="outline">
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add Lawyer
+                      </Button>
+                    )}
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => setProposeChangeOpen(true)}
+                    >
+                      <FileText className="h-4 w-4 mr-2" />
+                      Propose Change
                     </Button>
-                  )}
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>
@@ -344,6 +390,43 @@ const MatterDetails = () => {
                     </div>
                   ))}
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Change Requests Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <AlertCircle className="h-5 w-5 mr-2" />
+                  Change Requests
+                </CardTitle>
+                <CardDescription>
+                  Track proposed changes to matter details, billing terms, and milestones
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {changeRequestsLoading ? (
+                  <div className="text-center py-6">
+                    <p className="text-muted-foreground">Loading change requests...</p>
+                  </div>
+                ) : changeRequests.length === 0 ? (
+                  <div className="text-center py-6">
+                    <p className="text-muted-foreground">No change requests yet.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {changeRequests.map((request) => (
+                      <ChangeRequestCard
+                        key={request.id}
+                        changeRequest={request}
+                        onViewDetails={handleViewChangeRequestDetails}
+                        onApprove={handleApproveChangeRequest}
+                        onImplement={handleImplementChangeRequest}
+                        currentUserId={user?.id || ''}
+                      />
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -526,15 +609,39 @@ const MatterDetails = () => {
           setSelectedParticipant(null);
         }}
         onSend={handleSendMessage}
-        recipientName={
-          selectedParticipant 
-            ? `${selectedParticipant.profiles.first_name} ${selectedParticipant.profiles.last_name}`
-            : ""
-        }
-        defaultSubject={`Re: ${matter.title}`}
-        allowCustomSubject={true}
+        recipientName={selectedParticipant ? `${selectedParticipant.profiles.first_name} ${selectedParticipant.profiles.last_name}` : ''}
+        defaultSubject={`Re: ${matter?.title || 'Matter'}`}
         isSending={sendingMessage}
       />
+
+      {/* Propose Change Dialog */}
+      {matter && (
+        <ProposeChangeDialog
+          open={proposeChangeOpen}
+          onOpenChange={setProposeChangeOpen}
+          matterId={matterId!}
+          currentMatter={{
+            title: matter.title,
+            description: matter.description,
+            billing_type: undefined, // These would come from the matter data structure
+            payment_terms: undefined,
+            hourly_rate: matter.jobs.hourly_rate,
+            estimated_completion_date: undefined,
+          }}
+        />
+      )}
+
+      {/* Change Request Approval Dialog */}
+      {selectedChangeRequest && (
+        <ChangeRequestApproval
+          open={approvalDialogOpen}
+          onOpenChange={(open) => {
+            setApprovalDialogOpen(open);
+            if (!open) setSelectedChangeRequest(null);
+          }}
+          changeRequest={selectedChangeRequest}
+        />
+      )}
     </div>
   );
 };
