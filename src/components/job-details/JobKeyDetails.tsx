@@ -19,6 +19,18 @@ export const JobKeyDetails = ({ job }: JobKeyDetailsProps) => {
         <div className="flex items-center">
           <Badge variant="outline">{job.matter_complexity} complexity</Badge>
         </div>
+
+        {/* Advanced Billing Flags */}
+        {(job.client_payment_contingent || job.fee_split_enabled) && (
+          <div className="flex flex-wrap gap-2">
+            {job.client_payment_contingent && (
+              <Badge variant="secondary">Client-payment contingent</Badge>
+            )}
+            {job.fee_split_enabled && (
+              <Badge variant="secondary">Fee split enabled</Badge>
+            )}
+          </div>
+        )}
         
         {/* Payment Information */}
         {job.payment_type && (
