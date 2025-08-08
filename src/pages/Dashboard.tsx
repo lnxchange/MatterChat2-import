@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DollarSign, Briefcase, Mail, MessageCircle, Users, Eye, TrendingUp, Plus, Search } from "lucide-react";
+import { DollarSign, Briefcase, Mail, MessageCircle, Users, Eye, TrendingUp, Plus, Search, Clock } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import DashboardSearch from "@/components/dashboard/DashboardSearch";
 import { Job } from "@/types/domains";
