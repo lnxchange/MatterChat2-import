@@ -1569,28 +1569,55 @@ export type Database = {
       }
       profiles: {
         Row: {
+          collaboration_interest:
+            | Database["public"]["Enums"]["collaboration_interest"]
+            | null
           created_at: string | null
           display_name: string | null
           email: string | null
           id: string
+          last_contact_date: string | null
+          member_status: Database["public"]["Enums"]["member_status"]
+          membership_since: string | null
+          rating_score: number | null
+          review_count: number | null
           updated_at: string | null
           user_id: string
+          verification_status: Database["public"]["Enums"]["verification_status"]
         }
         Insert: {
+          collaboration_interest?:
+            | Database["public"]["Enums"]["collaboration_interest"]
+            | null
           created_at?: string | null
           display_name?: string | null
           email?: string | null
           id?: string
+          last_contact_date?: string | null
+          member_status?: Database["public"]["Enums"]["member_status"]
+          membership_since?: string | null
+          rating_score?: number | null
+          review_count?: number | null
           updated_at?: string | null
           user_id: string
+          verification_status?: Database["public"]["Enums"]["verification_status"]
         }
         Update: {
+          collaboration_interest?:
+            | Database["public"]["Enums"]["collaboration_interest"]
+            | null
           created_at?: string | null
           display_name?: string | null
           email?: string | null
           id?: string
+          last_contact_date?: string | null
+          member_status?: Database["public"]["Enums"]["member_status"]
+          membership_since?: string | null
+          rating_score?: number | null
+          review_count?: number | null
           updated_at?: string | null
           user_id?: string
+          verification_status?: Database["public"]["Enums"]["verification_status"]
         }
         Relationships: []
       }
