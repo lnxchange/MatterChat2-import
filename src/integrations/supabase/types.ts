@@ -1569,55 +1569,115 @@ export type Database = {
       }
       profiles: {
         Row: {
+          abn: string | null
+          about_me: string | null
+          achievements: string | null
+          address: string | null
           collaboration_interest:
             | Database["public"]["Enums"]["collaboration_interest"]
             | null
           created_at: string | null
           display_name: string | null
+          education: string | null
           email: string | null
+          first_name: string | null
           id: string
+          interests: string | null
           last_contact_date: string | null
+          last_name: string | null
+          linkedin: string | null
           member_status: Database["public"]["Enums"]["member_status"]
           membership_since: string | null
+          original_profile_picture: string | null
+          phone: string | null
+          practice_areas: string[] | null
+          practice_description: string | null
+          practice_name: string | null
+          preferred_communication: string | null
+          profile_picture: string | null
           rating_score: number | null
           review_count: number | null
+          specialization_tags: string[] | null
+          time_zone: string | null
           updated_at: string | null
           user_id: string
           verification_status: Database["public"]["Enums"]["verification_status"]
+          website: string | null
+          work_specialties: string | null
         }
         Insert: {
+          abn?: string | null
+          about_me?: string | null
+          achievements?: string | null
+          address?: string | null
           collaboration_interest?:
             | Database["public"]["Enums"]["collaboration_interest"]
             | null
           created_at?: string | null
           display_name?: string | null
+          education?: string | null
           email?: string | null
+          first_name?: string | null
           id?: string
+          interests?: string | null
           last_contact_date?: string | null
+          last_name?: string | null
+          linkedin?: string | null
           member_status?: Database["public"]["Enums"]["member_status"]
           membership_since?: string | null
+          original_profile_picture?: string | null
+          phone?: string | null
+          practice_areas?: string[] | null
+          practice_description?: string | null
+          practice_name?: string | null
+          preferred_communication?: string | null
+          profile_picture?: string | null
           rating_score?: number | null
           review_count?: number | null
+          specialization_tags?: string[] | null
+          time_zone?: string | null
           updated_at?: string | null
           user_id: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
+          website?: string | null
+          work_specialties?: string | null
         }
         Update: {
+          abn?: string | null
+          about_me?: string | null
+          achievements?: string | null
+          address?: string | null
           collaboration_interest?:
             | Database["public"]["Enums"]["collaboration_interest"]
             | null
           created_at?: string | null
           display_name?: string | null
+          education?: string | null
           email?: string | null
+          first_name?: string | null
           id?: string
+          interests?: string | null
           last_contact_date?: string | null
+          last_name?: string | null
+          linkedin?: string | null
           member_status?: Database["public"]["Enums"]["member_status"]
           membership_since?: string | null
+          original_profile_picture?: string | null
+          phone?: string | null
+          practice_areas?: string[] | null
+          practice_description?: string | null
+          practice_name?: string | null
+          preferred_communication?: string | null
+          profile_picture?: string | null
           rating_score?: number | null
           review_count?: number | null
+          specialization_tags?: string[] | null
+          time_zone?: string | null
           updated_at?: string | null
           user_id?: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
+          website?: string | null
+          work_specialties?: string | null
         }
         Relationships: []
       }
