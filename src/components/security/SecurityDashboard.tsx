@@ -31,6 +31,7 @@ import { useSecurityAlerts } from '@/hooks/useSecurityAlerts';
 import { useSecurityIncidents } from '@/hooks/useSecurityIncidents';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
+import { SessionsPanel } from './SessionsPanel';
 
 export function SecurityDashboard() {
   const { 
@@ -114,13 +115,14 @@ export function SecurityDashboard() {
       </div>
 
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-7">
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
           <TabsTrigger value="incidents">Incidents</TabsTrigger>
           <TabsTrigger value="metrics">Metrics</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
           <TabsTrigger value="advanced">Advanced</TabsTrigger>
+          <TabsTrigger value="sessions">Sessions</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
@@ -338,6 +340,10 @@ export function SecurityDashboard() {
               <p className="text-muted-foreground">Security settings will be available here.</p>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="sessions" className="space-y-6">
+          <SessionsPanel />
         </TabsContent>
       </Tabs>
 

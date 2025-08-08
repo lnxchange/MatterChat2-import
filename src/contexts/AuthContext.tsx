@@ -22,6 +22,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [lastActivity, setLastActivity] = useState<Date | null>(new Date());
+  const [userSessionId, setUserSessionId] = useState<string | null>(typeof window !== 'undefined' ? localStorage.getItem('user_session_id') : null);
   const sessionTimeoutMinutes = 120; // 2 hours
 
   useEffect(() => {
@@ -115,6 +116,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     
     await supabase.auth.signOut();
     setLastActivity(null);
+
+    // Revoke current user session row
+    try {
+      const id = typeof window !== 'undefined' ? localStorage.getItem('user_session_id') : null;
+      if (id) {
+        await supabase
+          .from('user_sessions')
+          .update({ is_active: false, revoked_at: new Date().toISOString() })
+          .eq('id', id);
+        localStorage.removeItem('user_session_id');
+        setUserSessionId(null);
+      }
+    } catch (err) {
+      console.warn('Failed to revoke current user session on sign out', err);
+    }
   };
 
   const resetPassword = async (email: string) => {
@@ -168,7 +184,68 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       return () => clearInterval(interval);
     }
-  }, [session, lastActivity]);
+  }, [session]);
+
+  // Create or resume a user session record and heartbeat
+  useEffect(() => {
+    if (!user || !session) return;
+
+    const createOrResumeSession = async () => {
+      try {
+        let currentId = typeof window !== 'undefined' ? localStorage.getItem('user_session_id') : null;
+        if (!currentId) {
+          const ua = navigator.userAgent;
+          const device_info = {
+            language: navigator.language,
+            platform: navigator.platform,
+            viewport: { w: window.innerWidth, h: window.innerHeight }
+          };
+          const { data, error } = await (supabase as any)
+            .from('user_sessions')
+            .insert({
+              user_id: user.id,
+              session_label: window.location.host,
+              user_agent: ua,
+              device_info
+            })
+            .select('id')
+            .single();
+          if (!error && data?.id) {
+            currentId = data.id;
+            localStorage.setItem('user_session_id', currentId);
+            setUserSessionId(currentId);
+          }
+        } else {
+          setUserSessionId(currentId);
+          // touch session
+          await (supabase as any)
+            .from('user_sessions')
+            .update({ last_active_at: new Date().toISOString() })
+            .eq('id', currentId);
+        }
+      } catch (e) {
+        console.warn('Failed to create/resume user session', e);
+      }
+    };
+
+    createOrResumeSession();
+
+    const interval = setInterval(async () => {
+      try {
+        const id = typeof window !== 'undefined' ? localStorage.getItem('user_session_id') : null;
+        if (!id) return;
+        await supabase
+          .from('user_sessions')
+          .update({ last_active_at: new Date().toISOString() })
+          .eq('id', id)
+          .eq('is_active', true);
+      } catch (e) {
+        console.warn('Heartbeat failed', e);
+      }
+    }, 60000);
+
+    return () => clearInterval(interval);
+  }, [user, session]);
 
   const value = {
     user,
@@ -181,6 +258,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     sessionTimeoutMinutes,
     lastActivity,
     isSessionValid: isSessionValid(),
+    userSessionId,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
