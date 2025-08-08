@@ -81,7 +81,7 @@ export const ActiveNegotiationsSection = () => {
             <Card 
               key={negotiation.id} 
               className="cursor-pointer hover:shadow-md transition-all duration-200 border-l-4 border-l-orange-500"
-              onClick={() => navigate(`/job-negotiation/${negotiation.job_id}`)}
+              onClick={() => navigate(`/jobs/${negotiation.job_id}/respond/${negotiation.id}`)}
             >
               <CardContent className="p-4">
                 <div className="flex justify-between items-start mb-2">
