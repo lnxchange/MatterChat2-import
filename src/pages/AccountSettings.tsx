@@ -133,10 +133,99 @@ const AccountSettings = () => {
         setProfilePicture(data.profile_picture || "");
         setSpecializationTags(data.specialization_tags?.join(", ") || "");
       }
+
+      // Load notification settings
+      await loadNotificationSettings();
     } catch (error) {
       console.error('Error loading profile:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadNotificationSettings = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('user_notification_settings')
+        .select('*')
+        .eq('user_id', user?.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error loading notification settings:', error);
+        return;
+      }
+
+      if (data) {
+        // Update state with database values
+        setEmailNotifications(data.email_notifications);
+        setJobAlerts(data.job_alerts);
+        setMessageNotifications(data.message_notifications);
+        setMarketingEmails(data.marketing_emails);
+      } else {
+        // Create default settings for new users
+        await createDefaultNotificationSettings();
+      }
+    } catch (error) {
+      console.error('Error loading notification settings:', error);
+    }
+  };
+
+  const createDefaultNotificationSettings = async () => {
+    try {
+      const { error } = await supabase
+        .from('user_notification_settings')
+        .insert({
+          user_id: user?.id,
+          email_notifications: true,
+          job_alerts: true,
+          message_notifications: true,
+          marketing_emails: false
+        });
+
+      if (error) {
+        console.error('Error creating default notification settings:', error);
+      }
+    } catch (error) {
+      console.error('Error creating default notification settings:', error);
+    }
+  };
+
+  const updateNotificationSettings = async () => {
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from('user_notification_settings')
+        .upsert({
+          user_id: user?.id,
+          email_notifications: emailNotifications,
+          job_alerts: jobAlerts,
+          message_notifications: messageNotifications,
+          marketing_emails: marketingEmails,
+          updated_at: new Date().toISOString()
+        });
+
+      if (error) {
+        toast({
+          title: "Error updating notification settings",
+          description: error.message,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({
+        title: "Notification settings updated",
+        description: "Your notification preferences have been saved.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -848,9 +937,9 @@ const AccountSettings = () => {
                   />
                 </div>
 
-                <Button disabled={saving}>
+                <Button onClick={updateNotificationSettings} disabled={saving}>
                   <Save className="h-4 w-4 mr-2" />
-                  Save Notification Preferences
+                  {saving ? "Saving..." : "Save Notification Preferences"}
                 </Button>
               </CardContent>
             </Card>
