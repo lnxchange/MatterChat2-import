@@ -44,10 +44,19 @@ import {
   User
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { useToast } from "@/hooks/use-toast";
 
 const approvalSchema = z.object({
   decision: z.enum(['approved', 'rejected'] as const),
   comments: z.string().optional(),
+}).superRefine((data, ctx) => {
+  if (data.decision === 'rejected' && (!data.comments || data.comments.trim().length === 0)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['comments'],
+      message: 'Comments are required when rejecting.',
+    });
+  }
 });
 
 type FormData = z.infer<typeof approvalSchema>;
@@ -79,6 +88,7 @@ export function ChangeRequestApproval({
 }: ChangeRequestApprovalProps) {
   const approveChangeRequest = useApproveChangeRequest();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
 
   const form = useForm<FormData>({
     resolver: zodResolver(approvalSchema),
@@ -97,11 +107,19 @@ export function ChangeRequestApproval({
         decision: data.decision,
         comments: data.comments,
       });
-      
+      toast({
+        title: "Decision submitted",
+        description: `You ${data.decision} this change request.`,
+      });
       form.reset();
       onOpenChange(false);
     } catch (error) {
       console.error('Error submitting approval:', error);
+      toast({
+        title: "Submission failed",
+        description: "There was a problem submitting your decision.",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }

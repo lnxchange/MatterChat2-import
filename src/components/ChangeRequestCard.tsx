@@ -167,9 +167,9 @@ export function ChangeRequestCard({
                       title={`${approval.decision} by ${approval.approver_role}`}
                     >
                       {approval.decision === 'approved' ? (
-                        <CheckCircle className="h-3 w-3" />
+                        <CheckCircle className="h-3 w-3" aria-label="Approved" />
                       ) : (
-                        <XCircle className="h-3 w-3" />
+                        <XCircle className="h-3 w-3" aria-label="Rejected" />
                       )}
                     </div>
                   ))}

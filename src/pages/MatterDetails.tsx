@@ -280,8 +280,17 @@ const MatterDetails = () => {
   const handleImplementChangeRequest = async (requestId: string) => {
     try {
       await implementChangeRequest.mutateAsync(requestId);
+      toast({
+        title: "Change implemented",
+        description: "The approved change has been applied.",
+      });
     } catch (error) {
       console.error('Error implementing change request:', error);
+      toast({
+        title: "Implementation failed",
+        description: "We couldn't apply this change.",
+        variant: "destructive",
+      });
     }
   };
 

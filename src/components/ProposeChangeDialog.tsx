@@ -34,7 +34,7 @@ import { Separator } from "@/components/ui/separator";
 import { useCreateChangeRequest } from "@/hooks/useMatterChangeRequests";
 import type { MatterChangeType, ChangePayload } from "@/types/domains/matter-change.types";
 import { DollarSign, FileText, Users, Calendar } from "lucide-react";
-
+import { useToast } from "@/hooks/use-toast";
 const changeRequestSchema = z.object({
   changeType: z.enum(['matter_details', 'payment_milestones', 'billing_terms', 'participants']),
   reason: z.string().min(10, "Please provide a detailed reason for this change"),
@@ -87,7 +87,7 @@ export function ProposeChangeDialog({
 }: ProposeChangeDialogProps) {
   const [selectedType, setSelectedType] = useState<MatterChangeType | null>(null);
   const createChangeRequest = useCreateChangeRequest();
-
+  const { toast } = useToast();
   const form = useForm<FormData>({
     resolver: zodResolver(changeRequestSchema),
     defaultValues: {
@@ -139,14 +139,26 @@ export function ProposeChangeDialog({
       impact_description: data.impactDescription,
     };
 
-    createChangeRequest.mutate({
-      matter_id: matterId,
-      change_payload: changePayload,
-    });
-
-    // Reset form and close dialog
-    form.reset();
-    onOpenChange(false);
+    try {
+      await createChangeRequest.mutateAsync({
+        matter_id: matterId,
+        change_payload: changePayload,
+      });
+      toast({
+        title: "Change request submitted",
+        description: "Your request has been sent for review.",
+      });
+      // Reset form and close dialog
+      form.reset();
+      onOpenChange(false);
+    } catch (error) {
+      console.error('Error creating change request:', error);
+      toast({
+        title: "Submission failed",
+        description: "We couldn't submit your change request. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   const getCurrentValue = (field: string) => {
