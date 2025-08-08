@@ -20,7 +20,9 @@ export class JobService {
           due_date,
           status,
           milestone_type,
-          order_index
+          order_index,
+          release_trigger,
+          released_at
         )
       `)
       .eq('id', jobId)

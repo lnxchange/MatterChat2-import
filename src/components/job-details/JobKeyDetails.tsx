@@ -96,11 +96,10 @@ export const JobKeyDetails = ({ job }: JobKeyDetailsProps) => {
                         <span> • Due: {new Date(milestone.due_date).toLocaleDateString()}</span>
                       )}
                     </div>
-                    {milestone.description && (
-                      <div className="text-xs text-muted-foreground mt-2 bg-background/50 p-2 rounded">
-                        {milestone.description}
-                      </div>
-                    )}
+                    <div className="text-xs text-muted-foreground mt-1">
+                      Trigger: {milestone.release_trigger?.replace(/_/g, ' ') || 'on approval'}
+                      {milestone.released_at ? ` • Released: ${new Date(milestone.released_at).toLocaleDateString()}` : ''}
+                    </div>
                   </div>
                 ))}
             </div>
