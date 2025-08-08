@@ -16,6 +16,7 @@ import { DashboardSearchResult } from "@/types/dashboard-search.types";
 import { JobInvitationsSection } from "@/components/dashboard/JobInvitationsSection";
 import { ActiveNegotiationsSection } from "@/components/dashboard/ActiveNegotiationsSection";
 import { MyJobPostingsSection } from "@/components/dashboard/MyJobPostingsSection";
+import { PendingChangeRequestsWidget } from "@/components/dashboard/PendingChangeRequestsWidget";
 
 interface Matter {
   id: string;
@@ -235,6 +236,11 @@ const Dashboard = () => {
               </div>
             </Card>
           </div>
+        </div>
+
+        {/* Pending Change Requests */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+          <PendingChangeRequestsWidget />
         </div>
 
         {/* Tabbed Interface */}

@@ -12,6 +12,7 @@ export const matterChangeRequestKeys = {
   all: ['matter-change-requests'] as const,
   matter: (matterId: string) => [...matterChangeRequestKeys.all, 'matter', matterId] as const,
   detail: (requestId: string) => [...matterChangeRequestKeys.all, 'detail', requestId] as const,
+  pendingForUser: () => [...matterChangeRequestKeys.all, 'pending', 'user'] as const,
 };
 
 // Get change requests for a matter
@@ -29,6 +30,14 @@ export function useChangeRequestDetails(requestId: string) {
     queryKey: matterChangeRequestKeys.detail(requestId),
     queryFn: () => MatterQueries.getChangeRequestById(requestId),
     enabled: !!requestId,
+  });
+}
+
+// Get pending change requests for current user
+export function useUserPendingChangeRequests() {
+  return useQuery({
+    queryKey: matterChangeRequestKeys.pendingForUser(),
+    queryFn: () => MatterQueries.getUserPendingChangeRequests(),
   });
 }
 
@@ -80,7 +89,7 @@ export function useApproveChangeRequest() {
       
       // Also invalidate the matter list to update counts
       queryClient.invalidateQueries({
-        queryKey: ['matter-change-requests']
+        queryKey: matterChangeRequestKeys.pendingForUser()
       });
     },
     onError: (error: any) => {
@@ -117,7 +126,7 @@ export function useImplementChangeRequest() {
       });
       
       queryClient.invalidateQueries({
-        queryKey: ['matter-change-requests']
+        queryKey: matterChangeRequestKeys.pendingForUser()
       });
     },
     onError: (error: any) => {

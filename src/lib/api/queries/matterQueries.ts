@@ -594,5 +594,80 @@ export const MatterQueries = {
         currentUserId === matter.responding_lawyer_id
       )
     } as any;
+  },
+
+  // Get pending change requests requiring current user's approval
+  async getUserPendingChangeRequests(): Promise<ChangeRequestWithApprovals[]> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
+
+    // Fetch under_review requests with approvals and matter context
+    const { data: requests, error } = await supabase
+      .from("matter_change_requests")
+      .select(`
+        *,
+        matter_change_approvals (
+          id,
+          request_id,
+          approver_user_id,
+          approver_role,
+          decision,
+          comments,
+          decided_at
+        ),
+        matters!inner (
+          id,
+          instructing_lawyer_id,
+          responding_lawyer_id,
+          jobs!matters_job_id_fkey (posted_by)
+        )
+      `)
+      .eq("status", "under_review")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+    const currentUserId = user.id;
+
+    // Filter to those where user can approve and hasn't approved yet
+    const eligible = (requests || []).filter((r: any) => {
+      const matter = r.matters;
+      const canApprove = currentUserId === matter?.jobs?.posted_by ||
+                         currentUserId === matter?.instructing_lawyer_id ||
+                         currentUserId === matter?.responding_lawyer_id;
+      const hasApproved = (r.matter_change_approvals || []).some((a: any) => a.approver_user_id === currentUserId);
+      return canApprove && !hasApproved;
+    });
+
+    // Get requester profiles
+    const requesterIds = [...new Set(eligible.map((r: any) => r.requested_by_user_id))];
+    let profiles: any[] = [];
+    if (requesterIds.length > 0) {
+      const { data: profilesData } = await supabase
+        .from("profiles")
+        .select("user_id, first_name, last_name, practice_name")
+        .in("user_id", requesterIds);
+      profiles = profilesData || [];
+    }
+
+    return eligible.map((request: any) => {
+      const requesterProfile = profiles.find(p => p.user_id === request.requested_by_user_id);
+      const approvals = request.matter_change_approvals || [];
+      const matter = request.matters;
+
+      return {
+        ...request,
+        approvals: approvals as ChangeRequestApproval[],
+        requested_by: {
+          id: request.requested_by_user_id,
+          first_name: requesterProfile?.first_name || null,
+          last_name: requesterProfile?.last_name || null,
+          practice_name: requesterProfile?.practice_name || null,
+        },
+        approvals_needed: 2,
+        approvals_received: approvals.filter((a: any) => a.decision === 'approved').length,
+        can_approve: true,
+        can_implement: false,
+      } as any;
+    });
   }
 };
