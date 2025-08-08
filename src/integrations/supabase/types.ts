@@ -2599,36 +2599,51 @@ export type Database = {
       user_sessions: {
         Row: {
           created_at: string | null
+          device_info: Json
           expires_at: string | null
           id: string
           ip_address: unknown | null
           is_active: boolean | null
+          last_active_at: string
           last_activity: string | null
           mfa_verified: boolean | null
+          revoked_at: string | null
+          revoked_by: string | null
+          session_label: string | null
           session_token: string
           user_agent: string | null
           user_id: string
         }
         Insert: {
           created_at?: string | null
+          device_info?: Json
           expires_at?: string | null
           id?: string
           ip_address?: unknown | null
           is_active?: boolean | null
+          last_active_at?: string
           last_activity?: string | null
           mfa_verified?: boolean | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          session_label?: string | null
           session_token: string
           user_agent?: string | null
           user_id: string
         }
         Update: {
           created_at?: string | null
+          device_info?: Json
           expires_at?: string | null
           id?: string
           ip_address?: unknown | null
           is_active?: boolean | null
+          last_active_at?: string
           last_activity?: string | null
           mfa_verified?: boolean | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          session_label?: string | null
           session_token?: string
           user_agent?: string | null
           user_id?: string
