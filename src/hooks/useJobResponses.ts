@@ -45,19 +45,7 @@ const useJobResponses = (jobId: string | undefined) => {
         .from("negotiation_threads")
         .select(`
           *,
-          current_active_response:job_responses!negotiation_threads_current_active_response_id_fkey (
-            *,
-            profiles!inner (
-              id,
-              user_id,
-              first_name,
-              last_name,
-              practice_areas,
-              rating_score,
-              review_count,
-              practice_description
-            )
-          )
+          current_active_response:job_responses!negotiation_threads_current_active_response_id_fkey (*)
         `)
         .eq("job_id", jobId)
         .in("thread_status", ["negotiating", "accepted"]);
@@ -76,19 +64,7 @@ const useJobResponses = (jobId: string | undefined) => {
         // If no negotiation threads exist, get all active responses
         const { data, error } = await supabase
           .from("job_responses")
-          .select(`
-            *,
-            profiles!inner (
-              id,
-              user_id,
-              first_name,
-              last_name,
-              practice_areas,
-              rating_score,
-              review_count,
-              practice_description
-            )
-          `)
+          .select("*")
           .eq("job_id", jobId)
           .eq("is_active", true)
           .order("created_at", { ascending: false });
@@ -100,19 +76,7 @@ const useJobResponses = (jobId: string | undefined) => {
         const lawyerIdArray = Array.from(lawyersWithThreads);
         const { data, error } = await supabase
           .from("job_responses")
-          .select(`
-            *,
-            profiles!inner (
-              id,
-              user_id,
-              first_name,
-              last_name,
-              practice_areas,
-              rating_score,
-              review_count,
-              practice_description
-            )
-          `)
+          .select("*")
           .eq("job_id", jobId)
           .eq("is_active", true)
           .not("lawyer_id", "in", `(${lawyerIdArray.map(id => `"${id}"`).join(",")})`)
@@ -120,6 +84,27 @@ const useJobResponses = (jobId: string | undefined) => {
         
         if (error && error.code !== 'PGRST116') throw error;
         directResponses = data || [];
+      }
+
+      // Build profile map for all involved lawyers
+      const lawyerIds = new Set<string>();
+      (threadsData || []).forEach((t: any) => {
+        if (t.lawyer_id) lawyerIds.add(t.lawyer_id);
+        if (t.current_active_response?.lawyer_id) lawyerIds.add(t.current_active_response.lawyer_id);
+      });
+      (directResponses || []).forEach((r: any) => {
+        if (r.lawyer_id) lawyerIds.add(r.lawyer_id);
+      });
+
+      let profilesMap: Record<string, any> = {};
+      if (lawyerIds.size > 0) {
+        const { data: profilesData } = await supabase
+          .from('profiles')
+          .select('id, user_id, first_name, last_name, practice_areas, rating_score, review_count, practice_description')
+          .in('id', Array.from(lawyerIds));
+        (profilesData || []).forEach((p: any) => {
+          profilesMap[p.id] = p;
+        });
       }
 
       const processedResponses: JobResponse[] = [];
@@ -151,9 +136,23 @@ const useJobResponses = (jobId: string | undefined) => {
           .eq("job_id", jobId)
           .eq("lawyer_id", thread.lawyer_id);
 
-        // Add negotiation metadata to the response
-        const processedResponse = {
+        // Attach profile to response and add negotiation metadata
+        const responseWithProfile = {
           ...currentResponse,
+          profiles: profilesMap[currentResponse.lawyer_id] || {
+            id: currentResponse.lawyer_id,
+            user_id: '',
+            first_name: '',
+            last_name: '',
+            practice_areas: [],
+            rating_score: 0,
+            review_count: 0,
+            practice_description: ''
+          }
+        };
+
+        const processedResponse = {
+          ...responseWithProfile,
           negotiationStatus,
           threadCount: threadResponseCount?.length || 1,
           whose_turn: thread.whose_turn
@@ -168,8 +167,21 @@ const useJobResponses = (jobId: string | undefined) => {
 
       // Process direct responses (lawyers who haven't started negotiation threads yet)
       for (const response of directResponses || []) {
-        const processedResponse = {
+        const responseWithProfile = {
           ...response,
+          profiles: profilesMap[response.lawyer_id] || {
+            id: response.lawyer_id,
+            user_id: '',
+            first_name: '',
+            last_name: '',
+            practice_areas: [],
+            rating_score: 0,
+            review_count: 0,
+            practice_description: ''
+          }
+        };
+        const processedResponse = {
+          ...responseWithProfile,
           negotiationStatus: "new_response",
           threadCount: 1,
           whose_turn: "job_poster"

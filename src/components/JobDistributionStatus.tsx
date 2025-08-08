@@ -37,23 +37,54 @@ const JobDistributionStatus = ({ jobId }: JobDistributionStatusProps) => {
 
   const fetchDistributions = async () => {
     try {
-      const { data, error } = await supabase
+      // 1) Fetch distributions for the job
+      const { data: dists, error } = await supabase
         .from('job_distributions')
-        .select(`
-          *,
-          profiles:member_id (
-            first_name,
-            last_name,
-            email,
-            profile_picture,
-            practice_name
-          )
-        `)
+        .select('*')
         .eq('job_id', jobId)
         .order('sent_at', { ascending: false });
 
       if (error) throw error;
-      setDistributions(data || []);
+
+      const distributionsRaw = dists || [];
+
+      // 2) Collect member profile IDs and fetch their profiles separately (no FK join required)
+      const memberIds = Array.from(
+        new Set(distributionsRaw.map((d: any) => d.member_id).filter(Boolean))
+      );
+
+      let profilesMap: Record<string, any> = {};
+      if (memberIds.length > 0) {
+        const { data: profilesData } = await supabase
+          .from('profiles')
+          .select('id, first_name, last_name, email, profile_picture, practice_name')
+          .in('id', memberIds);
+
+        (profilesData || []).forEach((p: any) => {
+          profilesMap[p.id] = p;
+        });
+      }
+
+      // 3) Merge profiles into distributions to satisfy the component typing
+      const merged: JobDistribution[] = distributionsRaw.map((d: any) => {
+        const p = profilesMap[d.member_id] || {};
+        return {
+          id: d.id,
+          member_id: d.member_id,
+          sent_at: d.sent_at,
+          viewed_at: d.viewed_at,
+          responded_at: d.responded_at,
+          profiles: {
+            first_name: p.first_name || '',
+            last_name: p.last_name || '',
+            email: p.email || '',
+            profile_picture: p.profile_picture || '',
+            practice_name: p.practice_name || ''
+          }
+        };
+      });
+
+      setDistributions(merged);
     } catch (error) {
       console.error('Error fetching job distributions:', error);
     } finally {

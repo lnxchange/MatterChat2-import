@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const MatterQueries = {
   // Get matter details with all related data
   async getMatterDetails(matterId: string) {
-    const { data, error } = await supabase
+    const { data: matterData, error } = await supabase
       .from("matters")
       .select(`
         *,
@@ -38,21 +38,50 @@ export const MatterQueries = {
           joined_at,
           status,
           joined_via_job_id,
-          profiles!inner (
-            id,
-            first_name,
-            last_name,
-            email,
-            practice_areas,
-            profile_picture
-          )
+          lawyer_profile_id
         )
       `)
       .eq("id", matterId)
       .single();
 
     if (error) throw error;
-    return data;
+
+    // Fetch participant profiles separately and merge
+    const participantProfileIds = Array.from(
+      new Set((matterData?.matter_participants || []).map((p: any) => p.lawyer_profile_id).filter(Boolean))
+    );
+
+    let profilesMap: Record<string, any> = {};
+    if (participantProfileIds.length > 0) {
+      const { data: profilesData } = await supabase
+        .from("profiles")
+        .select("id, first_name, last_name, email, practice_areas, profile_picture")
+        .in("id", participantProfileIds);
+      (profilesData || []).forEach((p: any) => {
+        profilesMap[p.id] = p;
+      });
+    }
+
+    const participants = (matterData?.matter_participants || []).map((mp: any) => ({
+      id: mp.id,
+      role: mp.role,
+      joined_at: mp.joined_at,
+      status: mp.status,
+      joined_via_job_id: mp.joined_via_job_id,
+      profiles: profilesMap[mp.lawyer_profile_id] || {
+        id: mp.lawyer_profile_id,
+        first_name: '',
+        last_name: '',
+        email: '',
+        practice_areas: [],
+        profile_picture: ''
+      }
+    }));
+
+    return {
+      ...matterData,
+      matter_participants: participants
+    };
   },
 
   // Get matters for a user (either as poster or participant)
