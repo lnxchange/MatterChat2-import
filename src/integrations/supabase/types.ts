@@ -1319,6 +1319,66 @@ export type Database = {
           },
         ]
       }
+      matter_milestones: {
+        Row: {
+          amount: number | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          due_date: string | null
+          id: string
+          job_id: string | null
+          matter_id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number | null
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          job_id?: string | null
+          matter_id: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          job_id?: string | null
+          matter_id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matter_milestones_job_fk"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matter_milestones_matter_fk"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       matter_participants: {
         Row: {
           created_at: string | null
@@ -2887,6 +2947,145 @@ export type Database = {
           },
         ]
       }
+      timesheet_entries: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          description: string | null
+          entry_date: string
+          hours: number
+          id: string
+          job_id: string | null
+          matter_id: string
+          rate: number | null
+          status: string
+          timesheet_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          created_by: string
+          description?: string | null
+          entry_date: string
+          hours: number
+          id?: string
+          job_id?: string | null
+          matter_id: string
+          rate?: number | null
+          status?: string
+          timesheet_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          entry_date?: string
+          hours?: number
+          id?: string
+          job_id?: string | null
+          matter_id?: string
+          rate?: number | null
+          status?: string
+          timesheet_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timesheet_entries_job_fk"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheet_entries_matter_fk"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheet_entries_timesheet_fk"
+            columns: ["timesheet_id"]
+            isOneToOne: false
+            referencedRelation: "timesheets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      timesheets: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          id: string
+          job_id: string | null
+          matter_id: string
+          notes: string | null
+          period_end: string
+          period_start: string
+          status: string
+          submitted_at: string | null
+          total_amount: number
+          total_hours: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          job_id?: string | null
+          matter_id: string
+          notes?: string | null
+          period_end: string
+          period_start: string
+          status?: string
+          submitted_at?: string | null
+          total_amount?: number
+          total_hours?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          job_id?: string | null
+          matter_id?: string
+          notes?: string | null
+          period_end?: string
+          period_start?: string
+          status?: string
+          submitted_at?: string | null
+          total_amount?: number
+          total_hours?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timesheets_job_fk"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheets_matter_fk"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_mfa: {
         Row: {
           created_at: string | null
@@ -3222,6 +3421,10 @@ export type Database = {
           p_user_id?: string
         }
         Returns: string
+      }
+      recalc_timesheet_totals: {
+        Args: { p_timesheet_id: string }
+        Returns: undefined
       }
       refresh_user_accessible_matters: {
         Args: Record<PropertyKey, never>
