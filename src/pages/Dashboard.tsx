@@ -18,6 +18,8 @@ import { ActiveNegotiationsSection } from "@/components/dashboard/ActiveNegotiat
 import { MyJobPostingsSection } from "@/components/dashboard/MyJobPostingsSection";
 import { PendingChangeRequestsWidget } from "@/components/dashboard/PendingChangeRequestsWidget";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
+import { FinancialOverview } from "@/components/dashboard/FinancialOverview";
+import { WorkflowSummary } from "@/components/dashboard/WorkflowSummary";
 interface Matter {
   id: string;
   job_id: string;
@@ -213,48 +215,7 @@ const Dashboard = () => {
             </div>
           </div>
           
-          {/* Quick Stats Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            <Card className="p-3">
-              <div className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-destructive" />
-                <div>
-                  <p className="text-xs text-muted-foreground">Invitations</p>
-                  <p className="text-lg font-semibold">{dashboardStats.invitations}</p>
-                </div>
-              </div>
-            </Card>
-            
-            <Card className="p-3">
-              <div className="flex items-center gap-2">
-                <MessageCircle className="h-4 w-4 text-orange-500" />
-                <div>
-                  <p className="text-xs text-muted-foreground">Negotiations</p>
-                  <p className="text-lg font-semibold">{dashboardStats.negotiations}</p>
-                </div>
-              </div>
-            </Card>
-            
-            <Card className="p-3">
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-green-500" />
-                <div>
-                  <p className="text-xs text-muted-foreground">My Postings</p>
-                  <p className="text-lg font-semibold">{dashboardStats.jobPostings}</p>
-                </div>
-              </div>
-            </Card>
-            
-            <Card className="p-3">
-              <div className="flex items-center gap-2">
-                <Briefcase className="h-4 w-4 text-blue-500" />
-                <div>
-                  <p className="text-xs text-muted-foreground">Active Matters</p>
-                  <p className="text-lg font-semibold">{dashboardStats.matters}</p>
-                </div>
-              </div>
-            </Card>
-          </div>
+{/* Quick Stats removed in favor of tab badges */}
         </div>
 
 
@@ -282,10 +243,20 @@ const Dashboard = () => {
             <TabsTrigger value="postings" className="flex items-center gap-2">
               <Users className="h-4 w-4" />
               My Postings
+              {dashboardStats.jobPostings > 0 && (
+                <Badge variant="outline" className="ml-1 px-1.5 py-0.5 text-xs">
+                  {dashboardStats.jobPostings}
+                </Badge>
+              )}
             </TabsTrigger>
             <TabsTrigger value="matters" className="flex items-center gap-2">
               <Briefcase className="h-4 w-4" />
               Matters
+              {dashboardStats.matters > 0 && (
+                <Badge variant="outline" className="ml-1 px-1.5 py-0.5 text-xs">
+                  {dashboardStats.matters}
+                </Badge>
+              )}
             </TabsTrigger>
           </TabsList>
 
@@ -355,6 +326,12 @@ const Dashboard = () => {
             <PendingChangeRequestsWidget hideWhenEmpty />
           </TabsContent>
         </Tabs>
+
+        {/* Financial + Workflow Overview */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
+          <FinancialOverview />
+          <WorkflowSummary />
+        </div>
       </div>
     </div>
   );
