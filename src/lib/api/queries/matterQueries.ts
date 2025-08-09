@@ -91,11 +91,11 @@ export const MatterQueries = {
     };
   },
 
-  // Get matters for a user (either as poster or participant)
+  // Get matters for a user (align with Dashboard: instructing/responding lawyer only)
   async getUserMatters(userId: string) {
     console.log('[MatterQueries.getUserMatters] start', { userId });
 
-    // Try to get user's profile ID but don't fail if missing
+    // Get user's profile ID (use maybeSingle to avoid throwing when missing)
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("id")
@@ -105,13 +105,20 @@ export const MatterQueries = {
     if (profileError) {
       console.warn('[MatterQueries.getUserMatters] profile fetch warning', profileError);
     }
-    console.log('[MatterQueries.getUserMatters] profile', profile);
 
-    // Get matters where user is the job poster (via jobs.posted_by)
-    const { data: posterMatters, error: posterError } = await supabase
+    if (!profile?.id) {
+      console.warn('[MatterQueries.getUserMatters] no profile found, returning empty list');
+      return [] as any[];
+    }
+
+    // Fetch active matters where user is instructing or responding lawyer
+    const { data: matters, error: mattersError } = await supabase
       .from("matters")
       .select(`
-        *,
+        id,
+        job_id,
+        status,
+        start_date,
         jobs!matters_job_id_fkey (
           id,
           job_title,
@@ -122,88 +129,19 @@ export const MatterQueries = {
           posted_date,
           urgency_level,
           posted_by
-        ),
-        matter_participants (
-          id,
-          role,
-          profiles (
-            id,
-            first_name,
-            last_name
-          )
         )
       `)
+      .or(`instructing_lawyer_id.eq.${profile.id},responding_lawyer_id.eq.${profile.id}`)
       .eq("status", "active")
-      .eq("jobs.posted_by", userId);
+      .order("start_date", { ascending: false });
 
-    if (posterError) {
-      console.error('[MatterQueries.getUserMatters] posterMatters error', posterError);
-      throw posterError;
+    if (mattersError) {
+      console.error('[MatterQueries.getUserMatters] matters error', mattersError);
+      throw mattersError;
     }
 
-    // Get matters where user is a participant (only if profile exists)
-    let participantMatters: any[] = [];
-    if (profile?.id) {
-      const { data: participantMatterIds, error: participantError } = await supabase
-        .from("matter_participants")
-        .select("matter_id")
-        .eq("lawyer_profile_id", profile.id);
-
-      if (participantError) {
-        console.warn('[MatterQueries.getUserMatters] participantMatterIds warning', participantError);
-      }
-
-      if (participantMatterIds?.length > 0) {
-        const matterIds = participantMatterIds.map(p => p.matter_id);
-        const { data: participantMattersData, error: participantMattersError } = await supabase
-          .from("matters")
-          .select(`
-            *,
-            jobs!matters_job_id_fkey (
-              id,
-              job_title,
-              job_description,
-              payment_type,
-              hourly_rate,
-              fixed_budget,
-              posted_date,
-              urgency_level,
-              posted_by
-            ),
-            matter_participants (
-              id,
-              role,
-              profiles (
-                id,
-                first_name,
-                last_name
-              )
-            )
-          `)
-          .in("id", matterIds)
-          .eq("status", "active");
-
-        if (participantMattersError) {
-          console.warn('[MatterQueries.getUserMatters] participantMatters warning', participantMattersError);
-        } else {
-          participantMatters = participantMattersData || [];
-        }
-      }
-    }
-
-    // Combine and deduplicate results
-    const allMatters = [...(posterMatters || []), ...participantMatters];
-    const uniqueMatters = allMatters.filter((matter, index, self) => 
-      index === self.findIndex(m => m.id === matter.id)
-    );
-
-    // Sort by last activity (desc)
-    uniqueMatters.sort((a, b) => 
-      new Date(b.last_activity_at).getTime() - new Date(a.last_activity_at).getTime()
-    );
-
-    console.log('[MatterQueries.getUserMatters] result count', uniqueMatters.length);
-    return uniqueMatters;
+    console.log('[MatterQueries.getUserMatters] result count', matters?.length || 0);
+    return matters || [];
   },
 
   // Get matter documents with category filtering

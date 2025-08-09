@@ -11,11 +11,9 @@ import { useToast } from "@/hooks/use-toast";
 
 interface Matter {
   id: string;
-  title: string;
-  description: string;
+  job_id: string;
   status: string;
-  created_at: string;
-  last_activity_at: string;
+  start_date: string;
   jobs: {
     id: string;
     job_title: string;
@@ -24,15 +22,6 @@ interface Matter {
     hourly_rate?: number;
     fixed_budget?: number;
   };
-  matter_participants: Array<{
-    id: string;
-    role: string;
-    profiles: {
-      id: string;
-      first_name: string;
-      last_name: string;
-    };
-  }>;
 }
 
 const Matters = () => {
@@ -106,7 +95,7 @@ const Matters = () => {
               <Briefcase className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
               <h3 className="text-lg font-semibold mb-2">No Active Matters</h3>
               <p className="text-muted-foreground mb-4">
-                You don't have any active matters at the moment.
+                No active matters at the moment.
               </p>
               <Button onClick={() => navigate('/jobs')}>
                 Browse Available Jobs
@@ -131,21 +120,14 @@ const Matters = () => {
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                    {matter.description || matter.jobs.job_description}
+                    {matter.jobs.job_description}
                   </p>
                   
                   <div className="space-y-3">
                     <div className="flex items-center text-sm">
-                      <Users className="h-4 w-4 mr-2 text-muted-foreground" />
-                      <span className="text-muted-foreground">
-                        {matter.matter_participants.length} participant{matter.matter_participants.length !== 1 ? 's' : ''}
-                      </span>
-                    </div>
-                    
-                    <div className="flex items-center text-sm">
                       <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
                       <span className="text-muted-foreground">
-                        Last activity: {new Date(matter.last_activity_at).toLocaleDateString()}
+                        Started: {new Date(matter.start_date).toLocaleDateString()}
                       </span>
                     </div>
                     
