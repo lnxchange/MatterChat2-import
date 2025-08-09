@@ -5,6 +5,8 @@ import { CalendarClock, ListChecks, Flag, Timer } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { MilestoneCreateDialog } from "@/components/dashboard/MilestoneCreateDialog";
+import { TimesheetQuickAddDialog } from "@/components/dashboard/TimesheetQuickAddDialog";
 
 interface Milestone {
   id: string;
@@ -28,44 +30,45 @@ export function WorkflowSummary() {
   const [loading, setLoading] = useState(true);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [nextTimesheet, setNextTimesheet] = useState<Timesheet | null>(null);
+  const [milestoneOpen, setMilestoneOpen] = useState(false);
+  const [timesheetOpen, setTimesheetOpen] = useState(false);
+
+  const fetchData = async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      const nowIso = new Date().toISOString();
+
+      const [msRes, tsRes] = await Promise.all([
+        supabase
+          .from('matter_milestones')
+          .select('id, title, due_date, status')
+          .gte('due_date', nowIso)
+          .order('due_date', { ascending: true })
+          .limit(5),
+        supabase
+          .from('timesheets')
+          .select('id, period_start, period_end, status, total_hours, total_amount')
+          .eq('user_id', user.id)
+          .in('status', ['open', 'submitted'])
+          .order('period_end', { ascending: true })
+          .limit(1)
+      ]);
+
+      if (msRes.error) console.error('Milestones error', msRes.error);
+      if (tsRes.error) console.error('Timesheets error', tsRes.error);
+
+      setMilestones(msRes.data || []);
+      setNextTimesheet(tsRes.data?.[0] || null);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    if (!user) return;
-
-    const load = async () => {
-      setLoading(true);
-      try {
-        const nowIso = new Date().toISOString();
-
-        const [msRes, tsRes] = await Promise.all([
-          supabase
-            .from('matter_milestones')
-            .select('id, title, due_date, status')
-            .gte('due_date', nowIso)
-            .order('due_date', { ascending: true })
-            .limit(5),
-          supabase
-            .from('timesheets')
-            .select('id, period_start, period_end, status, total_hours, total_amount')
-            .eq('user_id', user.id)
-            .in('status', ['open', 'submitted'])
-            .order('period_end', { ascending: true })
-            .limit(1)
-        ]);
-
-        if (msRes.error) console.error('Milestones error', msRes.error);
-        if (tsRes.error) console.error('Timesheets error', tsRes.error);
-
-        setMilestones(msRes.data || []);
-        setNextTimesheet(tsRes.data?.[0] || null);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    load();
+    fetchData();
   }, [user]);
 
   const empty = !milestones.length && !nextTimesheet;
@@ -84,6 +87,15 @@ export function WorkflowSummary() {
         <CardDescription>Key dates and deadlines to stay on track</CardDescription>
       </CardHeader>
       <CardContent>
+        <div className="flex justify-end gap-2 mb-3">
+          <Button size="sm" variant="outline" onClick={() => setMilestoneOpen(true)}>
+            Add Milestone
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setTimesheetOpen(true)}>
+            New Timesheet
+          </Button>
+        </div>
+
         {loading ? (
           <div className="text-sm text-muted-foreground">Loading workflow...</div>
         ) : empty ? (
@@ -92,7 +104,7 @@ export function WorkflowSummary() {
             <div className="space-y-1">
               <p className="text-sm">No upcoming milestones or timesheet deadlines yet.</p>
               <p className="text-xs text-muted-foreground">Start tracking milestones and timesheets to see them here.</p>
-              <Button size="sm" variant="outline" className="mt-2" onClick={handleSetup}>
+              <Button size="sm" variant="outline" className="mt-2" onClick={() => setMilestoneOpen(true)}>
                 <ListChecks className="h-4 w-4 mr-1" /> Add first milestone
               </Button>
             </div>
@@ -136,6 +148,9 @@ export function WorkflowSummary() {
             )}
           </div>
         )}
+
+        <MilestoneCreateDialog open={milestoneOpen} onOpenChange={setMilestoneOpen} onCreated={fetchData} />
+        <TimesheetQuickAddDialog open={timesheetOpen} onOpenChange={setTimesheetOpen} onCreated={() => fetchData()} />
       </CardContent>
     </Card>
   );
