@@ -26,6 +26,7 @@ import Matters from "./pages/Matters";
 import SecuritySettings from "./pages/SecuritySettings";
 import NotFound from "./pages/NotFound";
 import RedirectToCorrectNegotiation from "./components/RedirectToCorrectNegotiation";
+import AdminDashboard from "./pages/AdminDashboard";
 
 const queryClient = new QueryClient();
 
@@ -57,6 +58,7 @@ const App = () => (
               <Route path="/matters" element={<Matters />} />
               <Route path="/matters/:matterId" element={<MatterDetails />} />
               <Route path="/security" element={<SecuritySettings />} />
+              <Route path="/admin" element={<AdminDashboard />} />
               {/* Legacy redirect for old job-negotiation URLs */}
               <Route path="/job-negotiation/:jobId" element={<RedirectToCorrectNegotiation />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
