@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Link } from "react-router-dom";
 import { Search, Filter, MapPin, Clock, DollarSign } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import { ActiveNegotiationsSection } from "@/components/dashboard/ActiveNegotiationsSection";
 import { JobQueries } from "@/lib/api/queries/jobQueries";
 import { Job, JobSearchCriteria } from "@/types/domains";
 import { useToast } from "@/hooks/use-toast";
@@ -29,6 +30,9 @@ const Jobs = () => {
     offset: 0
   });
 
+  const location = useLocation();
+  const isNegotiationsView = new URLSearchParams(location.search).get('filter') === 'negotiations';
+
   useEffect(() => {
     if (!user) {
       navigate("/auth");
@@ -40,6 +44,14 @@ const Jobs = () => {
   useEffect(() => {
     loadJobs();
   }, [searchCriteria]);
+
+  useEffect(() => {
+    if (isNegotiationsView) {
+      document.title = 'Active Negotiations | Jobs';
+    } else {
+      document.title = 'Browse Legal Opportunities | Jobs';
+    }
+  }, [isNegotiationsView]);
 
   const loadJobs = async () => {
     try {
@@ -112,6 +124,22 @@ const Jobs = () => {
   const practiceAreas = [...new Set(jobs.map(job => job.practice_area_required))];
 
   if (!user) return null;
+
+  if (isNegotiationsView) {
+    return (
+      <div className="min-h-screen bg-background">
+        {/* Navigation */}
+        <Navigation />
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-8">
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold mb-2">Your Active Negotiations</h1>
+            <p className="text-muted-foreground">Track and manage ongoing job negotiations</p>
+          </div>
+          <ActiveNegotiationsSection />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
