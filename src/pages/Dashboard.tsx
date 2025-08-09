@@ -17,7 +17,7 @@ import { JobInvitationsSection } from "@/components/dashboard/JobInvitationsSect
 import { ActiveNegotiationsSection } from "@/components/dashboard/ActiveNegotiationsSection";
 import { MyJobPostingsSection } from "@/components/dashboard/MyJobPostingsSection";
 import { PendingChangeRequestsWidget } from "@/components/dashboard/PendingChangeRequestsWidget";
-
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 interface Matter {
   id: string;
   job_id: string;
@@ -188,9 +188,9 @@ const Dashboard = () => {
       setMattersLoading(false);
     }
   };
+  const refreshToken = useRealtimeSync(user?.id, loadDashboardStats);
 
   if (!user) return null;
-
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
@@ -290,11 +290,11 @@ const Dashboard = () => {
           </TabsList>
 
           <TabsContent value="invitations" className="space-y-4">
-            <JobInvitationsSection />
+            <JobInvitationsSection refreshToken={refreshToken} />
           </TabsContent>
 
           <TabsContent value="negotiations" className="space-y-4">
-            <ActiveNegotiationsSection />
+            <ActiveNegotiationsSection refreshToken={refreshToken} />
           </TabsContent>
 
           <TabsContent value="postings" className="space-y-4">

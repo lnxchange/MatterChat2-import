@@ -8,7 +8,7 @@ import { DollarSign, Clock, Mail } from "lucide-react";
 import { DashboardQueries, JobInvitation } from "@/lib/api/queries/job/dashboardQueries";
 import { useToast } from "@/hooks/use-toast";
 
-export const JobInvitationsSection = () => {
+export const JobInvitationsSection = ({ refreshToken }: { refreshToken?: number }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -19,7 +19,7 @@ export const JobInvitationsSection = () => {
     if (user) {
       loadJobInvitations();
     }
-  }, [user]);
+  }, [user, refreshToken]);
 
   const loadJobInvitations = async () => {
     try {

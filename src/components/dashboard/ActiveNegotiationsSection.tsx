@@ -8,7 +8,7 @@ import { DollarSign, MessageCircle, Clock, ArrowRight } from "lucide-react";
 import { DashboardQueries, CombinedActiveNegotiation } from "@/lib/api/queries/job/dashboardQueries";
 import { useToast } from "@/hooks/use-toast";
 
-export const ActiveNegotiationsSection = () => {
+export const ActiveNegotiationsSection = ({ refreshToken }: { refreshToken?: number }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -19,7 +19,7 @@ export const ActiveNegotiationsSection = () => {
     if (user) {
       loadActiveNegotiations();
     }
-  }, [user]);
+  }, [user, refreshToken]);
 
   const loadActiveNegotiations = async () => {
     try {
