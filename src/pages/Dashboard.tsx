@@ -47,7 +47,9 @@ const Dashboard = () => {
     invitations: 0,
     negotiations: 0,
     jobPostings: 0,
-    matters: 0
+    matters: 0,
+    postingsAttention: 0,
+    mattersAttention: 0
   });
 
   useEffect(() => {
@@ -91,7 +93,7 @@ const Dashboard = () => {
       const myJobIds = (myJobs || []).map(j => j.id);
 
       // Get counts for each section
-      const [invitationsResult, respondentNegosResult, jobPostingsResult, mattersResult, posterNegosResult] = await Promise.allSettled([
+      const [invitationsResult, respondentNegosResult, jobPostingsResult, mattersResult, posterNegosResult, changeReqsResult, milestonesDueResult] = await Promise.allSettled([
         supabase.from('job_distributions').select('id', { count: 'exact', head: true }).eq('member_id', profile.id),
         supabase.from('job_responses').select('id', { count: 'exact', head: true }).eq('lawyer_id', profile.id).in('status', ['submitted', 'under_review']).eq('is_active', true),
         supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('posted_by', user!.id),
@@ -99,7 +101,10 @@ const Dashboard = () => {
         // poster-side negotiations (only if user has jobs)
         myJobIds.length > 0
           ? supabase.from('job_responses').select('id', { count: 'exact', head: true }).in('job_id', myJobIds).in('status', ['submitted', 'under_review']).eq('is_active', true)
-          : Promise.resolve({ count: 0 } as any)
+          : Promise.resolve({ count: 0 } as any),
+        // attention counts
+        supabase.from('matter_change_requests').select('id', { count: 'exact', head: true }).eq('status', 'proposed'),
+        supabase.from('matter_milestones').select('id', { count: 'exact', head: true }).in('status', ['pending','in_progress']).lte('due_date', new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString())
       ]);
 
       const invitations = invitationsResult.status === 'fulfilled' ? (invitationsResult.value as any).count || 0 : 0;
@@ -107,12 +112,16 @@ const Dashboard = () => {
       const posterNegos = posterNegosResult.status === 'fulfilled' ? (posterNegosResult.value as any).count || 0 : 0;
       const jobPostings = jobPostingsResult.status === 'fulfilled' ? (jobPostingsResult.value as any).count || 0 : 0;
       const matters = mattersResult.status === 'fulfilled' ? (mattersResult.value as any).count || 0 : 0;
+      const changeReqs = changeReqsResult.status === 'fulfilled' ? (changeReqsResult.value as any).count || 0 : 0;
+      const milestonesDue = milestonesDueResult.status === 'fulfilled' ? (milestonesDueResult.value as any).count || 0 : 0;
 
       setDashboardStats({
         invitations,
         negotiations: respondentNegos + posterNegos,
         jobPostings,
-        matters
+        matters,
+        postingsAttention: posterNegos,
+        mattersAttention: changeReqs + milestonesDue,
       });
     } catch (error) {
       console.error('Error loading dashboard stats:', error);
@@ -243,18 +252,18 @@ const Dashboard = () => {
             <TabsTrigger value="postings" className="flex items-center gap-2">
               <Users className="h-4 w-4" />
               My Postings
-              {dashboardStats.jobPostings > 0 && (
+              {dashboardStats.postingsAttention > 0 && (
                 <Badge variant="outline" className="ml-1 px-1.5 py-0.5 text-xs">
-                  {dashboardStats.jobPostings}
+                  {dashboardStats.postingsAttention}
                 </Badge>
               )}
             </TabsTrigger>
             <TabsTrigger value="matters" className="flex items-center gap-2">
               <Briefcase className="h-4 w-4" />
               Matters
-              {dashboardStats.matters > 0 && (
+              {dashboardStats.mattersAttention > 0 && (
                 <Badge variant="outline" className="ml-1 px-1.5 py-0.5 text-xs">
-                  {dashboardStats.matters}
+                  {dashboardStats.mattersAttention}
                 </Badge>
               )}
             </TabsTrigger>
