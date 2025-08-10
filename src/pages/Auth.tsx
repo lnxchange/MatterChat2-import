@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-
+import { usePasswordBreachCheck } from "@/hooks/usePasswordBreachCheck";
 const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,7 +18,7 @@ const Auth = () => {
   const { signIn, signUp, resetPassword, user, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
-
+  const { checkPassword } = usePasswordBreachCheck();
   // Show loading while auth context initializes
   if (authLoading) {
     return (
@@ -59,27 +59,39 @@ const Auth = () => {
     setLoading(false);
   };
 
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    
-    const { error } = await signUp(email, password, firstName, lastName);
-    
-    if (error) {
-      toast({
-        title: "Sign Up Error",
-        description: error.message,
-        variant: "destructive",
-      });
-    } else {
-      toast({
-        title: "Account Created!",
-        description: "Please check your email to verify your account.",
-      });
-    }
-    
+const handleSignUp = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setLoading(true);
+  
+  // Leaked password protection (HIBP)
+  const breach = await checkPassword(password);
+  if (breach.breached) {
+    toast({
+      title: "Weak/Breached Password",
+      description: `This password appears in known breaches (${breach.count.toLocaleString()} times). Please choose a different password.`,
+      variant: "destructive",
+    });
     setLoading(false);
-  };
+    return;
+  }
+  
+  const { error } = await signUp(email, password, firstName, lastName);
+  
+  if (error) {
+    toast({
+      title: "Sign Up Error",
+      description: error.message,
+      variant: "destructive",
+    });
+  } else {
+    toast({
+      title: "Account Created!",
+      description: "Please check your email to verify your account.",
+    });
+  }
+  
+  setLoading(false);
+};
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();

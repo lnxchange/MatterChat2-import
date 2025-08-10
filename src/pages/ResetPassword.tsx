@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-
+import { usePasswordBreachCheck } from "@/hooks/usePasswordBreachCheck";
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -15,7 +15,7 @@ const ResetPassword = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-
+  const { checkPassword } = usePasswordBreachCheck();
   // Helper function to extract tokens from URL (both search params and hash fragments)
   const extractTokensFromUrl = () => {
     // First check search params
@@ -100,57 +100,68 @@ const ResetPassword = () => {
     checkSessionAndTokens();
   }, [searchParams, navigate, toast]);
 
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (password !== confirmPassword) {
-      toast({
-        title: "Password Mismatch",
-        description: "Passwords do not match. Please try again.",
-        variant: "destructive",
-      });
-      return;
-    }
+const handleResetPassword = async (e: React.FormEvent) => {
+  e.preventDefault();
+  
+  if (password !== confirmPassword) {
+    toast({
+      title: "Password Mismatch",
+      description: "Passwords do not match. Please try again.",
+      variant: "destructive",
+    });
+    return;
+  }
 
-    if (password.length < 6) {
-      toast({
-        title: "Password Too Short",
-        description: "Password must be at least 6 characters long.",
-        variant: "destructive",
-      });
-      return;
-    }
+  if (password.length < 6) {
+    toast({
+      title: "Password Too Short",
+      description: "Password must be at least 6 characters long.",
+      variant: "destructive",
+    });
+    return;
+  }
 
-    setLoading(true);
+  // Leaked password protection (HIBP)
+  const breach = await checkPassword(password);
+  if (breach.breached) {
+    toast({
+      title: "Weak/Breached Password",
+      description: `This password appears in known breaches (${breach.count.toLocaleString()} times). Please choose a different password.`,
+      variant: "destructive",
+    });
+    return;
+  }
 
-    try {
-      const { error } = await supabase.auth.updateUser({
-        password: password
-      });
+  setLoading(true);
 
-      if (error) {
-        toast({
-          title: "Error",
-          description: error.message,
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Password Updated!",
-          description: "Your password has been successfully updated.",
-        });
-        navigate('/dashboard');
-      }
-    } catch (error) {
+  try {
+    const { error } = await supabase.auth.updateUser({
+      password: password
+    });
+
+    if (error) {
       toast({
         title: "Error",
-        description: "An unexpected error occurred. Please try again.",
+        description: error.message,
         variant: "destructive",
       });
+    } else {
+      toast({
+        title: "Password Updated!",
+        description: "Your password has been successfully updated.",
+      });
+      navigate('/dashboard');
     }
+  } catch (error) {
+    toast({
+      title: "Error",
+      description: "An unexpected error occurred. Please try again.",
+      variant: "destructive",
+    });
+  }
 
-    setLoading(false);
-  };
+  setLoading(false);
+};
 
   if (!validSession) {
     return (
