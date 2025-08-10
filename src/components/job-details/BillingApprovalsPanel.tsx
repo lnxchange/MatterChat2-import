@@ -16,6 +16,7 @@ interface PendingTimesheet {
   status: string;
   total_hours: number;
   total_amount: number;
+  client_payment_confirmed_at?: string | null;
 }
 
 interface PendingMilestone {
@@ -146,10 +147,14 @@ export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jo
             )}
             {timesheets.map((t) => (
               <div key={t.id} className="flex items-center justify-between rounded-lg border p-3">
-                <div>
-                  <div className="text-sm font-medium">{new Date(t.period_start).toLocaleDateString()} – {new Date(t.period_end).toLocaleDateString()}</div>
-                  <div className="text-xs text-muted-foreground">{t.total_hours}h • ${t.total_amount?.toFixed(2) || 0} • {t.status}</div>
-                </div>
+<div>
+  <div className="text-sm font-medium">{new Date(t.period_start).toLocaleDateString()} – {new Date(t.period_end).toLocaleDateString()}</div>
+  <div className="text-xs text-muted-foreground">{t.total_hours}h • ${t.total_amount?.toFixed(2) || 0} • {t.status}</div>
+  <div className="mt-1 flex gap-2">
+    <Badge variant={t.status === 'approved' ? 'default' : 'outline'}>{t.status}</Badge>
+    {t.client_payment_confirmed_at && <Badge variant="secondary">Client paid</Badge>}
+  </div>
+</div>
                 <div className="flex gap-2">
                   {t.status === "open" && (
                     <Button size="sm" variant="outline" onClick={() => submitTimesheet(t.id)}>Submit</Button>
@@ -175,11 +180,14 @@ export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jo
               <div className="text-sm text-muted-foreground">No milestones awaiting approval.</div>
             )}
             {milestones.map((m) => (
-              <div key={m.id} className="flex items-center justify-between rounded-lg border p-3">
-                <div>
-                  <div className="text-sm font-medium">{m.title}</div>
-                  <div className="text-xs text-muted-foreground">{m.due_date ? new Date(m.due_date).toLocaleDateString() : "No due date"} • ${m.amount ?? 0}</div>
-                </div>
+<div key={m.id} className="flex items-center justify-between rounded-lg border p-3">
+  <div>
+    <div className="text-sm font-medium">{m.title}</div>
+    <div className="text-xs text-muted-foreground">{m.due_date ? new Date(m.due_date).toLocaleDateString() : "No due date"} • ${m.amount ?? 0}</div>
+    <div className="mt-1 flex gap-2">
+      <Badge variant="outline">{m.status}</Badge>
+    </div>
+  </div>
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" onClick={() => rejectMilestone(m.id)}>Reject</Button>
                   <Button size="sm" onClick={() => approveMilestone(m.id)}>Approve</Button>
