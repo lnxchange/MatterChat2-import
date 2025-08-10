@@ -227,13 +227,7 @@ const Dashboard = () => {
 {/* Quick Stats removed in favor of tab badges */}
         </div>
 
-        {/* Financial + Workflow Overview */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-2 mb-6">
-          <FinancialOverview />
-          <WorkflowSummary />
-        </div>
-
-        {/* Tabbed Interface */}
+        {/* Tabs at top, content below overview */}
         <Tabs defaultValue="invitations" className="w-full">
           <TabsList className="grid w-full grid-cols-4 mb-6">
             <TabsTrigger value="invitations" className="flex items-center gap-2">
@@ -274,6 +268,13 @@ const Dashboard = () => {
             </TabsTrigger>
           </TabsList>
 
+          {/* Financial + Workflow Overview */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-2 mb-6">
+            <FinancialOverview />
+            <WorkflowSummary />
+          </div>
+
+          {/* Tabbed Content */}
           <TabsContent value="invitations" className="space-y-4">
             <JobInvitationsSection refreshToken={refreshToken} />
           </TabsContent>

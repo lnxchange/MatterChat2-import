@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { DollarSign, TrendingUp } from "lucide-react";
+import { DollarSign } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { formatMoneyExact } from "@/utils/currency";
 interface MoneyStats {
   pending: number;
   paid_last_30d: number;
@@ -82,7 +83,7 @@ export function FinancialOverview() {
     load();
   }, [user]);
 
-  const fmt = (n: number) => `$${new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(n)}`;
+  const fmt = (n: number) => formatMoneyExact(n);
 
   return (
     <Card>
@@ -97,23 +98,27 @@ export function FinancialOverview() {
           <div className="text-sm text-muted-foreground">Loading financials...</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
+            <section>
               <h4 className="text-sm font-medium mb-3 md:mb-4">Earnings (as Lawyer)</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                <Metric label="Pending" value={fmt(earnings.pending)} trend="" />
-                <Metric label="Paid (30d)" value={fmt(earnings.paid_last_30d)} trend="" />
-                <Metric label="Total Paid" value={fmt(earnings.total_paid)} trend="" />
+              <div className="rounded-lg border">
+                <ul className="divide-y">
+                  <Metric label="Pending" value={fmt(earnings.pending)} />
+                  <Metric label="Paid (30d)" value={fmt(earnings.paid_last_30d)} />
+                  <Metric label="Total Paid" value={fmt(earnings.total_paid)} />
+                </ul>
               </div>
-            </div>
+            </section>
 
-            <div>
+            <section>
               <h4 className="text-sm font-medium mb-3 md:mb-4">Client Billing (as Poster)</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                <Metric label="Outstanding" value={fmt(billing.pending)} trend="" />
-                <Metric label="Paid (30d)" value={fmt(billing.paid_last_30d)} trend="" />
-                <Metric label="Total Paid" value={fmt(billing.total_paid)} trend="" />
+              <div className="rounded-lg border">
+                <ul className="divide-y">
+                  <Metric label="Outstanding" value={fmt(billing.pending)} />
+                  <Metric label="Paid (30d)" value={fmt(billing.paid_last_30d)} />
+                  <Metric label="Total Paid" value={fmt(billing.total_paid)} />
+                </ul>
               </div>
-            </div>
+            </section>
           </div>
         )}
       </CardContent>
@@ -121,16 +126,11 @@ export function FinancialOverview() {
   );
 }
 
-function Metric({ label, value, trend }: { label: string; value: string; trend?: string }) {
+function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border p-4 min-w-0">
-      <div className="text-xs text-muted-foreground truncate">{label}</div>
-      <div className="text-base md:text-lg font-semibold truncate tabular-nums">{value}</div>
-      {trend ? (
-        <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1 truncate">
-          <TrendingUp className="h-3 w-3 shrink-0" /> {trend}
-        </div>
-      ) : null}
-    </div>
+    <li className="flex items-baseline justify-between p-4">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className="text-lg md:text-xl font-semibold tabular-nums">{value}</span>
+    </li>
   );
 }
