@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { usePasswordBreachCheck } from "@/hooks/usePasswordBreachCheck";
 import PasswordStrengthMeter from "@/components/security/PasswordStrengthMeter";
-import { validatePasswordRules, defaultRules } from "@/hooks/usePasswordStrength";
+import { validatePasswordRules, defaultRules, usePasswordStrength } from "@/hooks/usePasswordStrength";
 const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,6 +21,7 @@ const Auth = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { checkPassword } = usePasswordBreachCheck();
+  const { strength, validation } = usePasswordStrength(password, defaultRules);
   // Show loading while auth context initializes
   if (authLoading) {
     return (
@@ -239,7 +240,7 @@ const handleSignUp = async (e: React.FormEvent) => {
                   />
                   <PasswordStrengthMeter password={password} />
                 </div>
-                <Button type="submit" className="w-full" disabled={loading}>
+                <Button type="submit" className="w-full" disabled={loading || !validation.pass || !(strength.label === "Strong" || strength.label === "Very strong")}>
                   {loading ? "Creating Account..." : "Create Account"}
                 </Button>
               </form>

@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { usePasswordBreachCheck } from "@/hooks/usePasswordBreachCheck";
 import PasswordStrengthMeter from "@/components/security/PasswordStrengthMeter";
-import { validatePasswordRules, defaultRules } from "@/hooks/usePasswordStrength";
+import { validatePasswordRules, defaultRules, usePasswordStrength } from "@/hooks/usePasswordStrength";
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -18,6 +18,7 @@ const ResetPassword = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { checkPassword } = usePasswordBreachCheck();
+  const { strength, validation } = usePasswordStrength(password, defaultRules);
   // Helper function to extract tokens from URL (both search params and hash fragments)
   const extractTokensFromUrl = () => {
     // First check search params
@@ -225,7 +226,7 @@ const handleResetPassword = async (e: React.FormEvent) => {
                 minLength={defaultRules.minLength}
               />
             </div>
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading || password !== confirmPassword || !validation.pass || !(strength.label === 'Strong' || strength.label === 'Very strong')}>
               {loading ? "Updating Password..." : "Update Password"}
             </Button>
           </form>
