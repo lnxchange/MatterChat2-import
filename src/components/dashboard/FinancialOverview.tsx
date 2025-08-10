@@ -92,14 +92,14 @@ export function FinancialOverview() {
         </CardTitle>
         <CardDescription>Snapshot of earnings and client billing</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-6">
         {loading ? (
           <div className="text-sm text-muted-foreground">Loading financials...</div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <h4 className="text-sm font-medium mb-2">Earnings (as Lawyer)</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <h4 className="text-sm font-medium mb-3 md:mb-4">Earnings (as Lawyer)</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 <Metric label="Pending" value={fmt(earnings.pending)} trend="" />
                 <Metric label="Paid (30d)" value={fmt(earnings.paid_last_30d)} trend="" />
                 <Metric label="Total Paid" value={fmt(earnings.total_paid)} trend="" />
@@ -107,8 +107,8 @@ export function FinancialOverview() {
             </div>
 
             <div>
-              <h4 className="text-sm font-medium mb-2">Client Billing (as Poster)</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <h4 className="text-sm font-medium mb-3 md:mb-4">Client Billing (as Poster)</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 <Metric label="Outstanding" value={fmt(billing.pending)} trend="" />
                 <Metric label="Paid (30d)" value={fmt(billing.paid_last_30d)} trend="" />
                 <Metric label="Total Paid" value={fmt(billing.total_paid)} trend="" />
@@ -123,9 +123,9 @@ export function FinancialOverview() {
 
 function Metric({ label, value, trend }: { label: string; value: string; trend?: string }) {
   return (
-    <div className="rounded-md border p-3 min-w-0">
+    <div className="rounded-lg border p-4 min-w-0">
       <div className="text-xs text-muted-foreground truncate">{label}</div>
-      <div className="text-sm font-semibold truncate tabular-nums">{value}</div>
+      <div className="text-base md:text-lg font-semibold truncate tabular-nums">{value}</div>
       {trend ? (
         <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1 truncate">
           <TrendingUp className="h-3 w-3 shrink-0" /> {trend}
