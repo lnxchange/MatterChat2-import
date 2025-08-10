@@ -28,6 +28,7 @@ interface PendingMilestone {
   amount: number | null;
   due_date: string | null;
   status: string;
+  client_payment_confirmed_at?: string | null;
 }
 
 export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jobId }) => {
@@ -35,11 +36,16 @@ export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jo
   const [loading, setLoading] = useState(false);
   const [timesheets, setTimesheets] = useState<PendingTimesheet[]>([]);
   const [milestones, setMilestones] = useState<PendingMilestone[]>([]);
-  const [showClientPaidOnly, setShowClientPaidOnly] = useState(false);
-  const visibleTimesheets = useMemo(
-    () => (showClientPaidOnly ? timesheets.filter(t => !!t.client_payment_confirmed_at) : timesheets),
-    [showClientPaidOnly, timesheets]
-  );
+const [showClientPaidOnly, setShowClientPaidOnly] = useState(false);
+const visibleTimesheets = useMemo(
+  () => (showClientPaidOnly ? timesheets.filter(t => !!t.client_payment_confirmed_at) : timesheets),
+  [showClientPaidOnly, timesheets]
+);
+const [showMilestoneClientPaidOnly, setShowMilestoneClientPaidOnly] = useState(false);
+const visibleMilestones = useMemo(
+  () => (showMilestoneClientPaidOnly ? milestones.filter(m => !!m.client_payment_confirmed_at) : milestones),
+  [showMilestoneClientPaidOnly, milestones]
+);
 
   const fetchData = async () => {
     setLoading(true);
@@ -57,7 +63,7 @@ export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jo
       // Load milestones marked completed but not yet approved for this job
       const { data: msData, error: msError } = await supabase
         .from("matter_milestones")
-        .select("id, title, amount, due_date, status, job_id")
+        .select("id, title, amount, due_date, status, job_id, client_payment_confirmed_at")
         .eq("job_id", jobId)
         .in("status", ["completed_pending_approval"]) // pending approval state
         .order("due_date", { ascending: true });
@@ -136,7 +142,22 @@ export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jo
     }
   };
 
-  return (
+const confirmClientPaidMilestone = async (id: string) => {
+  try {
+    const { error } = await supabase
+      .from("matter_milestones")
+      .update({ client_payment_confirmed_at: new Date().toISOString() } as any)
+      .eq("id", id);
+    if (error) throw error;
+    toast({ title: "Client payment confirmed" });
+    await fetchData();
+  } catch (err: any) {
+    console.error(err);
+    toast({ title: "Update failed", description: err.message, variant: "destructive" });
+  }
+};
+
+return (
     <Card>
       <CardHeader>
         <CardTitle>Billing Approvals</CardTitle>
@@ -189,27 +210,37 @@ export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jo
         </section>
 
         <section>
-          <div className="flex items-center justify-between">
-            <h4 className="font-medium">Milestones pending approval</h4>
-            <Badge variant="outline">{milestones.length}</Badge>
-          </div>
+<div className="flex items-center justify-between">
+  <h4 className="font-medium">Milestones pending approval</h4>
+  <div className="flex items-center gap-3">
+    <Badge variant="outline">{visibleMilestones.length}</Badge>
+    <div className="flex items-center gap-2">
+      <Switch id="ms-paid-filter" checked={showMilestoneClientPaidOnly} onCheckedChange={(v) => setShowMilestoneClientPaidOnly(Boolean(v))} />
+      <Label htmlFor="ms-paid-filter" className="text-xs">Client paid only</Label>
+    </div>
+  </div>
+</div>
           <div className="mt-2 space-y-2">
             {loading && <div className="text-sm text-muted-foreground">Loading…</div>}
-            {!loading && milestones.length === 0 && (
-              <div className="text-sm text-muted-foreground">No milestones awaiting approval.</div>
+            {!loading && visibleMilestones.length === 0 && (
+              <div className="text-sm text-muted-foreground">No {showMilestoneClientPaidOnly ? "client-paid " : ""}milestones awaiting approval.</div>
             )}
-            {milestones.map((m) => (
+            {visibleMilestones.map((m) => (
 <div key={m.id} className="flex items-center justify-between rounded-lg border p-3">
   <div>
     <div className="text-sm font-medium">{m.title}</div>
     <div className="text-xs text-muted-foreground">{m.due_date ? new Date(m.due_date).toLocaleDateString() : "No due date"} • ${m.amount ?? 0}</div>
     <div className="mt-1 flex gap-2">
       <Badge variant="outline">{m.status}</Badge>
+      {m.client_payment_confirmed_at && (
+        <Badge variant="secondary"><DollarSign className="h-3 w-3 mr-1" />Client paid</Badge>
+      )}
     </div>
   </div>
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" onClick={() => rejectMilestone(m.id)}>Reject</Button>
                   <Button size="sm" onClick={() => approveMilestone(m.id)}>Approve</Button>
+                  <Button size="sm" variant="secondary" onClick={() => confirmClientPaidMilestone(m.id)}>Client Paid</Button>
                 </div>
               </div>
             ))}

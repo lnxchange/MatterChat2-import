@@ -1435,6 +1435,7 @@ export type Database = {
           approved_at: string | null
           approved_by: string | null
           assigned_to: string | null
+          client_payment_confirmed_at: string | null
           completed_at: string | null
           completed_by: string | null
           completion_notes: string | null
@@ -1455,6 +1456,7 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           assigned_to?: string | null
+          client_payment_confirmed_at?: string | null
           completed_at?: string | null
           completed_by?: string | null
           completion_notes?: string | null
@@ -1475,6 +1477,7 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           assigned_to?: string | null
+          client_payment_confirmed_at?: string | null
           completed_at?: string | null
           completed_by?: string | null
           completion_notes?: string | null
