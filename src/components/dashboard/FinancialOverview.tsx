@@ -82,7 +82,7 @@ export function FinancialOverview() {
     load();
   }, [user]);
 
-  const fmt = (n: number) => new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  const fmt = (n: number) => `$${new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(n)}`;
 
   return (
     <Card>
