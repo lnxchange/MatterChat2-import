@@ -85,6 +85,76 @@ export type Database = {
           },
         ]
       }
+      client_bill_items: {
+        Row: {
+          amount: number | null
+          client_bill_id: string
+          created_at: string
+          currency: string
+          description: string | null
+          id: string
+          item_type: string
+          metadata: Json
+          milestone_id: string | null
+          quantity: number | null
+          timesheet_entry_id: string | null
+          unit_amount: number | null
+          updated_at: string
+        }
+        Insert: {
+          amount?: number | null
+          client_bill_id: string
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          item_type: string
+          metadata?: Json
+          milestone_id?: string | null
+          quantity?: number | null
+          timesheet_entry_id?: string | null
+          unit_amount?: number | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          client_bill_id?: string
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          item_type?: string
+          metadata?: Json
+          milestone_id?: string | null
+          quantity?: number | null
+          timesheet_entry_id?: string | null
+          unit_amount?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_bill_items_client_bill_id_fkey"
+            columns: ["client_bill_id"]
+            isOneToOne: false
+            referencedRelation: "client_bills"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_bill_items_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: false
+            referencedRelation: "matter_milestones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_bill_items_timesheet_entry_id_fkey"
+            columns: ["timesheet_entry_id"]
+            isOneToOne: false
+            referencedRelation: "timesheet_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_bills: {
         Row: {
           amount: number
@@ -1349,7 +1419,13 @@ export type Database = {
       matter_milestones: {
         Row: {
           amount: number | null
+          approval_notes: string | null
+          approved_at: string | null
+          approved_by: string | null
+          assigned_to: string | null
           completed_at: string | null
+          completed_by: string | null
+          completion_notes: string | null
           created_at: string
           created_by: string
           description: string | null
@@ -1363,7 +1439,13 @@ export type Database = {
         }
         Insert: {
           amount?: number | null
+          approval_notes?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          assigned_to?: string | null
           completed_at?: string | null
+          completed_by?: string | null
+          completion_notes?: string | null
           created_at?: string
           created_by: string
           description?: string | null
@@ -1377,7 +1459,13 @@ export type Database = {
         }
         Update: {
           amount?: number | null
+          approval_notes?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          assigned_to?: string | null
           completed_at?: string | null
+          completed_by?: string | null
+          completion_notes?: string | null
           created_at?: string
           created_by?: string
           description?: string | null
@@ -2977,6 +3065,10 @@ export type Database = {
       timesheet_entries: {
         Row: {
           amount: number
+          approved_amount: number | null
+          approved_at: string | null
+          approved_by: string | null
+          approved_rate: number | null
           created_at: string
           created_by: string
           description: string | null
@@ -2992,6 +3084,10 @@ export type Database = {
         }
         Insert: {
           amount?: number
+          approved_amount?: number | null
+          approved_at?: string | null
+          approved_by?: string | null
+          approved_rate?: number | null
           created_at?: string
           created_by: string
           description?: string | null
@@ -3007,6 +3103,10 @@ export type Database = {
         }
         Update: {
           amount?: number
+          approved_amount?: number | null
+          approved_at?: string | null
+          approved_by?: string | null
+          approved_rate?: number | null
           created_at?: string
           created_by?: string
           description?: string | null
