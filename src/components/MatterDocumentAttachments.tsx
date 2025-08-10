@@ -54,8 +54,7 @@ export function MatterDocumentAttachments({ matterId }: MatterDocumentAttachment
           email_subject,
           email_from,
           email_date,
-          attachment_count,
-          profiles:uploaded_by_profile_id(first_name, last_name, practice_name)
+          attachment_count
         `)
         .eq('matter_id', matterId)
         .eq('has_attachments', true)
