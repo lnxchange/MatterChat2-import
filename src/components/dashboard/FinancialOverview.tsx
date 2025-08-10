@@ -3,8 +3,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { DollarSign, TrendingUp } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useCurrency } from "@/hooks/useCurrency";
-
 interface MoneyStats {
   pending: number;
   paid_last_30d: number;
@@ -84,8 +82,7 @@ export function FinancialOverview() {
     load();
   }, [user]);
 
-  const { code: currencyCode } = useCurrency();
-  const fmt = (n: number) => new Intl.NumberFormat(undefined, { style: 'currency', currency: currencyCode || 'AUD', maximumFractionDigits: 2 }).format(n);
+  const fmt = (n: number) => new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
   return (
     <Card>
@@ -102,7 +99,7 @@ export function FinancialOverview() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <h4 className="text-sm font-medium mb-2">Earnings (as Lawyer)</h4>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <Metric label="Pending" value={fmt(earnings.pending)} trend="" />
                 <Metric label="Paid (30d)" value={fmt(earnings.paid_last_30d)} trend="" />
                 <Metric label="Total Paid" value={fmt(earnings.total_paid)} trend="" />
@@ -111,7 +108,7 @@ export function FinancialOverview() {
 
             <div>
               <h4 className="text-sm font-medium mb-2">Client Billing (as Poster)</h4>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <Metric label="Outstanding" value={fmt(billing.pending)} trend="" />
                 <Metric label="Paid (30d)" value={fmt(billing.paid_last_30d)} trend="" />
                 <Metric label="Total Paid" value={fmt(billing.total_paid)} trend="" />
