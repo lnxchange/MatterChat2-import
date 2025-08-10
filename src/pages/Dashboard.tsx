@@ -51,7 +51,15 @@ const Dashboard = () => {
     postingsAttention: 0,
     mattersAttention: 0
   });
-
+  
+  type TabKey = 'invitations' | 'negotiations' | 'postings' | 'matters';
+  const [activeTab, setActiveTab] = useState<TabKey>('invitations');
+  const tabLabels: Record<TabKey, string> = {
+    invitations: 'Invitations',
+    negotiations: 'Negotiations',
+    postings: 'My Postings',
+    matters: 'Matters',
+  };
   useEffect(() => {
     if (!user) {
       navigate("/auth");
@@ -228,7 +236,7 @@ const Dashboard = () => {
         </div>
 
         {/* Tabs at top, content below overview */}
-        <Tabs defaultValue="invitations" className="w-full">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabKey)} className="w-full">
           <TabsList className="grid w-full grid-cols-4 mb-6">
             <TabsTrigger value="invitations" className="flex items-center gap-2">
               <Mail className="h-4 w-4" />
@@ -274,6 +282,11 @@ const Dashboard = () => {
             <WorkflowSummary />
           </div>
 
+          {/* Context header */}
+          <section className="mb-4" aria-live="polite">
+            <h2 className="text-xs uppercase tracking-wide text-muted-foreground">Currently viewing</h2>
+            <p className="text-lg font-semibold">{tabLabels[activeTab]} cards</p>
+          </section>
           {/* Tabbed Content */}
           <TabsContent value="invitations" className="space-y-4">
             <JobInvitationsSection refreshToken={refreshToken} />
