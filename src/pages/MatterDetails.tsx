@@ -344,12 +344,10 @@ const MatterDetails = () => {
                     Team Members
                   </CardTitle>
                   <div className="flex items-center gap-2">
-                    {isPoster && (
-                      <Button size="sm" variant="outline">
+                      <Button size="sm" variant="outline" onClick={() => navigate(`/matters/${matterId}/add-team-member`)}>
                         <Plus className="h-4 w-4 mr-2" />
                         Add Lawyer
                       </Button>
-                    )}
                     <Button 
                       size="sm" 
                       variant="outline"

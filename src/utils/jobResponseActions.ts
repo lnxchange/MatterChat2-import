@@ -195,96 +195,146 @@ export const acceptJobResponse = async (
       throw lawyerProfileError;
     }
 
-    // Create a matter for the accepted response
-    const { data: matterData, error: matterError } = await supabase
-      .from("matters")
-      .insert([{
-        job_id: jobId,
-        title: job.job_title,
-        description: job.job_description,
-        poster_profile_id: jobPosterProfile.id,
-        instructing_lawyer_id: jobPosterProfile.id,
-        responding_lawyer_id: lawyerId,
-        accepted_response_id: responseId,
-        start_date: new Date().toISOString().split('T')[0],
-        status: 'active',
-        last_activity_at: new Date().toISOString()
-      }])
-      .select()
-      .single();
+    // If this job is linked to an existing matter, add lawyer as participant instead of creating a new matter
+    if (job && job.matter_id) {
+      const existingMatterId = job.matter_id as string;
 
-    if (matterError) {
-      console.error("Error creating matter:", matterError);
-      throw matterError;
-    }
-
-    // Update job to link to the matter and change status to completed
-    const { error: jobUpdateError } = await supabase
-      .from("jobs")
-      .update({ 
-        matter_id: matterData.id,
-        job_status: "completed"
-      })
-      .eq("id", jobId);
-
-    if (jobUpdateError) {
-      console.error("Error linking job to matter:", jobUpdateError);
-      throw jobUpdateError;
-    }
-
-    // Add the accepting lawyer to matter participants
-    const { error: participantError } = await supabase
-      .from("matter_participants")
-      .insert([{
-        matter_id: matterData.id,
-        lawyer_profile_id: lawyerId,
-        role: 'lead_lawyer',
-        joined_via_job_id: jobId
-      }]);
-
-    if (participantError) {
-      console.error("Error adding matter participant:", participantError);
-      throw participantError;
-    }
-
-    console.log("Successfully created matter and added participant:", matterData);
-
-    // Note: Milestones should already exist from job creation, but if they don't exist for older jobs,
-    // we can generate them here as a fallback
-    if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {
-      // Check if milestones already exist
-      const { data: existingMilestones } = await supabase
-        .from("milestones")
-        .select("id")
-        .eq("job_id", jobId);
-
-      if (!existingMilestones || existingMilestones.length === 0) {
-        console.log("No existing milestones found, generating fallback milestones");
-        // Generate milestones as fallback for older jobs
-        await generateMilestonesForJob(jobId, job);
+      // Mark the job as completed
+      const { error: jobCompleteError } = await supabase
+        .from("jobs")
+        .update({ job_status: "completed" })
+        .eq("id", jobId);
+      if (jobCompleteError) {
+        console.error("Error completing job linked to matter:", jobCompleteError);
+        throw jobCompleteError;
       }
+
+      // Add the accepting lawyer to existing matter participants as contributing lawyer
+      const { error: addParticipantError } = await supabase
+        .from("matter_participants")
+        .insert([{
+          matter_id: existingMatterId,
+          lawyer_profile_id: lawyerId,
+          role: 'contributing_lawyer',
+          joined_via_job_id: jobId
+        }]);
+      if (addParticipantError) {
+        console.error("Error adding participant to existing matter:", addParticipantError);
+        throw addParticipantError;
+      }
+
+      // Migrate any job-level documents into the existing matter
+      try {
+        await JobDocumentService.migrateJobDocumentsToMatter(jobId, existingMatterId);
+      } catch (docErr) {
+        console.warn("Document migration failed during acceptance (existing matter)", docErr);
+      }
+
+      // Notify the lawyer they were added to the matter
+      await supabase
+        .from("notifications")
+        .insert([{
+          user_id: lawyerId,
+          title: "Response Accepted",
+          content: `Your response to "${job.job_title}" has been accepted. You've been added to the matter team.`,
+          type: "response_accepted",
+          related_id: existingMatterId
+        }]);
+
+      console.log("Job acceptance completed for existing matter");
+      return { id: existingMatterId } as any;
+    } else {
+      // Create a new matter for the accepted response
+      const { data: matterData, error: matterError } = await supabase
+        .from("matters")
+        .insert([{
+          job_id: jobId,
+          title: job.job_title,
+          description: job.job_description,
+          poster_profile_id: jobPosterProfile.id,
+          instructing_lawyer_id: jobPosterProfile.id,
+          responding_lawyer_id: lawyerId,
+          accepted_response_id: responseId,
+          start_date: new Date().toISOString().split('T')[0],
+          status: 'active',
+          last_activity_at: new Date().toISOString()
+        }])
+        .select()
+        .single();
+
+      if (matterError) {
+        console.error("Error creating matter:", matterError);
+        throw matterError;
+      }
+
+      // Update job to link to the matter and change status to completed
+      const { error: jobUpdateError } = await supabase
+        .from("jobs")
+        .update({ 
+          matter_id: matterData.id,
+          job_status: "completed"
+        })
+        .eq("id", jobId);
+
+      if (jobUpdateError) {
+        console.error("Error linking job to matter:", jobUpdateError);
+        throw jobUpdateError;
+      }
+
+      // Add the accepting lawyer to matter participants
+      const { error: participantError } = await supabase
+        .from("matter_participants")
+        .insert([{
+          matter_id: matterData.id,
+          lawyer_profile_id: lawyerId,
+          role: 'lead_lawyer',
+          joined_via_job_id: jobId
+        }]);
+
+      if (participantError) {
+        console.error("Error adding matter participant:", participantError);
+        throw participantError;
+      }
+
+      console.log("Successfully created matter and added participant:", matterData);
+
+      // Note: Milestones should already exist from job creation, but if they don't exist for older jobs,
+      // we can generate them here as a fallback
+      if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {
+        // Check if milestones already exist
+        const { data: existingMilestones } = await supabase
+          .from("milestones")
+          .select("id")
+          .eq("job_id", jobId);
+
+        if (!existingMilestones || existingMilestones.length === 0) {
+          console.log("No existing milestones found, generating fallback milestones");
+          // Generate milestones as fallback for older jobs
+          await generateMilestonesForJob(jobId, job);
+        }
+      }
+
+      // Migrate job-level supporting documents to matter correspondence folder
+      try {
+        await JobDocumentService.migrateJobDocumentsToMatter(jobId, matterData.id);
+      } catch (docErr) {
+        console.warn("Document migration failed during acceptance", docErr);
+      }
+
+      // Create notification for the responding lawyer (using profile ID)
+      await supabase
+        .from("notifications")
+        .insert([{
+          user_id: lawyerId,
+          title: "Response Accepted",
+          content: `Your response to "${job.job_title}" has been accepted. The matter is now active.`,
+          type: "response_accepted",
+          related_id: matterData.id
+        }]);
+
+      console.log("Job acceptance process completed successfully");
+      return matterData;
     }
-
-    // Migrate job-level supporting documents to matter correspondence folder
-    try {
-      await JobDocumentService.migrateJobDocumentsToMatter(jobId, matterData.id);
-    } catch (docErr) {
-      console.warn("Document migration failed during acceptance", docErr);
-    }
-
-    // Create notification for the responding lawyer (using profile ID)
-    await supabase
-      .from("notifications")
-      .insert([{
-        user_id: lawyerId,  // This is actually a profile ID based on schema
-        title: "Response Accepted",
-        content: `Your response to "${job.job_title}" has been accepted. The matter is now active.`,
-        type: "response_accepted",
-        related_id: matterData.id
-      }]);
-
-    console.log("Job acceptance process completed successfully");
-    return matterData;
     
   } catch (error) {
     console.error("acceptJobResponse failed:", error);

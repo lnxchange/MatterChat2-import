@@ -23,6 +23,7 @@ import JobNegotiation from "./pages/JobNegotiation";
 import JobPosterNegotiation from "./pages/JobPosterNegotiation";
 import MatterDetails from "./pages/MatterDetails";
 import Matters from "./pages/Matters";
+import MatterAddTeamMember from "./pages/MatterAddTeamMember";
 import SecuritySettings from "./pages/SecuritySettings";
 import NotFound from "./pages/NotFound";
 import RedirectToCorrectNegotiation from "./components/RedirectToCorrectNegotiation";
@@ -57,6 +58,7 @@ const App = () => (
               <Route path="/profile" element={<Profile />} />
               <Route path="/matters" element={<Matters />} />
               <Route path="/matters/:matterId" element={<MatterDetails />} />
+              <Route path="/matters/:matterId/add-team-member" element={<MatterAddTeamMember />} />
               <Route path="/security" element={<SecuritySettings />} />
               <Route path="/admin" element={<AdminDashboard />} />
               {/* Legacy redirect for old job-negotiation URLs */}
