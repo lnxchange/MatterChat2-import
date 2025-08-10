@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { usePasswordBreachCheck } from "@/hooks/usePasswordBreachCheck";
+import PasswordStrengthMeter from "@/components/security/PasswordStrengthMeter";
+import { validatePasswordRules, defaultRules } from "@/hooks/usePasswordStrength";
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -112,10 +114,12 @@ const handleResetPassword = async (e: React.FormEvent) => {
     return;
   }
 
-  if (password.length < 6) {
+  // Custom password rules
+  const validation = validatePasswordRules(password, defaultRules);
+  if (!validation.pass) {
     toast({
-      title: "Password Too Short",
-      description: "Password must be at least 6 characters long.",
+      title: "Password requirements not met",
+      description: `Please include ${validation.unmetMessages.join(", ")}.`,
       variant: "destructive",
     });
     return;
@@ -205,8 +209,9 @@ const handleResetPassword = async (e: React.FormEvent) => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                minLength={6}
+                minLength={defaultRules.minLength}
               />
+              <PasswordStrengthMeter password={password} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirm-password">Confirm New Password</Label>
@@ -217,7 +222,7 @@ const handleResetPassword = async (e: React.FormEvent) => {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                minLength={6}
+                minLength={defaultRules.minLength}
               />
             </div>
             <Button type="submit" className="w-full" disabled={loading}>

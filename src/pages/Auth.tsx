@@ -8,6 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { usePasswordBreachCheck } from "@/hooks/usePasswordBreachCheck";
+import PasswordStrengthMeter from "@/components/security/PasswordStrengthMeter";
+import { validatePasswordRules, defaultRules } from "@/hooks/usePasswordStrength";
 const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -62,6 +64,18 @@ const Auth = () => {
 const handleSignUp = async (e: React.FormEvent) => {
   e.preventDefault();
   setLoading(true);
+  
+  // Custom password rules
+  const validation = validatePasswordRules(password, defaultRules);
+  if (!validation.pass) {
+    toast({
+      title: "Password requirements not met",
+      description: `Please include ${validation.unmetMessages.join(", ")}.`,
+      variant: "destructive",
+    });
+    setLoading(false);
+    return;
+  }
   
   // Leaked password protection (HIBP)
   const breach = await checkPassword(password);
@@ -221,7 +235,9 @@ const handleSignUp = async (e: React.FormEvent) => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
+                    minLength={defaultRules.minLength}
                   />
+                  <PasswordStrengthMeter password={password} />
                 </div>
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? "Creating Account..." : "Create Account"}
