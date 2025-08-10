@@ -227,6 +227,11 @@ const Dashboard = () => {
 {/* Quick Stats removed in favor of tab badges */}
         </div>
 
+        {/* Financial + Workflow Overview */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-2 mb-6">
+          <FinancialOverview />
+          <WorkflowSummary />
+        </div>
 
         {/* Tabbed Interface */}
         <Tabs defaultValue="invitations" className="w-full">
@@ -336,11 +341,6 @@ const Dashboard = () => {
           </TabsContent>
         </Tabs>
 
-        {/* Financial + Workflow Overview */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
-          <FinancialOverview />
-          <WorkflowSummary />
-        </div>
       </div>
     </div>
   );
