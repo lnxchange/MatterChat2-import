@@ -285,7 +285,7 @@ const Dashboard = () => {
           {/* Context header */}
           <section className="mb-4" aria-live="polite">
             
-            <p className="text-lg font-semibold">{tabLabels[activeTab]} cards</p>
+            <h2 className="text-2xl md:text-3xl font-semibold text-center py-3 rounded-md bg-muted text-foreground tracking-tight mx-auto max-w-xl">{tabLabels[activeTab]}</h2>
           </section>
           {/* Tabbed Content */}
           <TabsContent value="invitations" className="space-y-4">
