@@ -40,7 +40,7 @@ export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jo
       // Load timesheets awaiting submission/approval tied to this job
       const { data: tsData, error: tsError } = await supabase
         .from("timesheets")
-        .select("id, period_start, period_end, status, total_hours, total_amount, job_id")
+        .select("id, period_start, period_end, status, total_hours, total_amount, job_id, client_payment_confirmed_at")
         .eq("job_id", jobId)
         .in("status", ["submitted", "open"])
         .order("period_end", { ascending: false });
