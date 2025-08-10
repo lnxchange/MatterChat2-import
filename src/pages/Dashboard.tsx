@@ -284,7 +284,7 @@ const Dashboard = () => {
 
           {/* Context header */}
           <section className="mb-4" aria-live="polite">
-            <h2 className="text-xs uppercase tracking-wide text-muted-foreground">Currently viewing</h2>
+            
             <p className="text-lg font-semibold">{tabLabels[activeTab]} cards</p>
           </section>
           {/* Tabbed Content */}
