@@ -1032,6 +1032,7 @@ export type Database = {
           confidentiality_level:
             | Database["public"]["Enums"]["confidentiality_level"]
             | null
+          contingent_release_days: number
           created_at: string | null
           distribution_method: string | null
           document_requirements: string | null
@@ -1062,6 +1063,7 @@ export type Database = {
           posted_date: string | null
           practice_area_required: string
           preferred_start_date: string | null
+          release_grace_business_days: number
           required_skills: string[] | null
           special_requirements: string | null
           timeline_deadline: string | null
@@ -1081,6 +1083,7 @@ export type Database = {
           confidentiality_level?:
             | Database["public"]["Enums"]["confidentiality_level"]
             | null
+          contingent_release_days?: number
           created_at?: string | null
           distribution_method?: string | null
           document_requirements?: string | null
@@ -1111,6 +1114,7 @@ export type Database = {
           posted_date?: string | null
           practice_area_required: string
           preferred_start_date?: string | null
+          release_grace_business_days?: number
           required_skills?: string[] | null
           special_requirements?: string | null
           timeline_deadline?: string | null
@@ -1130,6 +1134,7 @@ export type Database = {
           confidentiality_level?:
             | Database["public"]["Enums"]["confidentiality_level"]
             | null
+          contingent_release_days?: number
           created_at?: string | null
           distribution_method?: string | null
           document_requirements?: string | null
@@ -1160,6 +1165,7 @@ export type Database = {
           posted_date?: string | null
           practice_area_required?: string
           preferred_start_date?: string | null
+          release_grace_business_days?: number
           required_skills?: string[] | null
           special_requirements?: string | null
           timeline_deadline?: string | null
@@ -1187,8 +1193,10 @@ export type Database = {
           job_id: string | null
           lawyer_id: string
           matter_id: string | null
+          milestone_id: string | null
           notes: string | null
           paid_at: string | null
+          release_trigger: string | null
           source_client_bill_id: string | null
           status: string
         }
@@ -1200,8 +1208,10 @@ export type Database = {
           job_id?: string | null
           lawyer_id: string
           matter_id?: string | null
+          milestone_id?: string | null
           notes?: string | null
           paid_at?: string | null
+          release_trigger?: string | null
           source_client_bill_id?: string | null
           status?: string
         }
@@ -1213,8 +1223,10 @@ export type Database = {
           job_id?: string | null
           lawyer_id?: string
           matter_id?: string | null
+          milestone_id?: string | null
           notes?: string | null
           paid_at?: string | null
+          release_trigger?: string | null
           source_client_bill_id?: string | null
           status?: string
         }
@@ -1800,6 +1812,11 @@ export type Database = {
           amount: number
           approved_at: string | null
           approved_by: string | null
+          client_payment_confirmed_at: string | null
+          client_payment_confirmed_by: string | null
+          completed_at: string | null
+          completed_by_profile_id: string | null
+          contingent_deadline_at: string | null
           created_at: string
           description: string | null
           due_date: string | null
@@ -1809,6 +1826,7 @@ export type Database = {
           milestone_type: string | null
           order_index: number
           percentage: number | null
+          release_due_at: string | null
           release_trigger: string
           released_at: string | null
           status: string
@@ -1819,6 +1837,11 @@ export type Database = {
           amount: number
           approved_at?: string | null
           approved_by?: string | null
+          client_payment_confirmed_at?: string | null
+          client_payment_confirmed_by?: string | null
+          completed_at?: string | null
+          completed_by_profile_id?: string | null
+          contingent_deadline_at?: string | null
           created_at?: string
           description?: string | null
           due_date?: string | null
@@ -1828,6 +1851,7 @@ export type Database = {
           milestone_type?: string | null
           order_index?: number
           percentage?: number | null
+          release_due_at?: string | null
           release_trigger?: string
           released_at?: string | null
           status?: string
@@ -1838,6 +1862,11 @@ export type Database = {
           amount?: number
           approved_at?: string | null
           approved_by?: string | null
+          client_payment_confirmed_at?: string | null
+          client_payment_confirmed_by?: string | null
+          completed_at?: string | null
+          completed_by_profile_id?: string | null
+          contingent_deadline_at?: string | null
           created_at?: string
           description?: string | null
           due_date?: string | null
@@ -1847,6 +1876,7 @@ export type Database = {
           milestone_type?: string | null
           order_index?: number
           percentage?: number | null
+          release_due_at?: string | null
           release_trigger?: string
           released_at?: string | null
           status?: string
@@ -2101,6 +2131,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      payout_release_requests: {
+        Row: {
+          created_at: string
+          id: string
+          job_id: string
+          message: string | null
+          milestone_id: string
+          requested_by: string
+          requested_to: string
+          responded_at: string | null
+          response_message: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          job_id: string
+          message?: string | null
+          milestone_id: string
+          requested_by: string
+          requested_to: string
+          responded_at?: string | null
+          response_message?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          job_id?: string
+          message?: string | null
+          milestone_id?: string
+          requested_by?: string
+          requested_to?: string
+          responded_at?: string | null
+          response_message?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
