@@ -17,6 +17,7 @@ import { MessageService } from "@/services/messageService";
 import { FeeSplitRulesCard } from "@/components/job-details/FeeSplitRulesCard";
 import { ClientBillingCard } from "@/components/job-details/ClientBillingCard";
 import { RetainerAgreementCard } from "@/components/job-details/RetainerAgreementCard";
+import { BillingApprovalsPanel } from "@/components/job-details/BillingApprovalsPanel";
 
 
 const JobDetails = () => {
@@ -174,6 +175,7 @@ const JobDetails = () => {
           <>
             <JobDistributionStatus jobId={job.id} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+              <BillingApprovalsPanel jobId={job.id} />
               <ClientBillingCard jobId={job.id} />
               <FeeSplitRulesCard jobId={job.id} enabled={job.fee_split_enabled} />
               <RetainerAgreementCard jobId={job.id} />

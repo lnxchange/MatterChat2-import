@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface ClientBillingCardProps {
   jobId: string;
@@ -24,6 +25,7 @@ interface ClientBill {
   paid_at: string | null;
 }
 
+
 interface LawyerPayout {
   id: string;
   job_id: string | null;
@@ -36,13 +38,36 @@ interface LawyerPayout {
   paid_at?: string | null;
 }
 
+interface TimesheetEntryItem {
+  id: string;
+  description: string | null;
+  entry_date: string;
+  hours: number;
+  approved_rate: number | null;
+  approved_amount: number | null;
+  created_by: string;
+}
+
+interface MilestoneItem {
+  id: string;
+  title: string;
+  amount: number | null;
+  due_date: string | null;
+}
+
+
 export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [bills, setBills] = useState<ClientBill[]>([]);
   const [payouts, setPayouts] = useState<LawyerPayout[]>([]);
-  const [amount, setAmount] = useState<string>("");
+
+  // Approved items available to invoice
+  const [approvedEntries, setApprovedEntries] = useState<TimesheetEntryItem[]>([]);
+  const [approvedMilestones, setApprovedMilestones] = useState<MilestoneItem[]>([]);
+  const [selectedEntryIds, setSelectedEntryIds] = useState<string[]>([]);
+  const [selectedMilestoneIds, setSelectedMilestoneIds] = useState<string[]>([]);
   const [currency, setCurrency] = useState<string>("usd");
   const [dueAt, setDueAt] = useState<string>("");
 
@@ -79,6 +104,50 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
   };
 
   useEffect(() => { (async () => { await loadBills(); await loadPayouts(); })(); }, []);
+
+  const loadAvailableItems = async () => {
+    try {
+      const billIds = bills.map(b => b.id);
+      let billedEntryIds = new Set<string>();
+      let billedMilestoneIds = new Set<string>();
+      if (billIds.length > 0) {
+        const { data: items } = await supabase
+          .from('client_bill_items')
+          .select('timesheet_entry_id, milestone_id, client_bill_id')
+          .in('client_bill_id', billIds);
+        (items || []).forEach((i: any) => {
+          if (i.timesheet_entry_id) billedEntryIds.add(i.timesheet_entry_id);
+          if (i.milestone_id) billedMilestoneIds.add(i.milestone_id);
+        });
+      }
+
+      // Approved timesheet entries for this job
+      const { data: entries, error: entErr } = await supabase
+        .from('timesheet_entries')
+        .select('id, description, entry_date, hours, approved_rate, approved_amount, created_by, job_id, status')
+        .eq('job_id', jobId)
+        .eq('status', 'approved')
+        .order('entry_date', { ascending: true });
+      if (entErr) throw entErr;
+      const filteredEntries = (entries || []).filter((e: any) => !billedEntryIds.has(e.id));
+      setApprovedEntries(filteredEntries);
+
+      // Approved milestones for this job
+      const { data: ms, error: msErr } = await supabase
+        .from('matter_milestones')
+        .select('id, title, amount, due_date, status, job_id')
+        .eq('job_id', jobId)
+        .eq('status', 'approved')
+        .order('due_date', { ascending: true });
+      if (msErr) throw msErr;
+      const filteredMilestones = (ms || []).filter((m: any) => !billedMilestoneIds.has(m.id));
+      setApprovedMilestones(filteredMilestones);
+    } catch (err) {
+      console.error('Failed to load available bill items', err);
+    }
+  };
+
+  useEffect(() => { loadAvailableItems(); }, [bills, jobId]);
 
   const createPayoutsForBill = async (billId: string) => {
     // Avoid duplicates
@@ -161,34 +230,82 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
     }
   };
 
-  const handleCreateBill = async () => {
-    const amt = Number(amount);
-    if (!amt || amt <= 0) {
-      toast({ title: "Invalid amount", description: "Enter a positive number" });
+  const computeSelectedTotal = () => {
+    const entriesTotal = approvedEntries
+      .filter(e => selectedEntryIds.includes(e.id))
+      .reduce((sum, e) => sum + (Number(e.approved_amount) || 0), 0);
+    const milestonesTotal = approvedMilestones
+      .filter(m => selectedMilestoneIds.includes(m.id))
+      .reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+    return entriesTotal + milestonesTotal;
+  };
+
+  const handleCreateBillFromSelected = async () => {
+    const total = computeSelectedTotal();
+    if (total <= 0) {
+      toast({ title: "Select approved work", description: "Choose timesheet entries and/or milestones to invoice." });
       return;
     }
     setCreating(true);
     try {
-      const { error } = await supabase.from("client_bills").insert({
-        job_id: jobId,
-        amount: amt,
-        currency,
-        due_at: dueAt || null,
-        status: "sent",
-      });
-      if (error) throw error;
-      toast({ title: "Bill created", description: "Client bill has been created" });
-      setAmount("");
+      // Create the bill first
+      const { data: billIns, error: billErr } = await supabase
+        .from('client_bills')
+        .insert({ job_id: jobId, amount: total, currency, due_at: dueAt || null, status: 'sent' })
+        .select('id')
+        .single();
+      if (billErr) throw billErr;
+      const billId = billIns!.id;
+
+      // Prepare bill items
+      const entryItems = approvedEntries
+        .filter(e => selectedEntryIds.includes(e.id))
+        .map(e => ({
+          client_bill_id: billId,
+          item_type: 'timesheet_entry',
+          timesheet_entry_id: e.id,
+          milestone_id: null,
+          description: e.description || `Timesheet entry ${new Date(e.entry_date).toLocaleDateString()}`,
+          quantity: 1,
+          unit_amount: e.approved_rate ?? null,
+          amount: e.approved_amount ?? 0,
+          currency,
+          metadata: { hours: e.hours, created_by: e.created_by }
+        }));
+
+      const milestoneItems = approvedMilestones
+        .filter(m => selectedMilestoneIds.includes(m.id))
+        .map(m => ({
+          client_bill_id: billId,
+          item_type: 'milestone',
+          timesheet_entry_id: null,
+          milestone_id: m.id,
+          description: m.title,
+          quantity: 1,
+          unit_amount: m.amount ?? 0,
+          amount: m.amount ?? 0,
+          currency,
+          metadata: { due_date: m.due_date }
+        }));
+
+      const items = [...entryItems, ...milestoneItems];
+      if (items.length > 0) {
+        const { error: itemsErr } = await supabase.from('client_bill_items').insert(items);
+        if (itemsErr) throw itemsErr;
+      }
+
+      toast({ title: 'Bill created', description: `${items.length} items added` });
+      setSelectedEntryIds([]);
+      setSelectedMilestoneIds([]);
       setDueAt("");
       await loadBills();
-    } catch (err) {
-      console.error("Failed to create bill", err);
-      toast({ title: "Error", description: "Failed to create client bill", variant: "destructive" });
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: 'Error', description: err.message || 'Failed to create bill', variant: 'destructive' });
     } finally {
       setCreating(false);
     }
   };
-
   const markPaid = async (id: string) => {
     try {
       const { error } = await supabase
@@ -231,32 +348,83 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
         <CardDescription>Create and track end-client invoices</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid md:grid-cols-3 gap-3">
-          <div>
-            <Label>Amount</Label>
-            <Input type="number" min={0} value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g. 10000" />
+        <div className="grid gap-4">
+          <div className="grid md:grid-cols-3 gap-3">
+            <div>
+              <Label>Currency</Label>
+              <Select value={currency} onValueChange={setCurrency}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="usd">USD</SelectItem>
+                  <SelectItem value="aud">AUD</SelectItem>
+                  <SelectItem value="eur">EUR</SelectItem>
+                  <SelectItem value="gbp">GBP</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Due Date (optional)</Label>
+              <Input type="date" value={dueAt} onChange={e => setDueAt(e.target.value)} />
+            </div>
+            <div className="flex items-end">
+              <Button className="w-full" onClick={handleCreateBillFromSelected} disabled={creating}>
+                {creating ? "Creating…" : `Create Bill (${currency.toUpperCase()} $${computeSelectedTotal().toFixed(2)})`}
+              </Button>
+            </div>
           </div>
-          <div>
-            <Label>Currency</Label>
-            <Select value={currency} onValueChange={setCurrency}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="usd">USD</SelectItem>
-                <SelectItem value="aud">AUD</SelectItem>
-                <SelectItem value="eur">EUR</SelectItem>
-                <SelectItem value="gbp">GBP</SelectItem>
-              </SelectContent>
-            </Select>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <div className="text-sm font-medium mb-2">Approved Timesheet Entries</div>
+              <div className="space-y-2 max-h-64 overflow-auto pr-1">
+                {approvedEntries.length === 0 && <div className="text-xs text-muted-foreground">No approved entries available.</div>}
+                {approvedEntries.map(e => {
+                  const checked = selectedEntryIds.includes(e.id);
+                  return (
+                    <label key={e.id} className="flex items-center justify-between rounded-md border p-2 gap-3">
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={(c) => {
+                            const on = Boolean(c);
+                            setSelectedEntryIds(on ? [...selectedEntryIds, e.id] : selectedEntryIds.filter(id => id !== e.id));
+                          }}
+                        />
+                        <span className="text-sm">{new Date(e.entry_date).toLocaleDateString()}</span>
+                      </div>
+                      <div className="text-xs text-muted-foreground">{e.hours}h • ${e.approved_amount ?? 0}</div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+            <div>
+              <div className="text-sm font-medium mb-2">Approved Milestones</div>
+              <div className="space-y-2 max-h-64 overflow-auto pr-1">
+                {approvedMilestones.length === 0 && <div className="text-xs text-muted-foreground">No approved milestones available.</div>}
+                {approvedMilestones.map(m => {
+                  const checked = selectedMilestoneIds.includes(m.id);
+                  return (
+                    <label key={m.id} className="flex items-center justify-between rounded-md border p-2 gap-3">
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={(c) => {
+                            const on = Boolean(c);
+                            setSelectedMilestoneIds(on ? [...selectedMilestoneIds, m.id] : selectedMilestoneIds.filter(id => id !== m.id));
+                          }}
+                        />
+                        <span className="text-sm">{m.title}</span>
+                      </div>
+                      <div className="text-xs text-muted-foreground">{m.due_date ? new Date(m.due_date).toLocaleDateString() : 'No due date'} • ${m.amount ?? 0}</div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-          <div>
-            <Label>Due Date (optional)</Label>
-            <Input type="date" value={dueAt} onChange={e => setDueAt(e.target.value)} />
-          </div>
-        </div>
-        <div className="flex justify-end">
-          <Button onClick={handleCreateBill} disabled={creating}>{creating ? "Creating…" : "Create Bill"}</Button>
         </div>
 
         <div className="space-y-2">
