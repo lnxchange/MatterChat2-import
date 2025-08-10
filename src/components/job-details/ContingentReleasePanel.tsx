@@ -251,6 +251,11 @@ export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ 
                       {due && <> • Release due by: {due.toLocaleDateString()}</>}
                       {m.released_at && <> • Released: {new Date(m.released_at).toLocaleDateString()}</>}
                     </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {m.client_payment_confirmed_at && <Badge variant="secondary">Client paid</Badge>}
+                      {m.released_at && <Badge>Released</Badge>}
+                      {m.status === 'completed' && !m.released_at && <Badge variant="outline">Completed</Badge>}
+                    </div>
                   </div>
                   <Badge variant="outline">{m.release_trigger?.replace(/_/g, " ") || "on approval"}</Badge>
                 </div>

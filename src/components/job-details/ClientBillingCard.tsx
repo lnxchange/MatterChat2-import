@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
-
+import { Badge } from "@/components/ui/badge";
 
 interface ClientBillingCardProps {
   jobId: string;
@@ -457,6 +457,13 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
                   Status: {b.status} · Issued: {new Date(b.issued_at).toLocaleDateString()}
                   {b.due_at ? ` · Due: ${new Date(b.due_at).toLocaleDateString()}` : ""}
                 </div>
+                <div className="mt-1 flex gap-2">
+                  {b.status === 'paid' ? (
+                    <Badge variant="secondary">Client paid</Badge>
+                  ) : (
+                    <Badge variant="outline">{b.status}</Badge>
+                  )}
+                </div>
               </div>
               <div>
                 {b.status !== "paid" ? (
@@ -479,6 +486,9 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
                   Status: {p.status}
                   {p.created_at ? ` · Created: ${new Date(p.created_at).toLocaleDateString()}` : ""}
                   {p.paid_at ? ` · Paid: ${new Date(p.paid_at).toLocaleDateString()}` : ""}
+                </div>
+                <div className="mt-1 flex gap-2">
+                  <Badge variant={p.status === 'paid' ? 'secondary' : 'outline'}>{p.status}</Badge>
                 </div>
               </div>
               <div>
