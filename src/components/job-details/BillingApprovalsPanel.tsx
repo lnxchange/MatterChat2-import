@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { DollarSign, CheckCircle } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 interface BillingApprovalsPanelProps {
   jobId: string;
@@ -33,6 +35,11 @@ export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jo
   const [loading, setLoading] = useState(false);
   const [timesheets, setTimesheets] = useState<PendingTimesheet[]>([]);
   const [milestones, setMilestones] = useState<PendingMilestone[]>([]);
+  const [showClientPaidOnly, setShowClientPaidOnly] = useState(false);
+  const visibleTimesheets = useMemo(
+    () => (showClientPaidOnly ? timesheets.filter(t => !!t.client_payment_confirmed_at) : timesheets),
+    [showClientPaidOnly, timesheets]
+  );
 
   const fetchData = async () => {
     setLoading(true);
@@ -139,14 +146,20 @@ export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jo
         <section>
           <div className="flex items-center justify-between">
             <h4 className="font-medium">Timesheets</h4>
-            <Badge variant="outline">{timesheets.length}</Badge>
+            <div className="flex items-center gap-3">
+              <Badge variant="outline">{visibleTimesheets.length}</Badge>
+              <div className="flex items-center gap-2">
+                <Switch id="ts-paid-filter" checked={showClientPaidOnly} onCheckedChange={(v) => setShowClientPaidOnly(Boolean(v))} />
+                <Label htmlFor="ts-paid-filter" className="text-xs">Client paid only</Label>
+              </div>
+            </div>
           </div>
           <div className="mt-2 space-y-2">
             {loading && <div className="text-sm text-muted-foreground">Loading…</div>}
-            {!loading && timesheets.length === 0 && (
-              <div className="text-sm text-muted-foreground">No open or submitted timesheets.</div>
+            {!loading && visibleTimesheets.length === 0 && (
+              <div className="text-sm text-muted-foreground">No {showClientPaidOnly ? "client-paid " : ""}open or submitted timesheets.</div>
             )}
-            {timesheets.map((t) => (
+            {visibleTimesheets.map((t) => (
               <div key={t.id} className="flex items-center justify-between rounded-lg border p-3">
 <div>
   <div className="text-sm font-medium">{new Date(t.period_start).toLocaleDateString()} – {new Date(t.period_end).toLocaleDateString()}</div>
