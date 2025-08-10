@@ -94,14 +94,17 @@ export const ActiveNegotiationsSection = ({ refreshToken }: { refreshToken?: num
                       {negotiation.actor === 'poster' ? 'As Poster' : 'As Respondent'}
                     </Badge>
                   </div>
-                  <div className="flex flex-col gap-1 items-end">
-                    <Badge variant={statusInfo.variant} className="text-xs px-2 py-0.5">
-                      {statusInfo.status}
-                    </Badge>
-                    <Badge variant="outline" className="text-xs px-2 py-0.5">
-                      R{negotiation.negotiation_round}
-                    </Badge>
-                  </div>
+                    <div className="flex flex-col gap-1 items-end">
+                      <Badge variant={negotiation.actor === 'poster' ? 'destructive' : 'outline'} className="text-xs px-2 py-0.5">
+                        {negotiation.actor === 'poster' ? 'Your turn' : 'Waiting on poster'}
+                      </Badge>
+                      <Badge variant={statusInfo.variant} className="text-xs px-2 py-0.5">
+                        {statusInfo.status}
+                      </Badge>
+                      <Badge variant="outline" className="text-xs px-2 py-0.5">
+                        R{negotiation.negotiation_round}
+                      </Badge>
+                    </div>
                 </div>
                 
                 <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
