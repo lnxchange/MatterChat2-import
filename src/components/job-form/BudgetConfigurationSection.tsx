@@ -176,6 +176,33 @@ export function BudgetConfigurationSection({
           </div>
         </div>
 
+        {data.client_payment_contingent && (
+          <div className="grid md:grid-cols-2 gap-4 mt-4">
+            <div>
+              <Label htmlFor="contingent_release_days">Auto-release timeout (days)</Label>
+              <Input
+                id="contingent_release_days"
+                type="number"
+                min="1"
+                value={String(data.contingent_release_days ?? 60)}
+                onChange={(e) => onUpdate('contingent_release_days', Math.max(1, parseInt(e.target.value || '60', 10)))}
+              />
+              <p className="text-sm text-muted-foreground">Funds release automatically {`on the earlier of end-client payment or after N days`}. Default 60.</p>
+            </div>
+            <div>
+              <Label htmlFor="release_grace_business_days">Grace window after client payment (business days)</Label>
+              <Input
+                id="release_grace_business_days"
+                type="number"
+                min="0"
+                value={String(data.release_grace_business_days ?? 5)}
+                onChange={(e) => onUpdate('release_grace_business_days', Math.max(0, parseInt(e.target.value || '5', 10)))}
+              />
+              <p className="text-sm text-muted-foreground">Release must occur within this window after client payment. Default 5.</p>
+            </div>
+          </div>
+        )}
+
         <div className="grid md:grid-cols-2 gap-4">
           <div>
             <Label htmlFor="preferred_start_date">Preferred Start Date</Label>

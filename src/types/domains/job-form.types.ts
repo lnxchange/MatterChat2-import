@@ -32,6 +32,9 @@ export interface JobFormData {
   // Advanced billing flags
   client_payment_contingent: boolean;
   fee_split_enabled: boolean;
+  // Contingent release configuration
+  contingent_release_days?: number; // default 60
+  release_grace_business_days?: number; // default 5
   distribution_method: "selected_members" | "jobs_board" | "both";
   selected_members: string[];
   post_to_jobs_board: boolean;
@@ -63,6 +66,9 @@ export interface BudgetConfiguration {
   // Advanced billing flags
   client_payment_contingent: boolean;
   fee_split_enabled: boolean;
+  // Contingent release configuration
+  contingent_release_days?: number; // default 60
+  release_grace_business_days?: number; // default 5
 }
 
 export interface BasicJobInformation {

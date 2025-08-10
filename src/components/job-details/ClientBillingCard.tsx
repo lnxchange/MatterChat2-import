@@ -8,6 +8,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 
+function addBusinessDays(from: Date, days: number): Date {
+  const result = new Date(from);
+  let added = 0;
+  while (added < days) {
+    result.setDate(result.getDate() + 1);
+    const day = result.getDay();
+    if (day !== 0 && day !== 6) added++;
+  }
+  return result;
+}
+
 interface ClientBillingCardProps {
   jobId: string;
 }
@@ -314,10 +325,30 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
         .eq("id", id);
       if (error) throw error;
 
-      // Create payouts and release milestones after payment
-      await createPayoutsForBill(id);
+      // If contingent, set client payment confirmation on billed milestones and compute release due window
+      const { data: bill } = await supabase
+        .from('client_bills')
+        .select('id, job_id')
+        .eq('id', id)
+        .maybeSingle();
 
-      toast({ title: "Marked as paid", description: "Bill paid, payouts created and milestones released" });
+      if (bill) {
+        const [{ data: job }, { data: items }] = await Promise.all([
+          supabase.from('jobs').select('id, client_payment_contingent, release_grace_business_days').eq('id', bill.job_id).maybeSingle(),
+          supabase.from('client_bill_items').select('milestone_id').eq('client_bill_id', id).not('milestone_id', 'is', null),
+        ]);
+        if (job?.client_payment_contingent && items && items.length > 0) {
+          const now = new Date();
+          const due = addBusinessDays(now, Number(job.release_grace_business_days ?? 5));
+          const milestoneIds = items.map((i: any) => i.milestone_id);
+          await supabase
+            .from('milestones')
+            .update({ client_payment_confirmed_at: now.toISOString(), release_due_at: due.toISOString() } as any)
+            .in('id', milestoneIds);
+        }
+      }
+
+      toast({ title: "Marked as paid", description: "Bill paid. Any billed milestones marked as client-paid; release pending." });
       await loadBills();
       await loadPayouts();
     } catch (err) {

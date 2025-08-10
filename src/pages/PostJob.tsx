@@ -113,6 +113,8 @@ const PostJob = () => {
         timeout_date: timeout_date ? new Date(timeout_date).toISOString() : null,
         auto_timeout_hours: auto_timeout_hours ?? null,
         client_payment_contingent: formData.client_payment_contingent,
+        contingent_release_days: formData.contingent_release_days ?? 60,
+        release_grace_business_days: formData.release_grace_business_days ?? 5,
         fee_split_enabled: formData.fee_split_enabled,
       };
 
@@ -247,7 +249,9 @@ const PostJob = () => {
                 expense_policy: formData.expense_policy,
                 estimated_expenses: formData.estimated_expenses,
                 client_payment_contingent: formData.client_payment_contingent,
-                fee_split_enabled: formData.fee_split_enabled
+                fee_split_enabled: formData.fee_split_enabled,
+                contingent_release_days: formData.contingent_release_days,
+                release_grace_business_days: formData.release_grace_business_days,
               }}
               onUpdate={updateField}
               invoicePaymentTermsOptions={getInvoicePaymentTermsOptions()}

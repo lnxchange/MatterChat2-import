@@ -98,6 +98,9 @@ export interface CreateJobRequest {
   // Advanced billing flags (job-level terms)
   client_payment_contingent?: boolean;
   fee_split_enabled?: boolean;
+  // Contingent release configuration
+  contingent_release_days?: number;
+  release_grace_business_days?: number;
 }
 
 export interface UpdateJobRequest extends Partial<CreateJobRequest> {

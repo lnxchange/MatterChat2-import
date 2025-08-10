@@ -46,7 +46,10 @@ const initialFormData: JobFormData = {
   estimated_expenses: 0,
   // Advanced billing flags
   client_payment_contingent: false,
-  fee_split_enabled: false
+  fee_split_enabled: false,
+  // Contingent release defaults (AU): earlier of client payment or 60 days; 5 business days grace after payment
+  contingent_release_days: 60,
+  release_grace_business_days: 5
 };
 
 function jobFormReducer(state: JobFormData, action: JobFormAction): JobFormData {
