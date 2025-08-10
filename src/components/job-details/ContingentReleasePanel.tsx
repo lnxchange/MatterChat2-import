@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { CheckCircle, DollarSign } from "lucide-react";
 
 interface ContingentReleasePanelProps {
   jobId: string;
@@ -252,9 +253,9 @@ export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ 
                       {m.released_at && <> • Released: {new Date(m.released_at).toLocaleDateString()}</>}
                     </div>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {m.client_payment_confirmed_at && <Badge variant="secondary">Client paid</Badge>}
-                      {m.released_at && <Badge>Released</Badge>}
-                      {m.status === 'completed' && !m.released_at && <Badge variant="outline">Completed</Badge>}
+{m.client_payment_confirmed_at && <Badge variant="secondary"><DollarSign className="h-3 w-3 mr-1" />Client paid</Badge>}
+{m.released_at && <Badge><CheckCircle className="h-3 w-3 mr-1" />Released</Badge>}
+{m.status === 'completed' && !m.released_at && <Badge variant="outline"><CheckCircle className="h-3 w-3 mr-1" />Completed</Badge>}
                     </div>
                   </div>
                   <Badge variant="outline">{m.release_trigger?.replace(/_/g, " ") || "on approval"}</Badge>

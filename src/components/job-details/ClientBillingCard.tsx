@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-
+import { DollarSign, CheckCircle } from "lucide-react";
 interface ClientBillingCardProps {
   jobId: string;
 }
@@ -458,11 +458,11 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
                   {b.due_at ? ` · Due: ${new Date(b.due_at).toLocaleDateString()}` : ""}
                 </div>
                 <div className="mt-1 flex gap-2">
-                  {b.status === 'paid' ? (
-                    <Badge variant="secondary">Client paid</Badge>
-                  ) : (
-                    <Badge variant="outline">{b.status}</Badge>
-                  )}
+{b.status === 'paid' ? (
+  <Badge variant="secondary"><DollarSign className="h-3 w-3 mr-1" />Client paid</Badge>
+) : (
+  <Badge variant="outline">{b.status}</Badge>
+)}
                 </div>
               </div>
               <div>
@@ -487,9 +487,13 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
                   {p.created_at ? ` · Created: ${new Date(p.created_at).toLocaleDateString()}` : ""}
                   {p.paid_at ? ` · Paid: ${new Date(p.paid_at).toLocaleDateString()}` : ""}
                 </div>
-                <div className="mt-1 flex gap-2">
-                  <Badge variant={p.status === 'paid' ? 'secondary' : 'outline'}>{p.status}</Badge>
-                </div>
+<div className="mt-1 flex gap-2">
+  {p.status === 'paid' ? (
+    <Badge variant="secondary"><CheckCircle className="h-3 w-3 mr-1" />Paid</Badge>
+  ) : (
+    <Badge variant="outline">{p.status}</Badge>
+  )}
+</div>
               </div>
               <div>
                 {p.status !== 'paid' ? (

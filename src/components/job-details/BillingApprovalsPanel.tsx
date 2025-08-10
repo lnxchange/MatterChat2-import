@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { DollarSign, CheckCircle } from "lucide-react";
 
 interface BillingApprovalsPanelProps {
   jobId: string;
@@ -151,8 +152,13 @@ export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jo
   <div className="text-sm font-medium">{new Date(t.period_start).toLocaleDateString()} – {new Date(t.period_end).toLocaleDateString()}</div>
   <div className="text-xs text-muted-foreground">{t.total_hours}h • ${t.total_amount?.toFixed(2) || 0} • {t.status}</div>
   <div className="mt-1 flex gap-2">
-    <Badge variant={t.status === 'approved' ? 'default' : 'outline'}>{t.status}</Badge>
-    {t.client_payment_confirmed_at && <Badge variant="secondary">Client paid</Badge>}
+<Badge variant={t.status === 'approved' ? 'default' : 'outline'}>
+  {t.status === 'approved' ? <CheckCircle className="h-3 w-3 mr-1" /> : null}
+  {t.status}
+</Badge>
+{t.client_payment_confirmed_at && (
+  <Badge variant="secondary"><DollarSign className="h-3 w-3 mr-1" />Client paid</Badge>
+)}
   </div>
 </div>
                 <div className="flex gap-2">
