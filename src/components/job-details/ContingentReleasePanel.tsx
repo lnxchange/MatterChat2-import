@@ -52,18 +52,6 @@ interface MatterRow {
   responding_lawyer_id: string | null;
 }
 
-function addBusinessDays(from: Date, days: number): Date {
-  const result = new Date(from);
-  let added = 0;
-  while (added < days) {
-    result.setDate(result.getDate() + 1);
-    const day = result.getDay();
-    if (day !== 0 && day !== 6) {
-      added++;
-    }
-  }
-  return result;
-}
 
 export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ jobId }) => {
   const { toast } = useToast();
@@ -73,7 +61,7 @@ export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ 
   const [matters, setMatters] = useState<MatterRow | null>(null);
   const [requestMessage, setRequestMessage] = useState<Record<string, string>>({});
 
-  const graceDays = useMemo(() => job?.release_grace_business_days ?? 5, [job]);
+  // Grace period removed per new payout policy
   const contingentDays = useMemo(() => job?.contingent_release_days ?? 60, [job]);
 
   const load = async () => {
@@ -144,10 +132,9 @@ export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ 
   const confirmClientPaid = async (milestone: MilestoneRow) => {
     try {
       const now = new Date();
-      const due = addBusinessDays(now, graceDays);
       const { error } = await supabase
         .from("milestones")
-        .update({ client_payment_confirmed_at: now.toISOString(), release_due_at: due.toISOString() } as any)
+        .update({ client_payment_confirmed_at: now.toISOString() } as any)
         .eq("id", milestone.id);
       if (error) throw error;
       toast({ title: "Client payment confirmed" });
@@ -237,7 +224,7 @@ export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ 
       <CardHeader>
         <CardTitle>Contingent Releases</CardTitle>
         <CardDescription>
-          Earlier of client payment or {contingentDays} days after milestone completion. Grace window: {graceDays} business days post-payment.
+          Earlier of client payment or {contingentDays} days after milestone completion.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

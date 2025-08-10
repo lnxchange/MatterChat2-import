@@ -88,6 +88,21 @@ export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jo
     }
   };
 
+  const confirmClientPaidTimesheet = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from("timesheets")
+        .update({ client_payment_confirmed_at: new Date().toISOString() } as any)
+        .eq("id", id);
+      if (error) throw error;
+      toast({ title: "Client payment confirmed" });
+      await fetchData();
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: "Update failed", description: err.message, variant: "destructive" });
+    }
+  };
+
   const approveMilestone = async (id: string) => {
     try {
       const { error } = await supabase.from("matter_milestones").update({ status: "approved" }).eq("id", id);
@@ -142,6 +157,7 @@ export const BillingApprovalsPanel: React.FC<BillingApprovalsPanelProps> = ({ jo
                   {t.status !== "approved" && (
                     <Button size="sm" onClick={() => approveTimesheet(t.id)}>Approve</Button>
                   )}
+                  <Button size="sm" variant="secondary" onClick={() => confirmClientPaidTimesheet(t.id)}>Client Paid</Button>
                 </div>
               </div>
             ))}
