@@ -348,14 +348,6 @@ const MatterDetails = () => {
                         <Plus className="h-4 w-4 mr-2" />
                         Add Lawyer
                       </Button>
-                    <Button 
-                      size="sm" 
-                      variant="outline"
-                      onClick={() => setProposeChangeOpen(true)}
-                    >
-                      <FileText className="h-4 w-4 mr-2" />
-                      Propose Change
-                    </Button>
                   </div>
                 </div>
               </CardHeader>
@@ -403,13 +395,25 @@ const MatterDetails = () => {
             {/* Change Requests Section */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center">
-                  <AlertCircle className="h-5 w-5 mr-2" />
-                  Change Requests
-                </CardTitle>
-                <CardDescription>
-                  Track proposed changes to matter details, billing terms, and milestones
-                </CardDescription>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="flex items-center">
+                      <AlertCircle className="h-5 w-5 mr-2" />
+                      Change Requests
+                    </CardTitle>
+                    <CardDescription>
+                      Track proposed changes to matter details, billing terms, and milestones
+                    </CardDescription>
+                  </div>
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => setProposeChangeOpen(true)}
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    Propose Change
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent>
                 {changeRequestsLoading ? (
