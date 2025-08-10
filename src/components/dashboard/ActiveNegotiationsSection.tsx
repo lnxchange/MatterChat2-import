@@ -90,7 +90,7 @@ export const ActiveNegotiationsSection = ({ refreshToken }: { refreshToken?: num
                 <div className="flex justify-between items-start mb-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <h3 className="font-medium text-sm line-clamp-1">{negotiation.job.job_title}</h3>
-                    <Badge variant="outline" className="text-[10px] px-1.5 py-0.5">
+                    <Badge variant={negotiation.actor === 'poster' ? 'default' : 'secondary'} className="text-[10px] px-1.5 py-0.5">
                       {negotiation.actor === 'poster' ? 'As Poster' : 'As Respondent'}
                     </Badge>
                   </div>
