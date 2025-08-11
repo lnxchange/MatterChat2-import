@@ -626,5 +626,20 @@ export const MatterQueries = {
         can_implement: false,
       } as any;
     });
+  },
+
+  // New: initial job attachments for the matter (Schedule of originals)
+  async getJobInitialAttachments(matterId: string) {
+    const { data, error } = await supabase.rpc('get_job_initial_attachments', {
+      p_matter_id: matterId,
+    });
+    if (error) throw error;
+    return (data || []) as Array<{
+      id: string;
+      file_name: string;
+      file_type: string | null;
+      file_size: number | null;
+      uploaded_at: string;
+    }>;
   }
 };

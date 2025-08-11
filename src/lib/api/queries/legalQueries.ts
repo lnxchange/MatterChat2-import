@@ -94,6 +94,16 @@ export const legalQueries = {
     return data as LegalDocument;
   },
 
+  // New: fetch the legal doc at a specific time (e.g., matter acceptance)
+  getAt: async (docType: LegalDocType, atIso: string) => {
+    const { data, error } = await supabase.rpc("get_legal_document_at", {
+      p_doc_type: docType,
+      p_at: atIso,
+    });
+    if (error) throw error;
+    return data as LegalDocument | null;
+  },
+
   getUserAcceptances: async (docIds: string[]) => {
     if (!docIds.length) return [] as UserLegalAcceptance[];
     const { data, error } = await supabase

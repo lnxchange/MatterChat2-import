@@ -17,6 +17,7 @@ import { ProposeChangeDialog } from "@/components/ProposeChangeDialog";
 import { ChangeRequestCard } from "@/components/ChangeRequestCard";
 import { ChangeRequestApproval } from "@/components/ChangeRequestApproval";
 import { useMatterChangeRequests, useApproveChangeRequest, useImplementChangeRequest } from "@/hooks/useMatterChangeRequests";
+import { AgreedJobTermsCard } from "@/components/matter/AgreedJobTermsCard";
 
 interface MatterData {
   id: string;
@@ -335,6 +336,7 @@ const MatterDetails = () => {
         <div className="grid lg:grid-cols-3 gap-6">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
+            <AgreedJobTermsCard matter={matter} />
             {/* Team Section */}
             <Card>
               <CardHeader>

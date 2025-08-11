@@ -3610,6 +3610,36 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      get_job_initial_attachments: {
+        Args: { p_matter_id: string }
+        Returns: {
+          id: string
+          file_name: string
+          file_type: string
+          file_size: number
+          uploaded_at: string
+        }[]
+      }
+      get_legal_document_at: {
+        Args: { p_doc_type: string; p_at: string }
+        Returns: {
+          change_notes: string | null
+          content_html: string | null
+          content_md: string
+          created_at: string
+          created_by: string | null
+          doc_type: Database["public"]["Enums"]["legal_doc_type"]
+          effective_at: string
+          id: string
+          is_draft: boolean
+          published_at: string | null
+          summary: string | null
+          title: string
+          updated_at: string
+          updated_by: string | null
+          version: string
+        }
+      }
       halfvec_avg: {
         Args: { "": number[] }
         Returns: unknown
