@@ -1,3 +1,4 @@
+
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -29,6 +30,12 @@ import NotFound from "./pages/NotFound";
 import RedirectToCorrectNegotiation from "./components/RedirectToCorrectNegotiation";
 import AdminDashboard from "./pages/AdminDashboard";
 
+// New imports
+import Terms from "./pages/legal/Terms";
+import Privacy from "./pages/legal/Privacy";
+import AdminLegalDocuments from "./pages/AdminLegalDocuments";
+import LegalAcceptanceGate from "./components/legal/LegalAcceptanceGate";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -38,6 +45,8 @@ const App = () => (
         <TooltipProvider>
           <Toaster />
           <Sonner />
+          {/* Legal acceptance gate overlays the app for signed-in users if needed */}
+          <LegalAcceptanceGate />
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<Index />} />
@@ -61,6 +70,11 @@ const App = () => (
               <Route path="/matters/:matterId/add-team-member" element={<MatterAddTeamMember />} />
               <Route path="/security" element={<SecuritySettings />} />
               <Route path="/admin" element={<AdminDashboard />} />
+              {/* Admin legal management */}
+              <Route path="/admin/legal" element={<AdminLegalDocuments />} />
+              {/* Public legal pages */}
+              <Route path="/legal/terms" element={<Terms />} />
+              <Route path="/legal/privacy" element={<Privacy />} />
               {/* Legacy redirect for old job-negotiation URLs */}
               <Route path="/job-negotiation/:jobId" element={<RedirectToCorrectNegotiation />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

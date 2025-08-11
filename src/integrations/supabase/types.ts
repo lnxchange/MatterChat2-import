@@ -1232,6 +1232,60 @@ export type Database = {
         }
         Relationships: []
       }
+      legal_documents: {
+        Row: {
+          change_notes: string | null
+          content_html: string | null
+          content_md: string
+          created_at: string
+          created_by: string | null
+          doc_type: Database["public"]["Enums"]["legal_doc_type"]
+          effective_at: string
+          id: string
+          is_draft: boolean
+          published_at: string | null
+          summary: string | null
+          title: string
+          updated_at: string
+          updated_by: string | null
+          version: string
+        }
+        Insert: {
+          change_notes?: string | null
+          content_html?: string | null
+          content_md: string
+          created_at?: string
+          created_by?: string | null
+          doc_type: Database["public"]["Enums"]["legal_doc_type"]
+          effective_at?: string
+          id?: string
+          is_draft?: boolean
+          published_at?: string | null
+          summary?: string | null
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          version: string
+        }
+        Update: {
+          change_notes?: string | null
+          content_html?: string | null
+          content_md?: string
+          created_at?: string
+          created_by?: string | null
+          doc_type?: Database["public"]["Enums"]["legal_doc_type"]
+          effective_at?: string
+          id?: string
+          is_draft?: boolean
+          published_at?: string | null
+          summary?: string | null
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: string
+        }
+        Relationships: []
+      }
       matter_change_approvals: {
         Row: {
           approver_role: string
@@ -3291,6 +3345,50 @@ export type Database = {
           },
         ]
       }
+      user_legal_acceptances: {
+        Row: {
+          accepted_at: string
+          accepted_version: string
+          created_at: string
+          doc_type: Database["public"]["Enums"]["legal_doc_type"]
+          document_id: string
+          id: string
+          ip_address: unknown | null
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          accepted_at?: string
+          accepted_version: string
+          created_at?: string
+          doc_type: Database["public"]["Enums"]["legal_doc_type"]
+          document_id: string
+          id?: string
+          ip_address?: unknown | null
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          accepted_version?: string
+          created_at?: string
+          doc_type?: Database["public"]["Enums"]["legal_doc_type"]
+          document_id?: string
+          id?: string
+          ip_address?: unknown | null
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_legal_acceptances_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "legal_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_mfa: {
         Row: {
           created_at: string | null
@@ -3485,6 +3583,29 @@ export type Database = {
         Args: { document_text: string }
         Returns: Json
       }
+      get_current_legal_document: {
+        Args: {
+          p_doc_type: Database["public"]["Enums"]["legal_doc_type"]
+          p_as_of?: string
+        }
+        Returns: {
+          change_notes: string | null
+          content_html: string | null
+          content_md: string
+          created_at: string
+          created_by: string | null
+          doc_type: Database["public"]["Enums"]["legal_doc_type"]
+          effective_at: string
+          id: string
+          is_draft: boolean
+          published_at: string | null
+          summary: string | null
+          title: string
+          updated_at: string
+          updated_by: string | null
+          version: string
+        }
+      }
       get_current_user_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
@@ -3631,6 +3752,10 @@ export type Database = {
         Args: { p_timesheet_id: string }
         Returns: undefined
       }
+      record_legal_acceptance: {
+        Args: { p_document_id: string; p_user_agent?: string; p_ip?: unknown }
+        Returns: string
+      }
       refresh_user_accessible_matters: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -3717,6 +3842,7 @@ export type Database = {
         | "categorize"
       document_category: "correspondence" | "drafts"
       job_status: "posted" | "in_progress" | "completed" | "cancelled"
+      legal_doc_type: "terms_of_service" | "privacy_policy"
       matter_complexity: "simple" | "moderate" | "complex" | "highly_complex"
       member_status: "active" | "inactive" | "pending"
       proposal_status:
@@ -3873,6 +3999,7 @@ export const Constants = {
       ],
       document_category: ["correspondence", "drafts"],
       job_status: ["posted", "in_progress", "completed", "cancelled"],
+      legal_doc_type: ["terms_of_service", "privacy_policy"],
       matter_complexity: ["simple", "moderate", "complex", "highly_complex"],
       member_status: ["active", "inactive", "pending"],
       proposal_status: [
