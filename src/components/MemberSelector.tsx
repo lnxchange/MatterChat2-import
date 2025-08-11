@@ -32,7 +32,7 @@ const MemberSelector = ({ selectedMembers, onMembersChange }: MemberSelectorProp
   const [members, setMembers] = useState<Profile[]>([]);
   const [filteredMembers, setFilteredMembers] = useState<Profile[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [practiceAreaFilter, setPracticeAreaFilter] = useState("");
+  const [practiceAreaFilter, setPracticeAreaFilter] = useState("Commercial Law");
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -141,14 +141,14 @@ const MemberSelector = ({ selectedMembers, onMembersChange }: MemberSelectorProp
         </div>
 
         <div>
-          <Label htmlFor="practice-area-filter">Filter by Practice Area</Label>
+          <Label htmlFor="practice-area-filter">Filter by Practice Area *</Label>
           <select
             id="practice-area-filter"
             value={practiceAreaFilter}
             onChange={(e) => setPracticeAreaFilter(e.target.value)}
             className="w-full p-2 border rounded-md bg-background"
+            required
           >
-            <option value="">All Practice Areas</option>
             {practiceAreas.map(area => (
               <option key={area} value={area}>{area}</option>
             ))}
