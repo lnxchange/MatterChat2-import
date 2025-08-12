@@ -2,7 +2,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCurrentLegalDoc } from "@/hooks/useLegalDocuments";
 import { Loader2 } from "lucide-react";
-
+import DOMPurify from "dompurify";
 const Terms = () => {
   const { data, isLoading, error } = useCurrentLegalDoc("terms_of_service");
 
@@ -46,7 +46,7 @@ const Terms = () => {
         </CardHeader>
         <CardContent className="prose dark:prose-invert max-w-none">
           {data.content_html ? (
-            <div dangerouslySetInnerHTML={{ __html: data.content_html }} />
+            <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(data.content_html) }} />
           ) : (
             <pre className="whitespace-pre-wrap text-foreground">{data.content_md}</pre>
           )}
