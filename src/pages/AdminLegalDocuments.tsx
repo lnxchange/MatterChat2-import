@@ -175,7 +175,7 @@ function DocManager({ docType }: { docType: LegalDocType }) {
                   Publish
                 </Button>
                 <Button variant="outline" asChild>
-                  <a href={docType === "terms_of_service" ? "/legal/terms" : "/legal/privacy"} target="_blank" rel="noreferrer">
+                  <a href={docType === "terms_of_service" ? "/legal/terms" : "/legal/privacy"} target="_blank" rel="noopener noreferrer">
                     View public page
                   </a>
                 </Button>

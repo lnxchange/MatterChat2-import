@@ -96,7 +96,7 @@ const LegalAcceptanceGate = () => {
                 <div className="text-sm text-muted-foreground">
                   Effective {new Date(tosQuery.data.effective_at).toLocaleDateString()}
                   {" • "}
-                  <a href="/legal/terms" target="_blank" rel="noreferrer" className="text-primary underline">
+                  <a href="/legal/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline">
                     Read full Terms
                   </a>
                 </div>
@@ -115,7 +115,7 @@ const LegalAcceptanceGate = () => {
                 <div className="text-sm text-muted-foreground">
                   Effective {new Date(privacyQuery.data.effective_at).toLocaleDateString()}
                   {" • "}
-                  <a href="/legal/privacy" target="_blank" rel="noreferrer" className="text-primary underline">
+                  <a href="/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline">
                     Read full Privacy Policy
                   </a>
                 </div>
