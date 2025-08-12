@@ -6,6 +6,7 @@ import { RoleManagement } from '@/components/admin/RoleManagement';
 import { OAuthIntegration } from '@/components/security/OAuthIntegration';
 import { WebAuthnSetup } from '@/components/security/WebAuthnSetup';
 import { PlatformSettings } from '@/components/admin/PlatformSettings';
+import { CapacityTrackingAdmin } from '@/components/admin/CapacityTrackingAdmin';
 
 function AdminDashboard() {
   return (
@@ -18,11 +19,12 @@ function AdminDashboard() {
       </div>
 
       <Tabs defaultValue="security" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="security">Security Overview</TabsTrigger>
           <TabsTrigger value="roles">Role Management</TabsTrigger>
           <TabsTrigger value="oauth">OAuth Integration</TabsTrigger>
           <TabsTrigger value="webauthn">Hardware Tokens</TabsTrigger>
+          <TabsTrigger value="capacity">Capacity</TabsTrigger>
           <TabsTrigger value="settings">Platform Settings</TabsTrigger>
         </TabsList>
 
@@ -40,6 +42,10 @@ function AdminDashboard() {
 
         <TabsContent value="webauthn" className="space-y-6">
           <WebAuthnSetup />
+        </TabsContent>
+
+        <TabsContent value="capacity" className="space-y-6">
+          <CapacityTrackingAdmin />
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">
