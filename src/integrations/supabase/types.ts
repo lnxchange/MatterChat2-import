@@ -3645,6 +3645,17 @@ export type Database = {
         Args: { document_text: string }
         Returns: Json
       }
+      get_admin_flagged_duplicates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          duplicate_count: number | null
+          latest_activity: string | null
+          normalized_subject: string | null
+          p1: string | null
+          p2: string | null
+          thread_ids: string[] | null
+        }[]
+      }
       get_current_legal_document: {
         Args: {
           p_doc_type: Database["public"]["Enums"]["legal_doc_type"]
