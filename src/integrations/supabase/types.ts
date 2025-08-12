@@ -1749,9 +1749,11 @@ export type Database = {
       message_threads: {
         Row: {
           created_at: string | null
+          flagged_duplicate: boolean
           id: string
           last_activity: string | null
           last_message_id: string | null
+          matter_id: string | null
           participant_1_id: string
           participant_2_id: string
           subject: string
@@ -1759,9 +1761,11 @@ export type Database = {
         }
         Insert: {
           created_at?: string | null
+          flagged_duplicate?: boolean
           id?: string
           last_activity?: string | null
           last_message_id?: string | null
+          matter_id?: string | null
           participant_1_id: string
           participant_2_id: string
           subject?: string
@@ -1769,9 +1773,11 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
+          flagged_duplicate?: boolean
           id?: string
           last_activity?: string | null
           last_message_id?: string | null
+          matter_id?: string | null
           participant_1_id?: string
           participant_2_id?: string
           subject?: string
@@ -1783,6 +1789,13 @@ export type Database = {
             columns: ["last_message_id"]
             isOneToOne: false
             referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_threads_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
             referencedColumns: ["id"]
           },
         ]
@@ -3546,6 +3559,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      backfill_message_thread_matter_links: {
+        Args: { p_limit?: number }
+        Returns: number
+      }
       binary_quantize: {
         Args: { "": string } | { "": unknown }
         Returns: unknown
@@ -3767,6 +3784,10 @@ export type Database = {
           _session_id?: string
           _risk_score?: number
         }
+        Returns: string
+      }
+      normalize_subject: {
+        Args: { p_text: string }
         Returns: string
       }
       process_threat_detection: {
