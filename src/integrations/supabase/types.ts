@@ -3832,7 +3832,6 @@ export type Database = {
       }
       log_security_event: {
         Args: {
-          _user_id: string
           _event_type: string
           _event_details: Json
           _ip_address?: unknown
