@@ -1746,6 +1746,41 @@ export type Database = {
           },
         ]
       }
+      message_thread_audit: {
+        Row: {
+          action_type: string
+          created_at: string
+          details: Json
+          id: string
+          performed_by_user_id: string | null
+          thread_id: string
+        }
+        Insert: {
+          action_type: string
+          created_at?: string
+          details?: Json
+          id?: string
+          performed_by_user_id?: string | null
+          thread_id: string
+        }
+        Update: {
+          action_type?: string
+          created_at?: string
+          details?: Json
+          id?: string
+          performed_by_user_id?: string | null
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_thread_audit_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "message_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_threads: {
         Row: {
           created_at: string | null
@@ -3542,7 +3577,17 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      admin_flagged_duplicates: {
+        Row: {
+          duplicate_count: number | null
+          latest_activity: string | null
+          normalized_subject: string | null
+          p1: string | null
+          p2: string | null
+          thread_ids: string[] | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       analyze_security_trends: {
