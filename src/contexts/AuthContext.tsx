@@ -104,7 +104,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (user) {
       try {
         await supabase.rpc('log_security_event', {
-          _user_id: user.id,
           _event_type: 'sign_out',
           _event_details: { timestamp: new Date().toISOString() },
           _risk_score: 5

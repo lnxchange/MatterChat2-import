@@ -150,7 +150,6 @@ export function WebAuthnSetup() {
       // Log security event
       if (user) {
         await supabase.rpc('log_security_event', {
-          _user_id: user.id,
           _event_type: 'webauthn_registered',
           _event_details: {
             credential_id: credentialId,
@@ -215,7 +214,6 @@ export function WebAuthnSetup() {
 
       // Log security event
       await supabase.rpc('log_security_event', {
-        _user_id: user.id,
         _event_type: 'webauthn_authenticated',
         _event_details: {
           credential_id: usedCredentialId
@@ -239,7 +237,6 @@ export function WebAuthnSetup() {
     // Log security event
     if (user) {
       await supabase.rpc('log_security_event', {
-        _user_id: user.id,
         _event_type: 'webauthn_removed',
         _event_details: {
           credential_id: credentialId

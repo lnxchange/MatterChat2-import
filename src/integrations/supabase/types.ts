@@ -3785,6 +3785,10 @@ export type Database = {
         }
         Returns: string
       }
+      mark_capacity_sms_sent: {
+        Args: { p_member_id: string; p_sent_at?: string }
+        Returns: boolean
+      }
       normalize_subject: {
         Args: { p_text: string }
         Returns: string
@@ -3802,6 +3806,16 @@ export type Database = {
         Args: { p_timesheet_id: string }
         Returns: undefined
       }
+      record_capacity_webhook: {
+        Args: {
+          p_member_id?: string
+          p_phone?: string
+          p_capacity?: number
+          p_message?: string
+          p_received_at?: string
+        }
+        Returns: boolean
+      }
       record_legal_acceptance: {
         Args: { p_document_id: string; p_user_agent?: string; p_ip?: unknown }
         Returns: string
@@ -3809,6 +3823,10 @@ export type Database = {
       refresh_user_accessible_matters: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      sanitize_phone: {
+        Args: { p_phone: string }
+        Returns: string
       }
       search_documents_by_embedding: {
         Args: {

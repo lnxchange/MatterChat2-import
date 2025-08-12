@@ -182,7 +182,6 @@ export const logSecurityEvent = async (
     const { supabase } = await import('@/integrations/supabase/client');
     
     await supabase.rpc('log_security_event', {
-      _user_id: null, // Will be set by the function based on auth context
       _event_type: eventType,
       _event_details: details,
       _risk_score: riskScore

@@ -135,7 +135,6 @@ export function useSecurity() {
 
     try {
       await supabase.rpc('log_security_event', {
-        _user_id: user.id,
         _event_type: eventType,
         _event_details: eventDetails,
         _risk_score: riskScore

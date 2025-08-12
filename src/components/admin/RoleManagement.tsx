@@ -180,7 +180,6 @@ export function RoleManagement() {
 
       // Enhanced security logging
       const { error: logError } = await supabase.rpc('log_security_event', {
-        _user_id: user?.id,
         _event_type: 'role_assigned',
         _event_details: {
           target_user_id: userId,
