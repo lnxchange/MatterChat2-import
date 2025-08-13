@@ -93,7 +93,7 @@ export const EmailBodyRenderer: React.FC<EmailBodyRendererProps> = ({ signedUrl,
 };
 
 function parseEmailBody(content: string): { htmlBody: string | null; textBody: string | null } {
-  console.log('Parsing email body, content length:', content.length);
+  console.log('Parsing email body, content length:', content.length, 'starts with:', content.substring(0, 100));
   
   // Find the main Content-Type header in the message - handle both CRLF and LF
   let headerEndIndex = content.indexOf('\r\n\r\n');
