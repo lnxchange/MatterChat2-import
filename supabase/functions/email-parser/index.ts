@@ -407,33 +407,10 @@ async function validateDocumentAccess(
 
 async function validateParsingPermission(supabase: any, documentData: any, userId: string): Promise<boolean> {
   try {
-    // Check if document is already being parsed
-    if (documentData.parsing_status === 'in_progress') {
-      const { data: logs, error: logError } = await supabase
-        .from('document_parsing_logs')
-        .select('created_at')
-        .eq('document_id', documentData.id)
-        .eq('parsing_status', 'in_progress')
-        .order('created_at', { ascending: false })
-        .limit(1);
-
-      if (!logError && logs && logs.length > 0) {
-        const inProgressTime = new Date(logs[0].created_at);
-        const now = new Date();
-        const minutesDiff = (now.getTime() - inProgressTime.getTime()) / (1000 * 60);
-        
-        // Allow parsing if stuck for more than 10 minutes
-        if (minutesDiff < 10) {
-          return false;
-        }
-      }
-    }
-
-    // Check if file is eligible for parsing
+    // Allow re-parse attempts regardless of current parsing_status; the UI controls frequency
     const allowedExtensions = ['.eml', '.msg'];
-    const fileExtension = documentData.file_name.toLowerCase().split('.').pop();
-    
-    return allowedExtensions.includes(`.${fileExtension}`);
+    const fileExtension = (documentData.file_name || '').toLowerCase().split('.').pop();
+    return !!fileExtension && allowedExtensions.includes(`.${fileExtension}`);
   } catch (error) {
     console.error('Error validating parsing permission:', error);
     return false;
