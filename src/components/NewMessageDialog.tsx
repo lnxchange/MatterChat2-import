@@ -28,17 +28,23 @@ const NewMessageDialog = ({
   isOpen, 
   onClose, 
   onSend, 
+  onSendWithAttachments, 
   users,
   isSending 
 }: NewMessageDialogProps) => {
   const [messageContent, setMessageContent] = useState("");
   const [subject, setSubject] = useState("");
   const [selectedRecipient, setSelectedRecipient] = useState("");
+  const [attachments, setAttachments] = useState<File[]>([]);
 
   const handleSend = async () => {
     if (!messageContent.trim() || !subject.trim() || !selectedRecipient) return;
     
-    await onSend(messageContent.trim(), subject.trim(), selectedRecipient);
+    if (onSendWithAttachments && attachments.length > 0) {
+      await onSendWithAttachments(messageContent.trim(), subject.trim(), selectedRecipient, attachments);
+    } else {
+      await onSend(messageContent.trim(), subject.trim(), selectedRecipient);
+    }
     handleClose();
   };
 
@@ -46,6 +52,7 @@ const NewMessageDialog = ({
     setMessageContent("");
     setSubject("");
     setSelectedRecipient("");
+    setAttachments([]);
     onClose();
   };
 
@@ -102,14 +109,26 @@ const NewMessageDialog = ({
             />
           </div>
 
+          <div className="space-y-2">
+            <AttachmentUploader
+              onFilesSelected={(files) => setAttachments((prev) => [...prev, ...files])}
+              disabled={isSending}
+            />
+            {attachments.length > 0 && (
+              <div className="text-sm text-muted-foreground">
+                {attachments.length} attachment{attachments.length > 1 ? "s" : ""} selected
+              </div>
+            )}
+          </div>
+
           <div className="flex justify-end gap-4">
             <Button
               variant="outline"
               onClick={handleClose}
             >
               Cancel
-            </Button>
-            <Button
+            </Button
+            ><Button
               onClick={handleSend}
               disabled={!messageContent.trim() || !subject.trim() || !selectedRecipient || isSending}
             >

@@ -9,6 +9,7 @@ import JobResponsesHeader from "@/components/job-responses/JobResponsesHeader";
 import JobSummaryCard from "@/components/job-responses/JobSummaryCard";
 import ResponsesList from "@/components/job-responses/ResponsesList";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import { MessageService } from "@/services/messageService";
 import { useJobResponses } from "@/hooks/useJobResponses";
 import { JobResponse } from "@/types/jobResponse";
 import { 
@@ -189,6 +190,44 @@ const JobResponses = () => {
     }
   };
 
+  const handleSendMessageWithAttachments = async (
+    messageContent: string,
+    subject: string,
+    files: File[]
+  ) => {
+    if ((!messageContent.trim() && files.length === 0) || !messagingResponse || !user?.id || !job) return;
+
+    setSendingMessage(true);
+    try {
+      const created = await MessageService.sendMessageReturning(
+        user.id,
+        messagingResponse.profiles.user_id,
+        subject,
+        messageContent
+      );
+
+      if (files.length) {
+        await MessageService.uploadMessageAttachments(created.id, files, null);
+      }
+
+      toast({
+        title: "Message Sent",
+        description: `Your message has been sent to ${messagingResponse.profiles.first_name} ${messagingResponse.profiles.last_name}`,
+      });
+
+      setMessagingResponse(null);
+    } catch (error) {
+      console.error('Error sending message with attachments:', error);
+      toast({
+        title: "Error",
+        description: "Failed to send message",
+        variant: "destructive",
+      });
+    } finally {
+      setSendingMessage(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
@@ -257,6 +296,7 @@ const JobResponses = () => {
                 isOpen={!!messagingResponse}
                 onClose={() => setMessagingResponse(null)}
                 onSend={handleSendMessage}
+                onSendWithAttachments={handleSendMessageWithAttachments}
                 recipientName={`${messagingResponse.profiles.first_name} ${messagingResponse.profiles.last_name}`}
                 defaultSubject={job.job_title}
                 allowCustomSubject={false}

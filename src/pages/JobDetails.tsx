@@ -53,6 +53,33 @@ const JobDetails = () => {
     }
   };
 
+  const handleSendMessageWithAttachments = async (
+    messageContent: string,
+    subject: string,
+    files: File[]
+  ) => {
+    if ((!messageContent.trim() && files.length === 0) || !user?.id || !job?.posted_by) return;
+
+    setSendingMessage(true);
+    try {
+      const created = await MessageService.sendMessageReturning(
+        user.id,
+        job.posted_by,
+        subject,
+        messageContent
+      );
+
+      if (files.length) {
+        await MessageService.uploadMessageAttachments(created.id, files, null);
+      }
+      setShowMessageDialog(false);
+    } catch (error) {
+      console.error('Error sending message with attachments:', error);
+    } finally {
+      setSendingMessage(false);
+    }
+  };
+
   if (!user || loading) {
     return (
       <div className="min-h-screen bg-background">
@@ -190,6 +217,7 @@ const JobDetails = () => {
             isOpen={showMessageDialog}
             onClose={() => setShowMessageDialog(false)}
             onSend={handleSendMessage}
+            onSendWithAttachments={handleSendMessageWithAttachments}
             recipientName="Job Poster"
             defaultSubject={job.job_title}
             allowCustomSubject={false}

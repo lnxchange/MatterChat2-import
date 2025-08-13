@@ -18,6 +18,7 @@ import { ChangeRequestCard } from "@/components/ChangeRequestCard";
 import { ChangeRequestApproval } from "@/components/ChangeRequestApproval";
 import { useMatterChangeRequests, useApproveChangeRequest, useImplementChangeRequest } from "@/hooks/useMatterChangeRequests";
 import { AgreedJobTermsCard } from "@/components/matter/AgreedJobTermsCard";
+import { MessageService } from "@/services/messageService";
 
 interface MatterData {
   id: string;
@@ -260,6 +261,34 @@ const MatterDetails = () => {
     await startNewMessage(content, matterSubject, selectedParticipant.profiles.id);
     setMessageDialogOpen(false);
     setSelectedParticipant(null);
+  };
+
+  const handleSendMessageWithAttachments = async (
+    content: string,
+    subject: string,
+    files: File[]
+  ) => {
+    if (!selectedParticipant || (!content.trim() && files.length === 0) || !user?.id) return;
+
+    const matterSubject = subject || `Re: ${matter?.title}`;
+
+    try {
+      const created = await MessageService.sendMessageReturning(
+        user.id,
+        selectedParticipant.profiles.id,
+        matterSubject,
+        content
+      );
+
+      if (files.length) {
+        await MessageService.uploadMessageAttachments(created.id, files, matter?.id ?? null);
+      }
+
+      setMessageDialogOpen(false);
+      setSelectedParticipant(null);
+    } catch (err) {
+      console.error('Error sending message with attachments:', err);
+    }
   };
 
   const handleViewChangeRequestDetails = (requestId: string) => {
@@ -622,6 +651,7 @@ const MatterDetails = () => {
           setSelectedParticipant(null);
         }}
         onSend={handleSendMessage}
+        onSendWithAttachments={handleSendMessageWithAttachments}
         recipientName={selectedParticipant ? `${selectedParticipant.profiles.first_name} ${selectedParticipant.profiles.last_name}` : ''}
         defaultSubject={`Re: ${matter?.title || 'Matter'}`}
         isSending={sendingMessage}

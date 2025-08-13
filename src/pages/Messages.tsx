@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 import MessageDialog from "@/components/MessageDialog";
 import NewMessageDialog from "@/components/NewMessageDialog";
+import { MessageService } from "@/services/messageService";
 
 interface Message {
   id: string;
@@ -365,6 +366,46 @@ const Messages = () => {
     }
   };
 
+  const handleStartNewMessageWithAttachments = async (
+    messageContent: string,
+    subject: string,
+    recipientUserId: string,
+    files: File[]
+  ) => {
+    if ((!messageContent.trim() && files.length === 0) || !user?.id) return;
+
+    setSendingMessage(true);
+    try {
+      const created = await MessageService.sendMessageReturning(
+        user.id,
+        recipientUserId,
+        subject.trim(),
+        messageContent.trim()
+      );
+
+      if (files.length) {
+        await MessageService.uploadMessageAttachments(created.id, files, null);
+      }
+
+      toast({
+        title: "Message Sent",
+        description: files.length ? `Sent with ${files.length} attachment(s).` : "Your message has been sent successfully",
+      });
+
+      setShowNewMessageDialog(false);
+      loadThreads();
+    } catch (error) {
+      console.error('Error sending message with attachments:', error);
+      toast({
+        title: "Error",
+        description: "Failed to send message",
+        variant: "destructive",
+      });
+    } finally {
+      setSendingMessage(false);
+    }
+  };
+
   const searchInMessageContent = async (query: string) => {
     if (!user?.id || !query.trim()) return [];
     
@@ -703,6 +744,7 @@ const Messages = () => {
           isOpen={showNewMessageDialog}
           onClose={() => setShowNewMessageDialog(false)}
           onSend={handleStartNewMessage}
+          onSendWithAttachments={handleStartNewMessageWithAttachments}
           users={allUsers}
           isSending={sendingMessage}
         />
