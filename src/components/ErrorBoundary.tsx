@@ -55,7 +55,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {process.env.NODE_ENV === 'development' && this.state.error && (
+              {import.meta.env.DEV && this.state.error && (
                 <div className="rounded bg-muted p-4 text-sm">
                   <p className="font-semibold">Error Details:</p>
                   <p className="text-destructive">{this.state.error.message}</p>
