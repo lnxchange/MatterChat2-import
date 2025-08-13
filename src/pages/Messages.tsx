@@ -711,11 +711,7 @@ const [filteredThreads, setFilteredThreads] = useState<Thread[]>([]);
                          rows={3}
                          className="flex-1"
                        />
-                       <div className="flex flex-col space-y-2 items-end">
-                         <AttachmentUploader
-                           onFilesSelected={(files) => setComposerAttachments((prev) => [...prev, ...files])}
-                           disabled={sendingMessage}
-                         />
+                        <div className="flex flex-col space-y-2 items-end">
                          {(newMessage.trim() || composerAttachments.length > 0) && (
                            <Button
                              variant="outline"
@@ -736,11 +732,17 @@ const [filteredThreads, setFilteredThreads] = useState<Thread[]>([]);
                          </Button>
                        </div>
                      </div>
-                     {composerAttachments.length > 0 && (
-                       <div className="mt-2 text-xs text-muted-foreground">
-                         {composerAttachments.length} attachment{composerAttachments.length > 1 ? "s" : ""} ready to send
-                       </div>
-                     )}
+                      <div className="mt-2 flex items-center justify-between">
+                        <AttachmentUploader
+                          onFilesSelected={(files) => setComposerAttachments((prev) => [...prev, ...files])}
+                          disabled={sendingMessage}
+                        />
+                        {composerAttachments.length > 0 && (
+                          <div className="text-xs text-muted-foreground">
+                            {composerAttachments.length} attachment{composerAttachments.length > 1 ? "s" : ""} ready to send
+                          </div>
+                        )}
+                      </div>
                    </div>
                 </CardContent>
               </>
