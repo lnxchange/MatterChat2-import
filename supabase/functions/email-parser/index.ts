@@ -647,6 +647,52 @@ async function logSecurityEvent(eventType: string, details: any, ip?: string, us
   }
 }
 
+// RFC 2047 header decoding
+function decodeRFC2047(encodedText: string): string {
+  if (!encodedText) return '';
+  
+  // Handle RFC 2047 encoded words: =?charset?encoding?text?=
+  const rfc2047Pattern = /=\?([^?]+)\?([BQ])\?([^?]*)\?=/gi;
+  
+  return encodedText.replace(rfc2047Pattern, (match, charset, encoding, encodedData) => {
+    try {
+      let decodedData = '';
+      
+      if (encoding.toUpperCase() === 'B') {
+        // Base64 decoding
+        decodedData = atob(encodedData);
+      } else if (encoding.toUpperCase() === 'Q') {
+        // Quoted-printable decoding
+        decodedData = encodedData
+          .replace(/_/g, ' ')
+          .replace(/=([0-9A-F]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+      }
+      
+      // Handle different charsets
+      if (charset.toLowerCase().includes('windows-1252')) {
+        // Convert Windows-1252 to UTF-8
+        const bytes = new Uint8Array(decodedData.split('').map(c => c.charCodeAt(0)));
+        return new TextDecoder('windows-1252').decode(bytes);
+      }
+      
+      return decodedData;
+    } catch (error) {
+      console.error('Failed to decode RFC 2047:', error);
+      return encodedText;
+    }
+  }).trim();
+}
+
+function cleanEmailHeader(value: string): string {
+  if (!value) return '';
+  
+  // First decode RFC 2047
+  const decoded = decodeRFC2047(value);
+  
+  // Clean up whitespace and normalize
+  return decoded.replace(/\s+/g, ' ').trim();
+}
+
 // Email parsing utility functions
 function parseEmlFile(content: string): EmailMetadata {
   const lines = content.split(/\r?\n/);
@@ -826,12 +872,6 @@ function parseBasicEmailMetadata(fileName: string, content: string): EmailMetada
   };
 }
 
-function cleanEmailHeader(value: string): string {
-  return value.trim()
-    .replace(/^["']|["']$/g, '') // Remove quotes
-    .replace(/\s+/g, ' ') // Normalize whitespace
-    .substring(0, 255); // Limit length
-}
 
 function parseEmailDate(dateStr: string): string {
   try {
@@ -974,17 +1014,11 @@ function parseAttachmentPart(part: string): EmailAttachment | null {
     }
     
     
-    // Estimate size based on encoding
-    let estimatedSize = body.length;
-    if (/Content-Transfer-Encoding:\s*base64/i.test(headers)) {
-      estimatedSize = Math.floor(body.length * 0.75); // Base64 is ~33% overhead
-    }
-    
     return {
       filename,
       contentType: contentType,
       size: estimatedSize,
-      content: body.trim(), // Store the actual body content
+      content: processedContent,
       disposition
     };
   } catch (error) {

@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Climate+Crisis&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Aptos:wght@400;600&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -90,6 +91,32 @@
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
     font-family: 'Helvetica Neue', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  
+  /* Email content styling */
+  .email-content {
+    font-family: 'Aptos', 'Segoe UI', 'Calibri', sans-serif;
+    font-size: 11pt;
+    line-height: 1.5;
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--document));
+    padding: 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid hsl(var(--border));
+  }
+  
+  .email-content p {
+    margin: 0 0 0.75rem 0;
+  }
+  
+  .email-content table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  
+  .email-content td, .email-content th {
+    border: 1px solid hsl(var(--border));
+    padding: 0.5rem;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Climate Crisis', serif;

@@ -1,16 +1,16 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
-import DOMPurify from "dompurify";
 import { EmailDocumentListItem } from "@/types/domains/email.types";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Paperclip, ArrowLeft, Download, ExternalLink, Trash } from "lucide-react";
+import { Paperclip, ArrowLeft, Download } from "lucide-react";
 import { useEmailAttachments } from "@/hooks/queries/useEmails";
 import { useMatterDocuments } from "@/hooks/queries/useMatters";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useDocumentDownload } from "@/hooks/useDocumentDownload";
 import { defaultGuildEnhancements } from "@/types/guild/email";
+import { EmailBodyRenderer } from "./EmailBodyRenderer";
 
 export interface DocumentPreviewProps {
   email?: EmailDocumentListItem | null;
@@ -35,9 +35,6 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
   }, [documents, activeId]);
 
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
-  const [bodyHtml, setBodyHtml] = useState<string | null>(null);
-  const [bodyText, setBodyText] = useState<string | null>(null);
-  const [loadingBody, setLoadingBody] = useState<boolean>(false);
   const { toast } = useToast();
   const { downloadDocument } = useDocumentDownload();
 
@@ -62,41 +59,6 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
     return () => { isCancelled = true; };
   }, [activeDoc, matterId]);
 
-  useEffect(() => {
-    // Fetch and parse EML body for top-level email view
-    async function fetchEmlBody() {
-      if (!signedUrl || !activeDoc) return;
-      const fname = (activeDoc.file_name || '').toLowerCase();
-      const isEml = fname.endsWith('.eml');
-      const viewingAttachment = stack.length > 0;
-      if (!isEml || viewingAttachment) return;
-      try {
-        setLoadingBody(true);
-        const res = await fetch(signedUrl);
-        const raw = await res.text();
-        // simple heuristic to get HTML body
-        const htmlIndex = raw.toLowerCase().indexOf('<html');
-        if (htmlIndex !== -1) {
-          const html = raw.substring(htmlIndex);
-          setBodyHtml(DOMPurify.sanitize(html));
-          setBodyText(null);
-        } else {
-          const parts = raw.split(/\r?\n\r?\n/);
-          const body = parts.slice(1).join('\n\n');
-          setBodyHtml(null);
-          setBodyText(body || null);
-        }
-      } catch (e) {
-        setBodyHtml(null);
-        setBodyText(null);
-      } finally {
-        setLoadingBody(false);
-      }
-    }
-    setBodyHtml(null);
-    setBodyText(null);
-    fetchEmlBody();
-  }, [signedUrl, activeDoc, stack.length]);
 
   if (!email) {
     return (
@@ -202,15 +164,6 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
               </Button>
             )}
             <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => signedUrl && window.open(signedUrl, '_blank', 'noopener')}
-              aria-label="Open original in new tab"
-              disabled={!signedUrl}
-            >
-              <ExternalLink className="w-4 h-4 mr-2" /> Open original
-            </Button>
-            <Button
               variant="outline"
               size="sm"
               onClick={() => { if (signedUrl) { const a = document.createElement('a'); a.href = signedUrl; a.download = activeDoc?.file_name || 'document'; a.click(); } }}
@@ -218,32 +171,6 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
               disabled={!signedUrl}
             >
               <Download className="w-4 h-4 mr-2" /> Download
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={async () => {
-                if (!activeDoc) return;
-                const targetIds = stack.length > 0 ? [activeDoc.id] : [activeDoc.id, ...attachments.map(a => a.id)];
-                const targets = (documents || []).filter(d => targetIds.includes(d.id));
-                const files = targets.map(t => t.folder_path || t.file_url).filter(Boolean) as string[];
-                const confirmText = stack.length > 0 ? `Delete attachment \"${activeDoc.file_name}\"?` : `Delete email \"${activeDoc.file_name}\" and ${attachments.length} attachment(s)?`;
-                if (!window.confirm(confirmText)) return;
-                try {
-                  if (files.length) {
-                    await supabase.storage.from('matter-documents').remove(files);
-                  }
-                  await supabase.from('matter_documents').delete().in('id', targetIds);
-                  toast({ title: 'Deleted', description: 'Document removed successfully.' });
-                  setStack([]);
-                  await refetch();
-                } catch (e: any) {
-                  toast({ title: 'Delete failed', description: e.message || 'Unable to delete document.', variant: 'destructive' });
-                }
-              }}
-              aria-label="Delete document"
-            >
-              <Trash className="w-4 h-4 mr-2" /> Delete
             </Button>
           </div>
         </div>
@@ -320,20 +247,12 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
             renderAttachment()
           ) : (
             <div className="space-y-4">
-              {activeDoc?.file_name?.toLowerCase().endsWith('.eml') ? (
-                loadingBody ? (
-                  <div className="text-sm text-muted-foreground">Loading email preview…</div>
-                ) : bodyHtml ? (
-                  <article className="prose max-w-none" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
-                ) : bodyText ? (
-                  <pre className="whitespace-pre-wrap text-sm">{bodyText}</pre>
-                ) : (
-                  <div className="text-sm text-muted-foreground">No preview available. Use "Open original" to view in your email client.</div>
-                )
+              {activeDoc?.file_name?.toLowerCase().endsWith('.eml') && signedUrl ? (
+                <EmailBodyRenderer signedUrl={signedUrl} fileName={activeDoc.file_name} />
               ) : activeDoc?.file_name?.toLowerCase().endsWith('.msg') ? (
-                <div className="text-sm text-muted-foreground">Outlook .msg preview is not supported inline. Use "Open original" to view in Outlook.</div>
+                <div className="text-sm text-muted-foreground">Outlook .msg preview is not supported inline. Use download to view in Outlook.</div>
               ) : (
-                <div className="text-sm text-muted-foreground">Preview not available. Use "Open original".</div>
+                <div className="text-sm text-muted-foreground">Preview not available. Use download.</div>
               )}
             </div>
           )}
