@@ -84,16 +84,17 @@
 
 @layer base {
   * {
-    @apply border-border;
+    border-color: hsl(var(--border));
   }
   body {
-    @apply bg-background text-foreground font-sans;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
     font-family: 'Helvetica Neue', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Climate Crisis', serif;
     letter-spacing: 0.05em !important;
-    @apply text-foreground;
+    color: hsl(var(--foreground));
   }
   
   /* Removed complex attribute selectors to avoid PostCSS parsing issues */
@@ -102,22 +103,25 @@
 @layer components {
   /* Enhanced button variants using brand colors */
   .btn-parlour {
-    @apply text-white focus:ring-2 focus:ring-gatsby focus:ring-offset-2 transition-all duration-200 ease-in-out;
+    color: hsl(var(--primary-foreground));
+    transition: all 200ms ease-in-out;
     background-color: hsl(var(--parlour));
   }
-  .btn-parlour:hover { background-color: hsl(var(--parlour) / 0.90); }
+  .btn-parlour:hover { background-color: hsl(var(--parlour)); }
   
   .btn-gatsby {
-    @apply text-white focus:ring-2 focus:ring-parlour focus:ring-offset-2 transition-all duration-200 ease-in-out;
+    color: hsl(var(--primary-foreground));
+    transition: all 200ms ease-in-out;
     background-color: hsl(var(--gatsby));
   }
-  .btn-gatsby:hover { background-color: hsl(var(--gatsby) / 0.90); }
+  .btn-gatsby:hover { background-color: hsl(var(--gatsby)); }
   
   .btn-pristine {
-    @apply text-deco focus:ring-2 focus:ring-gatsby focus:ring-offset-2 transition-all duration-200 ease-in-out;
+    color: hsl(var(--deco));
+    transition: all 200ms ease-in-out;
     background-color: hsl(var(--pristine));
   }
-  .btn-pristine:hover { background-color: hsl(var(--pristine) / 0.80); }
+  .btn-pristine:hover { background-color: hsl(var(--pristine)); }
 
   /* Interactive link styles with brand colors (no @apply to avoid parsing issues) */
   .link-elegant {
@@ -142,74 +146,81 @@
 
   /* Card variations with brand colors */
   .card-elegant {
-    @apply bg-card border shadow-sm transition-all duration-300;
-    border-color: hsl(var(--border) / 0.20);
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    transition: all 300ms ease-in-out;
+    border-color: hsl(var(--border));
   }
   .card-elegant:hover {
-    @apply shadow-md;
-    border-color: hsl(var(--gatsby) / 0.30);
+    /* hover shadow removed */
+    border-color: hsl(var(--gatsby));
   }
   
   .card-featured {
-    @apply bg-gradient-to-br from-pristine to-champagne border-2 shadow-lg transition-all duration-300;
-    border-color: hsl(var(--gatsby) / 0.20);
+    background-image: linear-gradient(to bottom right, hsl(var(--pristine)), hsl(var(--champagne)));
+    border: 2px solid hsl(var(--gatsby));
+    transition: all 300ms ease-in-out;
+    border-color: hsl(var(--gatsby));
   }
   .card-featured:hover {
-    @apply shadow-xl;
-    border-color: hsl(var(--gatsby) / 0.40);
+    /* hover shadow removed */
+    border-color: hsl(var(--gatsby));
   }
 
   /* Status indicators using brand palette */
   .status-success {
-    background-color: hsl(var(--success) / 0.10);
+    background-color: hsl(var(--document));
     color: hsl(var(--success));
-    border: 1px solid hsl(var(--success) / 0.20);
+    border: 1px solid hsl(var(--success));
   }
   
   .status-warning {
-    background-color: hsl(var(--gatsby) / 0.10);
+    background-color: hsl(var(--document));
     color: hsl(var(--gatsby));
-    border: 1px solid hsl(var(--gatsby) / 0.20);
+    border: 1px solid hsl(var(--gatsby));
   }
   
   .status-info {
-    background-color: hsl(var(--parlour) / 0.10);
+    background-color: hsl(var(--document));
     color: hsl(var(--parlour));
-    border: 1px solid hsl(var(--parlour) / 0.20);
+    border: 1px solid hsl(var(--parlour));
   }
 
   /* Enhanced form controls with pure white backgrounds */
   .input-elegant {
-    @apply border-2 transition-all duration-200 bg-white text-foreground;
+    border-width: 2px;
+    transition: all 200ms ease-in-out;
+    background-color: #fff;
+    color: hsl(var(--foreground));
     border-color: hsl(var(--input-border));
   }
   .input-elegant:focus {
     border-color: hsl(var(--gatsby));
     /* Tailwind ring replacement to avoid slash opacity in @apply */
-    box-shadow: 0 0 0 2px hsl(var(--gatsby) / 0.20);
+    box-shadow: 0 0 0 2px hsl(var(--gatsby));
   }
   
   /* Force white backgrounds on all input types */
   input, textarea, select {
-    @apply bg-white;
+    background-color: #fff;
     border-color: hsl(var(--input-border));
   }
   
   input:focus, textarea:focus, select:focus {
     border-color: hsl(var(--gatsby));
-    box-shadow: 0 0 0 2px hsl(var(--gatsby) / 0.20);
+    box-shadow: 0 0 0 2px hsl(var(--gatsby));
   }
 
   /* Navigation enhancements */
   .nav-item-active {
-    background-color: hsl(var(--gatsby) / 0.10);
+    background-color: hsl(var(--document));
     color: hsl(var(--gatsby));
     border-right: 2px solid hsl(var(--gatsby));
   }
   
   .nav-item-hover { @apply transition-all duration-200; }
   .nav-item-hover:hover {
-    background-color: hsl(var(--parlour) / 0.05);
+    background-color: transparent;
     color: hsl(var(--parlour));
   }
 }
