@@ -254,7 +254,30 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
               {/* Check if this is an email document by MIME type or file extension */}
               {((activeDoc?.file_mime_type === 'message/rfc822' || activeDoc?.file_type === 'message/rfc822') || 
                 activeDoc?.file_name?.toLowerCase().endsWith('.eml')) && signedUrl ? (
-                <EmailBodyRenderer signedUrl={signedUrl} fileName={activeDoc.file_name || activeDoc.file_mime_type || ''} />
+                <EmailBodyRenderer 
+                  signedUrl={signedUrl} 
+                  fileName={activeDoc.file_name || activeDoc.file_mime_type || ''} 
+                  onReparse={async () => {
+                    if (!signedUrl || !activeDoc || !matterId) return;
+                    try {
+                      const { data, error } = await supabase.functions.invoke('email-parser', {
+                        body: {
+                          documentId: activeDoc.id,
+                          fileUrl: signedUrl,
+                          fileName: activeDoc.file_name,
+                          fileSize: activeDoc.file_size || 0,
+                          matterId,
+                          enhancements: defaultGuildEnhancements,
+                        }
+                      });
+                      if (error) throw error;
+                      toast({ title: 'Re-parse requested', description: 'Email metadata parsing started.' });
+                      await refetch();
+                    } catch (e: any) {
+                      toast({ title: 'Re-parse failed', description: e.message || 'Unable to trigger parsing.', variant: 'destructive' });
+                    }
+                  }}
+                />
               ) : activeDoc?.file_name?.toLowerCase().endsWith('.msg') ? (
                 <div className="text-sm text-muted-foreground">Outlook .msg preview is not supported inline. Use download to view in Outlook.</div>
               ) : (
