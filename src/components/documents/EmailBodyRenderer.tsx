@@ -13,7 +13,15 @@ export const EmailBodyRenderer: React.FC<EmailBodyRendererProps> = ({ signedUrl,
 
   useEffect(() => {
     async function fetchEmlBody() {
-      if (!signedUrl || !fileName.toLowerCase().endsWith('.eml')) return;
+      if (!signedUrl) return;
+      
+      // Check if this is an email file by either filename extension or if fileName is empty (indicating email content)
+      const isEmailFile = fileName.toLowerCase().endsWith('.eml') || 
+                          fileName.toLowerCase().endsWith('.msg') || 
+                          fileName === '' || 
+                          fileName.includes('message/rfc822');
+      
+      if (!isEmailFile) return;
       
       try {
         setLoading(true);

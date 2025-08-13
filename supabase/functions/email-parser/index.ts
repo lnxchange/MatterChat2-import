@@ -285,41 +285,81 @@ serve(async (req) => {
       return createSecureErrorResponse(`Malicious content detected: ${scanResult.threats.join(', ')}`, 422);
     }
 
-// Parse and update metadata
-let metadata: EmailMetadata;
-if (fileName.toLowerCase().endsWith('.eml')) {
-  metadata = parseEmlFile(content);
-} else if (fileName.toLowerCase().endsWith('.msg')) {
-  metadata = parseMsgFile(content);
-} else {
-  metadata = parseBasicEmailMetadata(fileName, content);
-}
+    // Parse and update metadata - handle both filename-based and content-based detection
+    let metadata: EmailMetadata;
+    if (fileName.toLowerCase().endsWith('.eml') || (!fileName.endsWith('.msg') && typeof content === 'string')) {
+      metadata = parseEmlFile(content);
+    } else if (fileName.toLowerCase().endsWith('.msg')) {
+      metadata = parseMsgFile(content);
+    } else {
+      // Fallback: try to parse as EML first, then basic
+      try {
+        metadata = parseEmlFile(content);
+        if (!metadata.subject || metadata.subject === fileName) {
+          metadata = parseBasicEmailMetadata(fileName, content);
+        }
+      } catch {
+        metadata = parseBasicEmailMetadata(fileName, content);
+      }
+    }
+
+    // Delete existing attachments for this document to prevent duplicates
+    const { error: deleteError } = await supabase
+      .from('matter_documents')
+      .delete()
+      .eq('parent_document_id', documentId);
+    
+    if (deleteError) {
+      console.warn('Failed to delete existing attachments:', deleteError);
+    } else {
+      console.log('Cleaned up existing attachments for document:', documentId);
+    }
 
     // Process and store attachments if any
     const attachmentDocuments: string[] = [];
     if (metadata.attachments && metadata.attachments.length > 0) {
-      const attachments = await processAttachments(
-        metadata.attachments,
-        matterId,
-        documentId,
-        profileId,
-        supabase
+      // Filter out empty or invalid attachments
+      const validAttachments = metadata.attachments.filter(att => 
+        att.filename && 
+        att.filename.trim() !== '' && 
+        att.content && 
+        att.content.length > 0 &&
+        att.size > 0
       );
-      attachmentDocuments.push(...attachments);
+      
+      if (validAttachments.length > 0) {
+        const attachments = await processAttachments(
+          validAttachments,
+          matterId,
+          documentId,
+          profileId,
+          supabase
+        );
+        attachmentDocuments.push(...attachments);
+      }
+    }
+
+    // Generate a proper file name if missing
+    let emailFileName = fileName;
+    if (!fileName || fileName.trim() === '') {
+      const subjectPart = metadata.subject ? metadata.subject.substring(0, 50).replace(/[^\w\s-]/g, '') : 'Email';
+      const datePart = metadata.date ? new Date(metadata.date).toISOString().split('T')[0] : 'unknown';
+      emailFileName = `${datePart}_${subjectPart}.eml`;
     }
 
     // Update document with parsed metadata
     const { error: updateError } = await supabase
       .from('matter_documents')
       .update({
+        file_name: emailFileName,
         email_date: metadata.date,
         email_from: metadata.from,
         email_to: metadata.to,
         email_cc: metadata.cc || null,
         email_bcc: metadata.bcc || null,
         email_subject: metadata.subject,
-        has_attachments: metadata.hasAttachments,
-        attachment_count: metadata.attachmentCount,
+        has_attachments: attachmentDocuments.length > 0,
+        attachment_count: attachmentDocuments.length,
         original_message_id: metadata.messageId,
         parsing_status: 'completed',
         parsing_error_details: null,
@@ -439,7 +479,7 @@ if (fileName.toLowerCase().endsWith('.eml')) {
 async function validateParsingRequest(request: ParseEmailRequest, userId: string): Promise<string[]> {
   const errors: string[] = [];
   
-  if (!request.documentId || !request.fileUrl || !request.fileName || !request.matterId) {
+  if (!request.documentId || !request.fileUrl || !request.matterId) {
     errors.push('Missing required fields');
   }
   
@@ -447,10 +487,13 @@ async function validateParsingRequest(request: ParseEmailRequest, userId: string
     errors.push(`File size exceeds maximum (${SECURITY_CONFIG.MAX_FILE_SIZE} bytes)`);
   }
   
-  const fileExtension = request.fileName.toLowerCase().split('.').pop();
-  const extWithDot = fileExtension ? `.${fileExtension}` : '';
-  if (!fileExtension || !SECURITY_CONFIG.ALLOWED_EXTENSIONS.includes(extWithDot)) {
-    errors.push(`File type not allowed. Allowed: ${SECURITY_CONFIG.ALLOWED_EXTENSIONS.join(', ')}`);
+  // Allow parsing for message/rfc822 MIME type even if fileName is empty
+  if (request.fileName && request.fileName.trim() !== '') {
+    const fileExtension = request.fileName.toLowerCase().split('.').pop();
+    const extWithDot = fileExtension ? `.${fileExtension}` : '';
+    if (!fileExtension || !SECURITY_CONFIG.ALLOWED_EXTENSIONS.includes(extWithDot)) {
+      errors.push(`File type not allowed. Allowed: ${SECURITY_CONFIG.ALLOWED_EXTENSIONS.join(', ')}`);
+    }
   }
   
   return errors;
@@ -529,10 +572,15 @@ async function validateDocumentAccess(
 
 async function validateParsingPermission(supabase: any, documentData: any, userId: string): Promise<boolean> {
   try {
-    // Allow re-parse attempts regardless of current parsing_status; the UI controls frequency
+    // Allow parsing for:
+    // 1. Files with .eml or .msg extensions
+    // 2. Files with message/rfc822 MIME type (even if filename is empty)
     const allowedExtensions = ['.eml', '.msg'];
     const fileExtension = (documentData.file_name || '').toLowerCase().split('.').pop();
-    return !!fileExtension && allowedExtensions.includes(`.${fileExtension}`);
+    const isEmailExtension = !!fileExtension && allowedExtensions.includes(`.${fileExtension}`);
+    const isEmailMimeType = documentData.file_mime_type === 'message/rfc822' || documentData.file_type === 'message/rfc822';
+    
+    return isEmailExtension || isEmailMimeType;
   } catch (error) {
     console.error('Error validating parsing permission:', error);
     return false;

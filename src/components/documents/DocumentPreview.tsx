@@ -136,7 +136,9 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
             <div />
           )}
           <div className="flex items-center gap-2">
-            {activeDoc?.file_name?.match(/\.(eml|msg)$/i) && (
+            {/* Show re-parse button for email documents */}
+            {((activeDoc?.file_mime_type === 'message/rfc822' || activeDoc?.file_type === 'message/rfc822') || 
+              activeDoc?.file_name?.match(/\.(eml|msg)$/i)) && (
               <Button
                 variant="outline"
                 size="sm"
@@ -249,8 +251,10 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
             renderAttachment()
           ) : (
             <div className="space-y-4">
-              {activeDoc?.file_name?.toLowerCase().endsWith('.eml') && signedUrl ? (
-                <EmailBodyRenderer signedUrl={signedUrl} fileName={activeDoc.file_name} />
+              {/* Check if this is an email document by MIME type or file extension */}
+              {((activeDoc?.file_mime_type === 'message/rfc822' || activeDoc?.file_type === 'message/rfc822') || 
+                activeDoc?.file_name?.toLowerCase().endsWith('.eml')) && signedUrl ? (
+                <EmailBodyRenderer signedUrl={signedUrl} fileName={activeDoc.file_name || activeDoc.file_mime_type || ''} />
               ) : activeDoc?.file_name?.toLowerCase().endsWith('.msg') ? (
                 <div className="text-sm text-muted-foreground">Outlook .msg preview is not supported inline. Use download to view in Outlook.</div>
               ) : (
