@@ -273,7 +273,10 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
               </div>
             )}
             {email.bccRecipientNames && email.bccRecipientNames.length > 0 && (
-              <div className="md:col-span-2 text-muted-foreground">Bcc recipients hidden ({email.bccRecipientNames.length})</div>
+              <div className="md:col-span-2">
+                <div className="text-muted-foreground">Bcc</div>
+                <div className="text-muted-foreground">{email.bccRecipientNames.length} recipient{email.bccRecipientNames.length !== 1 ? 's' : ''} (hidden)</div>
+              </div>
             )}
             <div className="flex items-center gap-2 md:col-span-2">
               {email.privilegeIndicators.attorneyClientPrivilege && (

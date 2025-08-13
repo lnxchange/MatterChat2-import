@@ -649,8 +649,7 @@ async function logSecurityEvent(eventType: string, details: any, ip?: string, us
 
 // Email parsing utility functions
 function parseEmlFile(content: string): EmailMetadata {
-  const headers = content.split('\n\n')[0];
-  const lines = headers.split('\n');
+  const lines = content.split(/\r?\n/);
   
   let from = '';
   let to = '';
@@ -659,31 +658,73 @@ function parseEmlFile(content: string): EmailMetadata {
   let subject = '';
   let date = '';
   let messageId = '';
-  const attachments: EmailAttachment[] = [];
+  let currentHeader = '';
+  let currentValue = '';
+  let inHeaders = true;
   
   for (const line of lines) {
-    const cleanLine = line.trim();
-    const lower = cleanLine.toLowerCase();
-    if (lower.startsWith('from:')) {
-      from = cleanEmailHeader(cleanLine.substring(5));
-    } else if (lower.startsWith('to:')) {
-      to = cleanEmailHeader(cleanLine.substring(3));
-    } else if (lower.startsWith('cc:')) {
-      cc = cleanEmailHeader(cleanLine.substring(3));
-    } else if (lower.startsWith('bcc:')) {
-      bcc = cleanEmailHeader(cleanLine.substring(4));
-    } else if (lower.startsWith('subject:')) {
-      subject = cleanEmailHeader(cleanLine.substring(8));
-    } else if (lower.startsWith('date:')) {
-      date = parseEmailDate(cleanLine.substring(5));
-    } else if (lower.startsWith('message-id:')) {
-      messageId = cleanEmailHeader(cleanLine.substring(11));
+    if (inHeaders && line.trim() === '') {
+      // Process last header if exists
+      if (currentHeader && currentValue) {
+        processEmailHeader(currentHeader, currentValue);
+      }
+      inHeaders = false;
+      break;
+    }
+    
+    if (inHeaders) {
+      // Handle header continuation (lines starting with whitespace)
+      if (line.match(/^\s/) && currentHeader) {
+        currentValue += ' ' + line.trim();
+      } else {
+        // Process previous header
+        if (currentHeader && currentValue) {
+          processEmailHeader(currentHeader, currentValue);
+        }
+        
+        // Start new header
+        const colonIndex = line.indexOf(':');
+        if (colonIndex > 0) {
+          currentHeader = line.substring(0, colonIndex).toLowerCase().trim();
+          currentValue = line.substring(colonIndex + 1).trim();
+        }
+      }
+    }
+  }
+
+  // Process last header if we ended while still in headers
+  if (inHeaders && currentHeader && currentValue) {
+    processEmailHeader(currentHeader, currentValue);
+  }
+
+  function processEmailHeader(headerName: string, headerValue: string): void {
+    switch (headerName) {
+      case 'from':
+        from = cleanEmailHeader(headerValue);
+        break;
+      case 'to':
+        to = cleanEmailHeader(headerValue);
+        break;
+      case 'cc':
+        cc = cleanEmailHeader(headerValue);
+        break;
+      case 'bcc':
+        bcc = cleanEmailHeader(headerValue);
+        break;
+      case 'subject':
+        subject = cleanEmailHeader(headerValue);
+        break;
+      case 'date':
+        date = parseEmailDate(headerValue);
+        break;
+      case 'message-id':
+        messageId = cleanEmailHeader(headerValue);
+        break;
     }
   }
   
-  // Extract attachments from email content
-  const extractedAttachments = extractAttachmentsFromEml(content);
-  attachments.push(...extractedAttachments);
+  // Extract attachments using improved MIME parsing
+  const attachments = extractAttachmentsFromEml(content);
   
   return {
     from,
@@ -806,13 +847,81 @@ function parseEmailDate(dateStr: string): string {
 // Attachment extraction and processing functions
 function extractAttachmentsFromEml(content: string): EmailAttachment[] {
   const attachments: EmailAttachment[] = [];
-  const parts = content.split(/--[a-zA-Z0-9_-]+/);
+  
+  // Find the main Content-Type header to determine if this is multipart
+  const mainContentTypeMatch = content.match(/^Content-Type:\s*multipart\/[^;]+;\s*boundary=["']?([^"'\r\n;]+)["']?/im);
+  if (!mainContentTypeMatch) {
+    console.log('Not a multipart message, no attachments expected');
+    return attachments;
+  }
+  
+  const mainBoundary = mainContentTypeMatch[1].replace(/["']/g, '');
+  console.log('Extracting attachments with boundary:', mainBoundary);
+  
+  // Split content by boundary - handle both --boundary and --boundary--
+  const boundaryPattern = new RegExp(`--${escapeRegExp(mainBoundary)}(?:--)?`, 'g');
+  const parts = content.split(boundaryPattern);
+  
+  console.log(`Found ${parts.length} parts in email`);
+  
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i].trim();
+    if (!part || part === '--') continue;
+    
+    // Find where headers end (first blank line)
+    const headerEndMatch = part.match(/\r?\n\r?\n/);
+    if (!headerEndMatch) continue;
+    
+    const headerEndIndex = headerEndMatch.index! + headerEndMatch[0].length;
+    const headers = part.substring(0, headerEndMatch.index!);
+    const body = part.substring(headerEndIndex);
+    
+    // Check for nested multipart (multipart/alternative, multipart/related, etc.)
+    const nestedMultipartMatch = headers.match(/Content-Type:\s*multipart\/[^;]+;\s*boundary=["']?([^"'\r\n;]+)["']?/i);
+    if (nestedMultipartMatch) {
+      const nestedBoundary = nestedMultipartMatch[1].replace(/["']/g, '');
+      const nestedAttachments = extractAttachmentsFromNestedMultipart(part, nestedBoundary);
+      attachments.push(...nestedAttachments);
+      continue;
+    }
+    
+    // Look for attachment indicators
+    const isAttachment = 
+      /Content-Disposition:\s*attachment/i.test(headers) ||
+      (/Content-Disposition:\s*inline/i.test(headers) && /filename\s*=/i.test(headers)) ||
+      (/Content-Type:/i.test(headers) && /name\s*=/i.test(headers) && !/text\/plain|text\/html/i.test(headers));
+    
+    if (isAttachment) {
+      const attachment = parseAttachmentPart(part);
+      if (attachment) {
+        console.log(`Found attachment: ${attachment.filename} (${attachment.contentType})`);
+        attachments.push(attachment);
+      }
+    }
+  }
+  
+  console.log(`Extracted ${attachments.length} attachments total`);
+  return attachments;
+}
+
+function extractAttachmentsFromNestedMultipart(content: string, boundary: string): EmailAttachment[] {
+  const attachments: EmailAttachment[] = [];
+  const boundaryPattern = new RegExp(`--${escapeRegExp(boundary)}(?:--)?`, 'g');
+  const parts = content.split(boundaryPattern);
   
   for (const part of parts) {
-    if (part.includes('Content-Disposition:') && 
-        (part.includes('attachment') || part.includes('filename='))) {
-      
-      const attachment = parseAttachmentPart(part);
+    const trimmedPart = part.trim();
+    if (!trimmedPart || trimmedPart === '--') continue;
+    
+    const headerEndMatch = trimmedPart.match(/\r?\n\r?\n/);
+    if (!headerEndMatch) continue;
+    
+    const headers = trimmedPart.substring(0, headerEndMatch.index!);
+    
+    // Only process actual attachments, not inline content like HTML/text
+    const isAttachment = /Content-Disposition:\s*attachment/i.test(headers);
+    if (isAttachment) {
+      const attachment = parseAttachmentPart(trimmedPart);
       if (attachment) {
         attachments.push(attachment);
       }
@@ -822,88 +931,60 @@ function extractAttachmentsFromEml(content: string): EmailAttachment[] {
   return attachments;
 }
 
+function escapeRegExp(string: string): string {
+  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function parseAttachmentPart(part: string): EmailAttachment | null {
   try {
-    const lines = part.split('\n');
+    const headerEndMatch = part.match(/\r?\n\r?\n/);
+    if (!headerEndMatch) return null;
+    
+    const headers = part.substring(0, headerEndMatch.index!);
+    const body = part.substring(headerEndMatch.index! + headerEndMatch[0].length);
+    
     let filename = '';
     let contentType = 'application/octet-stream';
     let encoding = '';
-    let contentId = '';
     let disposition = 'attachment' as const;
     
-    // Parse headers
-    let headerEnd = 0;
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (line === '') {
-        headerEnd = i + 1;
-        break;
-      }
-      
-      if (line.toLowerCase().includes('content-type:')) {
-        const match = line.match(/content-type:\s*([^;]+)/i);
-        if (match) contentType = match[1].trim();
-      }
-      
-      if (line.toLowerCase().includes('filename=')) {
-        const match = line.match(/filename="?([^";\r\n]+)"?/i);
-        if (match) filename = match[1].trim();
-      }
-      
-      if (line.toLowerCase().includes('content-transfer-encoding:')) {
-        const match = line.match(/content-transfer-encoding:\s*(.+)/i);
-        if (match) encoding = match[1].trim().toLowerCase();
-      }
-      
-      if (line.toLowerCase().includes('content-id:')) {
-        const match = line.match(/content-id:\s*<(.+)>/i);
-        if (match) contentId = match[1].trim();
-      }
-      
-      if (line.toLowerCase().includes('content-disposition:')) {
-        if (line.toLowerCase().includes('inline')) {
-          disposition = 'inline';
-        }
-      }
-    }
-    
-    if (!filename) return null;
-    
-    // Extract content
-    const contentLines = lines.slice(headerEnd);
-    let content = contentLines.join('\n').trim();
-    
-    // Handle different encodings
-    if (encoding === 'base64') {
-      // Content is already base64
-      content = content.replace(/\s/g, '');
-    } else if (encoding === 'quoted-printable') {
-      // Decode quoted-printable to base64
-      content = btoa(decodeQuotedPrintable(content));
+    // Extract filename from various sources
+    // Try Content-Disposition filename parameter
+    const dispositionFilenameMatch = headers.match(/Content-Disposition:[^;]*;\s*filename\s*=\s*["']?([^"'\r\n;]+)["']?/i);
+    if (dispositionFilenameMatch) {
+      filename = dispositionFilenameMatch[1];
     } else {
-      // Convert plain text to base64
-      content = btoa(content);
+      // Try Content-Type name parameter
+      const typeNameMatch = headers.match(/Content-Type:[^;]*;\s*name\s*=\s*["']?([^"'\r\n;]+)["']?/i);
+      if (typeNameMatch) {
+        filename = typeNameMatch[1];
+      }
     }
     
-    // Validate file size (approximate)
-    const size = Math.round((content.length * 3) / 4);
-    if (size > SECURITY_CONFIG.MAX_ATTACHMENT_SIZE) {
-      console.warn(`Attachment ${filename} exceeds size limit (${size} bytes)`);
-      return null;
+    // Extract MIME type
+    const contentTypeMatch = headers.match(/Content-Type:\s*([^;\r\n]+)/i);
+    if (contentTypeMatch) {
+      contentType = contentTypeMatch[1].trim();
     }
     
-    // Validate content type
-    if (!SECURITY_CONFIG.ALLOWED_ATTACHMENT_TYPES.includes(contentType)) {
-      console.warn(`Attachment ${filename} has disallowed content type: ${contentType}`);
-      return null;
+    // Extract encoding
+    const encodingMatch = headers.match(/Content-Transfer-Encoding:\s*([^\r\n]+)/i);
+    if (encodingMatch) {
+      encoding = encodingMatch[1].trim();
+    }
+    
+    
+    // Estimate size based on encoding
+    let estimatedSize = body.length;
+    if (/Content-Transfer-Encoding:\s*base64/i.test(headers)) {
+      estimatedSize = Math.floor(body.length * 0.75); // Base64 is ~33% overhead
     }
     
     return {
       filename,
-      contentType,
-      size,
-      content,
-      contentId,
+      contentType: contentType,
+      size: estimatedSize,
+      content: body.trim(), // Store the actual body content
       disposition
     };
   } catch (error) {

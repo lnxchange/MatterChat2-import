@@ -56,7 +56,15 @@ export const RecipientDisplay: React.FC<RecipientDisplayProps> = ({
         <span className="ml-1">(+{remaining})</span>
       )}
       {ccRecipients.length > 0 && (
-        <span className="ml-2">(+{ccRecipients.length} CC)</span>
+        <span className="ml-2 text-amber-600">
+          CC: {ccRecipients.slice(0, 1).map(r => r.name || r.email).join("")}
+          {ccRecipients.length > 1 && ` (+${ccRecipients.length - 1})`}
+        </span>
+      )}
+      {bccRecipients.length > 0 && (
+        <span className="ml-2 text-slate-500">
+          BCC: {bccRecipients.length}
+        </span>
       )}
     </div>
   );
