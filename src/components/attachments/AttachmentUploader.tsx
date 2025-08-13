@@ -2,6 +2,7 @@
 import React, { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { Paperclip } from "lucide-react";
 
 type AttachmentUploaderProps = {
   onFilesSelected: (files: File[]) => void;
@@ -92,8 +93,20 @@ export function AttachmentUploader({
         variant="secondary"
         onClick={handlePick}
         disabled={disabled || isProcessing}
+        aria-label="Attach files"
+        title="Attach files"
       >
-        {isProcessing ? "Processing..." : "Attach files"}
+        {isProcessing ? (
+          <>
+            <Paperclip aria-hidden="true" />
+            Processing...
+          </>
+        ) : (
+          <>
+            <Paperclip aria-hidden="true" />
+            Attach files
+          </>
+        )}
       </Button>
     </div>
   );
