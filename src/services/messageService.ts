@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 export interface Message {
@@ -302,21 +301,17 @@ export class MessageService {
         throw uploadError;
       }
 
-      // Insert attachment row (RLS ensures size/type validation via trigger)
-      const { error: insertError } = await supabase
-        .from('message_attachments')
-        .insert({
-          message_id: messageId,
-          file_name: file.name,
-          mime_type: file.type || null,
-          file_size: file.size,
-          matter_id: matterId ?? null,
-          // If your schema has a folder/object path column, uncomment and adjust:
-          // folder_path: `${messageId}/`,
-          // storage_object_path: objectPath,
-          // bucket: 'message-attachments',
-        });
+      // Insert attachment row
+      // Note: We cast the table to any because generated Supabase types may not include the new schema yet.
+      const payload = {
+        message_id: messageId,
+        file_name: file.name,
+        mime_type: file.type || null,
+        file_size: file.size,
+        matter_id: matterId ?? null,
+      };
 
+      const { error: insertError } = await (supabase.from('message_attachments') as any).insert(payload as any);
       if (insertError) throw insertError;
     }
   }
