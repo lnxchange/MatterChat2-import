@@ -347,7 +347,6 @@ async function validateDocumentAccess(
       .from('matter_documents')
       .select('*')
       .eq('id', documentId)
-      .eq('matter_id', matterId)
       .single();
 
     if (docError || !document) {
