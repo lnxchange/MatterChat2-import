@@ -13,6 +13,8 @@ interface DocumentManagerProps {
   viewMode?: 'matter' | 'messages' | 'collaboration' | 'emails';
   emailMetadataVisible?: boolean;
   showEmailThreads?: boolean;
+  initialSelectedId?: string | null;
+  disableFullscreenToggle?: boolean;
 }
 
 const defaultColumns: EmailColumnConfig = {
@@ -28,20 +30,28 @@ const defaultColumns: EmailColumnConfig = {
   ],
 };
 
-export const DocumentManager: React.FC<DocumentManagerProps> = ({ matterId, viewMode = 'emails' }) => {
+export const DocumentManager: React.FC<DocumentManagerProps> = ({ matterId, viewMode = 'emails', initialSelectedId = null, disableFullscreenToggle = false }) => {
   const { emails, isLoading } = useMatterEmails(matterId);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [query, setQuery] = useState("");
   const [hasAttachments, setHasAttachments] = useState(false);
   const [groupThreads, setGroupThreads] = useState(true);
 
-  useEffect(() => {
-    if (!selectedId && emails.length > 0) {
-      setSelectedId(emails[0].id);
-    }
-  }, [emails, selectedId]);
+useEffect(() => {
+  if (!selectedId && emails.length > 0) {
+    setSelectedId(emails[0].id);
+  }
+}, [emails, selectedId]);
+
+useEffect(() => {
+  if (initialSelectedId) setSelectedId(initialSelectedId);
+}, [initialSelectedId]);
+
+useEffect(() => {
+  if (disableFullscreenToggle && isFullscreen) setIsFullscreen(false);
+}, [disableFullscreenToggle, isFullscreen]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -82,13 +92,15 @@ export const DocumentManager: React.FC<DocumentManagerProps> = ({ matterId, view
 
   return (
     <div className="relative h-full">
-      <div className="absolute top-2 right-2 z-20">
-        <Button variant="outline" size="sm" onClick={() => setIsFullscreen(v => !v)} aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}>
-          {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-        </Button>
-      </div>
+      {!disableFullscreenToggle && (
+        <div className="absolute top-2 right-2 z-20">
+          <Button variant="outline" size="sm" onClick={() => setIsFullscreen(v => !v)} aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}>
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </Button>
+        </div>
+      )}
 
-      <ResizablePanelGroup direction="horizontal" className={isFullscreen ? "fixed inset-0 bg-background" : "h-full"}>
+      <ResizablePanelGroup direction="horizontal" className={!disableFullscreenToggle && isFullscreen ? "fixed inset-0 bg-background" : "h-full"}>
         <ResizablePanel defaultSize={60} minSize={30}>
           <div className="h-full flex flex-col">
             <EmailListToolbar

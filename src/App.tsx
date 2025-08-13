@@ -35,6 +35,7 @@ import Terms from "./pages/legal/Terms";
 import Privacy from "./pages/legal/Privacy";
 import AdminLegalDocuments from "./pages/AdminLegalDocuments";
 import LegalAcceptanceGate from "./components/legal/LegalAcceptanceGate";
+import MatterDocuments from "./pages/MatterDocuments";
 
 const queryClient = new QueryClient();
 
@@ -67,6 +68,7 @@ const App = () => (
               <Route path="/profile" element={<Profile />} />
               <Route path="/matters" element={<Matters />} />
               <Route path="/matters/:matterId" element={<MatterDetails />} />
+              <Route path="/matters/:matterId/documents" element={<MatterDocuments />} />
               <Route path="/matters/:matterId/add-team-member" element={<MatterAddTeamMember />} />
               <Route path="/security" element={<SecuritySettings />} />
               <Route path="/admin" element={<AdminDashboard />} />

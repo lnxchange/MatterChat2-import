@@ -5,18 +5,19 @@ import { DraftsPanel } from "./DraftsPanel";
 
 interface MatterDocumentsSectionProps {
   matterId: string;
+  defaultTab?: 'correspondence' | 'drafts';
 }
 
-export const MatterDocumentsSection: React.FC<MatterDocumentsSectionProps> = ({ matterId }) => {
+export const MatterDocumentsSection: React.FC<MatterDocumentsSectionProps> = ({ matterId, defaultTab = 'correspondence' }) => {
   return (
     <section aria-label="Documents">
-      <Tabs defaultValue="correspondence" className="w-full">
+      <Tabs defaultValue={defaultTab} className="w-full">
         <TabsList>
           <TabsTrigger value="correspondence">Correspondence</TabsTrigger>
           <TabsTrigger value="drafts">Drafts</TabsTrigger>
         </TabsList>
         <TabsContent value="correspondence" className="mt-4">
-          <DocumentManager matterId={matterId} viewMode="emails" />
+          <DocumentManager matterId={matterId} viewMode="emails" disableFullscreenToggle />
         </TabsContent>
         <TabsContent value="drafts" className="mt-4">
           <DraftsPanel matterId={matterId} />

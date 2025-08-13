@@ -20,6 +20,7 @@ import { useMatterChangeRequests, useApproveChangeRequest, useImplementChangeReq
 import { AgreedJobTermsCard } from "@/components/matter/AgreedJobTermsCard";
 import { MessageService } from "@/services/messageService";
 import { MatterDocumentsSection } from "@/components/documents/MatterDocumentsSection";
+import { MatterDocumentsFeed } from "@/components/documents/MatterDocumentsFeed";
 
 interface MatterData {
   id: string;
@@ -484,7 +485,7 @@ const MatterDetails = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <MatterDocumentsSection matterId={matterId!} />
+                <MatterDocumentsFeed matterId={matterId!} />
               </CardContent>
             </Card>
           </div>
