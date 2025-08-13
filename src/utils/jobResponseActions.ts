@@ -174,7 +174,7 @@ export const acceptJobResponse = async (
     // Get job poster's profile ID
     const { data: jobPosterProfile, error: posterError } = await supabase
       .from("profiles")
-      .select("id")
+      .select("id, user_id")
       .eq("user_id", job.posted_by)
       .single();
 
@@ -183,10 +183,10 @@ export const acceptJobResponse = async (
       throw posterError;
     }
 
-    // Get accepting lawyer's profile
+    // Get accepting lawyer's profile (and user_id)
     const { data: lawyerProfile, error: lawyerProfileError } = await supabase
       .from("profiles")
-      .select("id")
+      .select("id, user_id")
       .eq("id", lawyerId)
       .single();
 
@@ -252,8 +252,8 @@ export const acceptJobResponse = async (
           title: job.job_title,
           description: job.job_description,
           poster_profile_id: jobPosterProfile.id,
-          instructing_lawyer_id: jobPosterProfile.id,
-          responding_lawyer_id: lawyerId,
+          instructing_lawyer_id: job.posted_by,
+          responding_lawyer_id: lawyerProfile.user_id,
           accepted_response_id: responseId,
           start_date: new Date().toISOString().split('T')[0],
           status: 'active',
@@ -565,13 +565,25 @@ export const finalizeAcceptedJob = async (
     // Get job poster's profile ID
     const { data: jobPosterProfile, error: posterError } = await supabase
       .from("profiles")
-      .select("id")
+      .select("id, user_id")
       .eq("user_id", job.posted_by)
       .single();
 
     if (posterError) {
       console.error("Error getting job poster profile:", posterError);
       throw posterError;
+    }
+
+    // Get accepting lawyer's profile (and user_id)
+    const { data: lawyerProfile, error: lawyerProfileError } = await supabase
+      .from("profiles")
+      .select("id, user_id")
+      .eq("id", lawyerId)
+      .single();
+
+    if (lawyerProfileError) {
+      console.error("Error getting lawyer profile:", lawyerProfileError);
+      throw lawyerProfileError;
     }
 
     // Create a matter for the finalized job
@@ -582,8 +594,8 @@ export const finalizeAcceptedJob = async (
         title: job.job_title,
         description: job.job_description,
         poster_profile_id: jobPosterProfile.id,
-        instructing_lawyer_id: jobPosterProfile.id,
-        responding_lawyer_id: lawyerId,
+        instructing_lawyer_id: job.posted_by,
+        responding_lawyer_id: lawyerProfile.user_id,
         accepted_response_id: responseId,
         start_date: new Date().toISOString().split('T')[0],
         status: 'active',

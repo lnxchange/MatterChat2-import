@@ -322,15 +322,6 @@ async function searchPostings(query: string, userId: string): Promise<DashboardS
 
 async function searchMatters(query: string, userId: string): Promise<DashboardSearchResult[]> {
   try {
-    // Get user profile ID first
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('user_id', userId)
-      .single();
-
-    if (!profile) return [];
-
     const { data, error } = await supabase
       .from('matters')
       .select(`
@@ -347,7 +338,7 @@ async function searchMatters(query: string, userId: string): Promise<DashboardSe
           client_name_coded
         )
       `)
-      .or(`instructing_lawyer_id.eq.${profile.id},responding_lawyer_id.eq.${profile.id}`)
+      .or(`instructing_lawyer_id.eq.${userId},responding_lawyer_id.eq.${userId}`)
       .order('last_activity_at', { ascending: false })
       .limit(20);
 

@@ -105,7 +105,7 @@ const Dashboard = () => {
         supabase.from('job_distributions').select('id', { count: 'exact', head: true }).eq('member_id', profile.id),
         supabase.from('job_responses').select('id', { count: 'exact', head: true }).eq('lawyer_id', profile.id).in('status', ['submitted', 'under_review']).eq('is_active', true),
         supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('posted_by', user!.id),
-        supabase.from('matters').select('id', { count: 'exact', head: true }).or(`instructing_lawyer_id.eq.${profile.id},responding_lawyer_id.eq.${profile.id}`),
+        supabase.from('matters').select('id', { count: 'exact', head: true }).or(`instructing_lawyer_id.eq.${user!.id},responding_lawyer_id.eq.${user!.id}`),
         // poster-side negotiations (only if user has jobs)
         myJobIds.length > 0
           ? supabase.from('job_responses').select('id', { count: 'exact', head: true }).in('job_id', myJobIds).in('status', ['submitted', 'under_review']).eq('is_active', true)
@@ -171,7 +171,7 @@ const Dashboard = () => {
               urgency_level
             )
           `)
-          .or(`instructing_lawyer_id.eq.${profile.id},responding_lawyer_id.eq.${profile.id}`)
+          .or(`instructing_lawyer_id.eq.${user!.id},responding_lawyer_id.eq.${user!.id}`)
           .eq("status", "active")
           .order("start_date", { ascending: false })
           .limit(5);

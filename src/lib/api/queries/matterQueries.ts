@@ -107,8 +107,7 @@ export const MatterQueries = {
     }
 
     if (!profile?.id) {
-      console.warn('[MatterQueries.getUserMatters] no profile found, returning empty list');
-      return [] as any[];
+      // No profile found; proceed to query matters using userId directly
     }
 
     // Fetch active matters where user is instructing or responding lawyer
@@ -131,7 +130,7 @@ export const MatterQueries = {
           posted_by
         )
       `)
-      .or(`instructing_lawyer_id.eq.${profile.id},responding_lawyer_id.eq.${profile.id}`)
+      .or(`instructing_lawyer_id.eq.${userId},responding_lawyer_id.eq.${userId}`)
       .eq("status", "active")
       .order("start_date", { ascending: false });
 
