@@ -236,68 +236,92 @@ interface ParseResult {
 function parseEmailBody(content: string): ParseResult {
   console.log('📧 parseEmailBody: Starting parse, content length:', content.length, 'starts with:', content.substring(0, 100));
   
+  // Performance check: Skip parsing for very large emails
+  if (content.length > 5 * 1024 * 1024) { // 5MB limit
+    console.log('📧 Email too large for client parsing, showing raw content');
+    return { 
+      htmlBody: null, 
+      textBody: content.substring(0, 10000) + '\n\n[Email too large - showing first 10KB only]', 
+      error: "Email too large for parsing (>5MB)" 
+    };
+  }
+  
   try {
-    // Find the main Content-Type header in the message - handle both CRLF and LF
-    let headerEndIndex = content.indexOf('\r\n\r\n');
-    let useCRLF = true;
+    // Add timeout protection for long parsing operations
+    const parseTimeout = setTimeout(() => {
+      throw new Error("Email parsing timeout - content too complex");
+    }, 10000); // 10 second timeout
     
-    if (headerEndIndex === -1) {
-      headerEndIndex = content.indexOf('\n\n');
-      useCRLF = false;
+    let result: ParseResult;
+    
+    try {
+      // Find the main Content-Type header in the message - handle both CRLF and LF
+      let headerEndIndex = content.indexOf('\r\n\r\n');
+      let useCRLF = true;
+      
       if (headerEndIndex === -1) {
-        console.log('📧 No header separator found, trying fallback strategies');
-        // Try to find if this is raw email content
-        if (content.match(/^(From|To|Subject|Date|Content-Type):/m)) {
-          console.log('📧 Found email headers without separator, treating as single block');
-          return { htmlBody: null, textBody: content, error: "Email structure unclear - showing raw content" };
+        headerEndIndex = content.indexOf('\n\n');
+        useCRLF = false;
+        if (headerEndIndex === -1) {
+          console.log('📧 No header separator found, trying fallback strategies');
+          // Try to find if this is raw email content
+          if (content.match(/^(From|To|Subject|Date|Content-Type):/m)) {
+            console.log('📧 Found email headers without separator, treating as single block');
+            clearTimeout(parseTimeout);
+            return { htmlBody: null, textBody: content, error: "Email structure unclear - showing raw content" };
+          }
+          clearTimeout(parseTimeout);
+          return { htmlBody: null, textBody: null, error: "No email header/body separator found" };
         }
-        return { htmlBody: null, textBody: null, error: "No email header/body separator found" };
       }
-    }
-    
-    const headers = content.substring(0, headerEndIndex);
-    const bodyContent = content.substring(headerEndIndex + (useCRLF ? 4 : 2));
-    
-    console.log('📧 Headers found (first 300 chars):', headers.substring(0, 300));
-    console.log('📧 Body content length:', bodyContent.length, 'starts with:', bodyContent.substring(0, 100));
-    
-    // Find Content-Type header - handle multiline headers properly with more robust regex
-    const contentTypeMatch = headers.match(/^Content-Type:\s*([^\r\n]+(?:\r?\n\s+[^\r\n]+)*)/im);
-    if (!contentTypeMatch) {
-      console.log('📧 No Content-Type header found, treating as plain text');
-      return { htmlBody: null, textBody: bodyContent };
-    }
+      
+      const headers = content.substring(0, headerEndIndex);
+      const bodyContent = content.substring(headerEndIndex + (useCRLF ? 4 : 2));
+      
+      console.log('📧 Headers found (first 300 chars):', headers.substring(0, 300));
+      console.log('📧 Body content length:', bodyContent.length, 'starts with:', bodyContent.substring(0, 100));
+      
+      // Find Content-Type header - enhanced regex for complex boundary strings
+      const contentTypeMatch = headers.match(/^Content-Type:\s*([^\r\n]+(?:\r?\n\s+[^\r\n]+)*)/im);
+      if (!contentTypeMatch) {
+        console.log('📧 No Content-Type header found, treating as plain text');
+        clearTimeout(parseTimeout);
+        return { htmlBody: null, textBody: bodyContent };
+      }
 
-    const contentType = contentTypeMatch[1].replace(/\r?\n\s+/g, ' ').toLowerCase();
-    console.log('📧 Content-Type:', contentType);
-    
-    // Handle nested message/rfc822 content (email attachments)
-    if (contentType.includes('message/rfc822')) {
-      console.log('📧 Found nested email, parsing recursively');
-      return parseEmailBody(bodyContent);
+      const contentType = contentTypeMatch[1].replace(/\r?\n\s+/g, ' ').toLowerCase();
+      console.log('📧 Content-Type:', contentType);
+      
+      // Handle nested message/rfc822 content (email attachments)
+      if (contentType.includes('message/rfc822')) {
+        console.log('📧 Found nested email, parsing recursively');
+        result = parseEmailBody(bodyContent);
+      } else if (contentType.includes('multipart/')) {
+        result = parseMultipartContent(bodyContent, contentType);
+      } else if (contentType.includes('text/html')) {
+        console.log('📧 Single HTML part detected');
+        const decoded = decodeEmailContent(bodyContent, headers);
+        result = { htmlBody: decoded, textBody: null };
+      } else if (contentType.includes('text/plain')) {
+        console.log('📧 Single text part detected');
+        const decoded = decodeEmailContent(bodyContent, headers);
+        result = { htmlBody: null, textBody: decoded };
+      } else {
+        console.log('📧 Unknown content type, checking if content looks like email headers');
+        // If no explicit content type but starts with typical email headers, try to parse as email
+        if (bodyContent.match(/^From:\s/m) || bodyContent.match(/^To:\s/m) || bodyContent.match(/^Subject:\s/m)) {
+          console.log('📧 Content appears to be raw email, recursively parsing');
+          result = parseEmailBody(bodyContent);
+        } else {
+          console.log('📧 Unknown content type, returning as plain text');
+          result = { htmlBody: null, textBody: bodyContent };
+        }
+      }
+    } finally {
+      clearTimeout(parseTimeout);
     }
     
-    if (contentType.includes('multipart/')) {
-      return parseMultipartContent(bodyContent, contentType);
-    } else if (contentType.includes('text/html')) {
-      console.log('📧 Single HTML part detected');
-      const decoded = decodeEmailContent(bodyContent, headers);
-      return { htmlBody: decoded, textBody: null };
-    } else if (contentType.includes('text/plain')) {
-      console.log('📧 Single text part detected');
-      const decoded = decodeEmailContent(bodyContent, headers);
-      return { htmlBody: null, textBody: decoded };
-    }
-    
-    console.log('📧 Unknown content type, checking if content looks like email headers');
-    // If no explicit content type but starts with typical email headers, try to parse as email
-    if (bodyContent.match(/^From:\s/m) || bodyContent.match(/^To:\s/m) || bodyContent.match(/^Subject:\s/m)) {
-      console.log('📧 Content appears to be raw email, recursively parsing');
-      return parseEmailBody(bodyContent);
-    }
-    
-    console.log('📧 Unknown content type, returning as plain text');
-    return { htmlBody: null, textBody: bodyContent };
+    return result;
     
   } catch (error) {
     console.error('📧 Error parsing email body:', error);
@@ -311,8 +335,11 @@ function parseEmailBody(content: string): ParseResult {
 
 function parseMultipartContent(bodyContent: string, contentType: string): ParseResult {
   try {
-    // Extract boundary - improved regex to handle various boundary formats including special characters
-    const boundaryMatch = contentType.match(/boundary=["']?([^"'\r\n;]+)["']?/i);
+    // Enhanced boundary extraction with better special character handling
+    let boundaryMatch = contentType.match(/boundary=["']([^"']+)["']/i);
+    if (!boundaryMatch) {
+      boundaryMatch = contentType.match(/boundary=([^;\s]+)/i);
+    }
     if (!boundaryMatch) {
       console.log('📧 No boundary found in multipart content');
       return { htmlBody: null, textBody: null, error: "Multipart email missing boundary" };
@@ -321,21 +348,20 @@ function parseMultipartContent(bodyContent: string, contentType: string): ParseR
     const boundary = boundaryMatch[1].trim();
     console.log('📧 Using boundary:', JSON.stringify(boundary));
     
-    // Split on boundary - be more flexible with boundary detection
-    const boundaryDelimiter = `--${boundary}`;
-    const endBoundaryDelimiter = `--${boundary}--`;
+    // Escape special regex characters in boundary for reliable splitting
+    const escapedBoundary = boundary.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const boundaryPattern = new RegExp(`--${escapedBoundary}(?:--)?`, 'g');
     
-    console.log('📧 Looking for boundary delimiters:', JSON.stringify(boundaryDelimiter));
+    console.log('📧 Boundary pattern:', boundaryPattern);
     
-    // More robust splitting that handles edge cases
-    let parts = bodyContent.split(boundaryDelimiter);
+    // Split using regex to handle special characters properly
+    let parts = bodyContent.split(boundaryPattern);
     
-    // Remove empty first part and end boundary marker
+    // Clean up parts - remove empty and end markers
     parts = parts.filter((part, index) => {
       const trimmed = part.trim();
       if (index === 0 && !trimmed) return false; // Empty first part
-      if (trimmed === '--' || trimmed === '') return false; // End marker or empty
-      if (trimmed.startsWith('--')) return false; // Additional end markers
+      if (trimmed === '--' || trimmed === '' || trimmed === '\r\n' || trimmed === '\n') return false;
       return true;
     });
     
