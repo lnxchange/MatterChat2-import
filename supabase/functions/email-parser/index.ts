@@ -80,6 +80,12 @@ serve(async (req) => {
     clientIP = clientIP.substring(7);
   }
 
+  // Track context for error handling
+  let __docId: string | null = null;
+  let __matterId: string | null = null;
+  let __profileId: string | null = null;
+  let __sb: any = null;
+
   try {
     console.log(`Email parsing request from ${clientIP}`);
 
@@ -93,6 +99,7 @@ serve(async (req) => {
     }
 
     const supabase = createClient(supabaseUrl, supabaseKey);
+    __sb = supabase;
 
     // Authenticate user
     const authToken = req.headers.get('authorization')?.split(' ')[1];
@@ -126,6 +133,7 @@ serve(async (req) => {
       .eq('user_id', userId)
       .single();
     const profileId = (profileRow?.id as string) || userId;
+    __profileId = profileId;
 
     // Parse request body
     let requestBody: ParseEmailRequest;
@@ -141,6 +149,8 @@ serve(async (req) => {
     }
 
     const { documentId, fileUrl, fileName, fileSize, matterId } = requestBody;
+    __docId = documentId;
+    __matterId = matterId;
 
     // Log parsing attempt
     await logSecurityEvent('email_parsing_started', {
@@ -230,7 +240,18 @@ serve(async (req) => {
         ip: clientIP,
         userAgent
       }, clientIP, userAgent, 95);
-      throw new Error(`Malicious content detected: ${scanResult.threats.join(', ')}`);
+      // Mark document as failed with details and return 422 Unprocessable Entity
+      try {
+        await supabase
+          .from('matter_documents')
+          .update({
+            parsing_status: 'failed',
+            parsing_error_details: `Malicious content detected: ${scanResult.threats.join(', ')}`,
+            modified_by_profile_id: __profileId || profileId
+          })
+          .eq('id', documentId);
+      } catch (_) {}
+      return createSecureErrorResponse(`Malicious content detected: ${scanResult.threats.join(', ')}`, 422);
     }
 
 // Parse and update metadata
@@ -300,16 +321,40 @@ if (fileName.toLowerCase().endsWith('.eml')) {
 
   } catch (error) {
     console.error('Email parsing error:', error);
+    const msg = (error as any)?.message || 'Unknown error';
+    let status = 500;
+    const lc = msg.toLowerCase();
+    if (lc.includes('validation failed')) status = 400;
+    else if (lc.includes('access denied') || lc.includes('not permitted')) status = 403;
+    else if (lc.includes('malicious content')) status = 422;
+
+    // Attempt to mark document as failed when we know the id
+    try {
+      const supabaseUrl = Deno.env.get('SUPABASE_URL');
+      const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+      if (supabaseUrl && supabaseKey && __docId) {
+        const sb = createClient(supabaseUrl, supabaseKey);
+        await sb
+          .from('matter_documents')
+          .update({
+            parsing_status: 'failed',
+            parsing_error_details: msg,
+            modified_by_profile_id: __profileId || null
+          })
+          .eq('id', __docId);
+      }
+    } catch (e) {
+      console.warn('Failed to mark document as failed:', e);
+    }
     
     // Log security event for any error
     await logSecurityEvent('email_parsing_error', {
-      error: error.message,
-      stack: error.stack,
+      error: msg,
       ip: clientIP,
       userAgent
     }, clientIP, userAgent, 50);
 
-    return createSecureErrorResponse(error.message, 500);
+    return createSecureErrorResponse(msg, status);
   }
 });
 
@@ -470,9 +515,13 @@ async function scanFileContent(content: string, fileName: string): Promise<{ saf
     }
   }
   
-  // Check for executable content
-  if (content.includes('\x4D\x5A') || content.includes('MZ')) {
-    threats.push('Executable content detected');
+  // Check for executable signature near file start (avoid false positives in .eml/.msg)
+  const lowerName = fileName.toLowerCase();
+  if (!lowerName.endsWith('.eml') && !lowerName.endsWith('.msg')) {
+    const head = content.slice(0, 256);
+    if (head.includes('\x4D\x5A') || head.includes('MZ')) {
+      threats.push('Executable content detected');
+    }
   }
   
   // Check for unusual file format anomalies

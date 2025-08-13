@@ -23,3 +23,7 @@ verify_jwt = true
 # Public webhook stub (no Twilio secret, accepts JSON)
 [functions.capacity-sms-webhook]
 verify_jwt = false
+
+# Email parser function
+[functions.email-parser]
+verify_jwt = true

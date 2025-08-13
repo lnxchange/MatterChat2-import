@@ -203,6 +203,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .from('user_sessions')
             .insert({
               user_id: user.id,
+              session_token: (session as any)?.access_token || null,
               session_label: window.location.host,
               user_agent: ua,
               device_info
