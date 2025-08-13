@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { MessageService, MessageThread, Message } from "@/services/messageService";
@@ -19,6 +20,9 @@ export const useMessages = () => {
   const [allUsers, setAllUsers] = useState<Array<{id: string, user_id: string, first_name: string, last_name: string, practice_name: string}>>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredThreads, setFilteredThreads] = useState<MessageThread[]>([]);
+
+  // New: track pending attachments for composer integration
+  const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
 
   useEffect(() => {
     if (loading) return;
@@ -52,10 +56,10 @@ export const useMessages = () => {
         .from('profiles')
         .select('id')
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
-      setUserProfileId(data.id);
+      if (data) setUserProfileId(data.id);
     } catch (error) {
       console.error('Error getting user profile:', error);
       toast({
@@ -152,6 +156,47 @@ export const useMessages = () => {
     }
   };
 
+  // New: send a message and include any provided attachments
+  const sendMessageWithAttachments = async (content: string, files: File[]) => {
+    if ((!content.trim() && files.length === 0) || !selectedThread || !user?.id) return;
+
+    setSendingMessage(true);
+    try {
+      const created = await MessageService.sendMessageReturning(
+        user.id,
+        selectedThread.other_participant.user_id,
+        selectedThread.subject || '',
+        content
+      );
+
+      const matterId = selectedThread.matter_id ?? null;
+      if (files.length) {
+        await MessageService.uploadMessageAttachments(created.id, files, matterId);
+      }
+
+      // Clear local attachments state if we used it
+      setPendingAttachments([]);
+
+      // Reload UI
+      await loadMessages(selectedThread);
+      await loadThreads();
+
+      toast({
+        title: "Message sent",
+        description: files.length ? `Sent with ${files.length} attachment(s).` : "Sent successfully.",
+      });
+    } catch (error: any) {
+      console.error('Error sending message with attachments:', error);
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to send message with attachments",
+        variant: "destructive",
+      });
+    } finally {
+      setSendingMessage(false);
+    }
+  };
+
   const startNewMessage = async (messageContent: string, subject: string, recipientUserId: string) => {
     if (!messageContent.trim() || !user?.id) return;
 
@@ -194,12 +239,9 @@ export const useMessages = () => {
       );
     });
 
-    // Then search message content if user is logged in
     if (user?.id) {
       try {
         const contentResults = await MessageService.searchMessageContent(user.id, query);
-        
-        // Combine and deduplicate results
         const allResults = [...threadResults];
         contentResults.forEach(contentResult => {
           const exists = allResults.some(existing => 
@@ -221,6 +263,18 @@ export const useMessages = () => {
     }
   };
 
+  // Attachment helpers for composer integration
+  const addAttachments = (files: File[]) => {
+    if (!files?.length) return;
+    setPendingAttachments(prev => [...prev, ...files]);
+  };
+
+  const removeAttachmentAt = (index: number) => {
+    setPendingAttachments(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const clearAttachments = () => setPendingAttachments([]);
+
   return {
     threads,
     selectedThread,
@@ -236,6 +290,12 @@ export const useMessages = () => {
     loadMessages,
     sendMessage,
     startNewMessage,
+    // new attachment-related api
+    sendMessageWithAttachments,
+    pendingAttachments,
+    addAttachments,
+    removeAttachmentAt,
+    clearAttachments,
     formatDate: (dateString: string) => {
       const date = new Date(dateString);
       const now = new Date();

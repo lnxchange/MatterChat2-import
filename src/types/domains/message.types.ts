@@ -1,3 +1,4 @@
+
 // Core Message Types
 export interface Message {
   id: string;
@@ -123,4 +124,15 @@ export interface ThreadSearchResult extends ThreadWithParticipant {
     highlight?: string;
   }>;
   match_type: 'subject' | 'participant' | 'content';
+}
+
+// New: Attachment types for messages
+export interface MessageAttachment {
+  id: string;
+  message_id: string;
+  file_name: string;
+  mime_type: string | null;
+  file_size: number | null;
+  matter_id?: string | null;
+  created_at: string;
 }

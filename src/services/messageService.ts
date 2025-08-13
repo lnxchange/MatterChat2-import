@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 
 export interface Message {
@@ -35,6 +36,8 @@ export interface MessageThread {
     capacity_last_updated?: string | null;
   };
   unread_count: number;
+  // New: include matter_id if present (optional to avoid breaking existing consumers)
+  matter_id?: string | null;
 }
 
 export class MessageService {
@@ -102,7 +105,8 @@ export class MessageService {
             current_capacity: undefined,
             capacity_last_updated: undefined,
           },
-          unread_count: count || 0
+          unread_count: count || 0,
+          matter_id: thread.matter_id ?? null,
         };
       })
     );
@@ -169,6 +173,25 @@ export class MessageService {
   }
 
   /**
+   * New: Send a message and return the created row (for attachment linking)
+   */
+  static async sendMessageReturning(senderId: string, recipientId: string, subject: string, content: string) {
+    const { data, error } = await supabase
+      .from('messages')
+      .insert({
+        sender_id: senderId,
+        recipient_id: recipientId,
+        subject: subject.trim(),
+        content: content.trim(),
+      })
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  /**
    * Mark messages as read
    */
   static async markMessagesAsRead(userId: string, senderId: string, subject: string) {
@@ -198,14 +221,12 @@ export class MessageService {
 
     if (error) throw error;
 
-    // Get unique participants from these messages
     const participantIds = new Set<string>();
     messageData?.forEach(msg => {
       const otherParticipant = msg.sender_id === userId ? msg.recipient_id : msg.sender_id;
       participantIds.add(otherParticipant);
     });
 
-    // Get profiles for these participants
     const { data: profilesData, error: profilesError } = await supabase
       .from('profiles')
       .select('id, first_name, last_name, practice_name, user_id')
@@ -213,13 +234,11 @@ export class MessageService {
 
     if (profilesError) throw profilesError;
 
-    // Create profile lookup
     const profilesMap = new Map();
     profilesData?.forEach(profile => {
       profilesMap.set(profile.user_id, profile);
     });
 
-    // Group messages by participant and subject to create virtual threads
     const threadMap = new Map();
     messageData?.forEach(msg => {
       const otherParticipantId = msg.sender_id === userId ? msg.recipient_id : msg.sender_id;
@@ -258,5 +277,75 @@ export class MessageService {
 
     if (error) throw error;
     return data || [];
+  }
+
+  /**
+   * New: Upload attachments for a message and insert DB rows
+   * Note: Files are stored under {messageId}/{originalFileName}. This keeps URLs reconstructible.
+   */
+  static async uploadMessageAttachments(messageId: string, files: File[], matterId?: string | null) {
+    if (!files.length) return;
+
+    for (const file of files) {
+      const objectPath = `${messageId}/${file.name}`;
+      // Upload to storage
+      const { error: uploadError } = await supabase
+        .storage
+        .from('message-attachments')
+        .upload(objectPath, file, {
+          upsert: false,
+          contentType: file.type || undefined,
+        });
+
+      if (uploadError) {
+        // Surface the first error
+        throw uploadError;
+      }
+
+      // Insert attachment row (RLS ensures size/type validation via trigger)
+      const { error: insertError } = await supabase
+        .from('message_attachments')
+        .insert({
+          message_id: messageId,
+          file_name: file.name,
+          mime_type: file.type || null,
+          file_size: file.size,
+          matter_id: matterId ?? null,
+          // If your schema has a folder/object path column, uncomment and adjust:
+          // folder_path: `${messageId}/`,
+          // storage_object_path: objectPath,
+          // bucket: 'message-attachments',
+        });
+
+      if (insertError) throw insertError;
+    }
+  }
+
+  /**
+   * New: List attachments for a message
+   */
+  static async listMessageAttachments(messageId: string) {
+    const { data, error } = await supabase
+      .from('message_attachments')
+      .select('*')
+      .eq('message_id', messageId)
+      .order('created_at', { ascending: true });
+
+    if (error) throw error;
+    return data || [];
+  }
+
+  /**
+   * New: Create a signed URL for a message attachment based on messageId/file_name
+   * Assumes storage path is {messageId}/{file_name}
+   */
+  static async createSignedAttachmentUrl(messageId: string, fileName: string, expiresInSeconds = 600) {
+    const { data, error } = await supabase
+      .storage
+      .from('message-attachments')
+      .createSignedUrl(`${messageId}/${fileName}`, expiresInSeconds);
+
+    if (error) throw error;
+    return data?.signedUrl;
   }
 }
