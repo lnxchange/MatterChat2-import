@@ -10,6 +10,7 @@ import { useMatterDocuments } from "@/hooks/queries/useMatters";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useDocumentDownload } from "@/hooks/useDocumentDownload";
+import { defaultGuildEnhancements } from "@/types/guild/email";
 
 export interface DocumentPreviewProps {
   email?: EmailDocumentListItem | null;
@@ -185,6 +186,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
                         fileName: activeDoc.file_name,
                         fileSize: activeDoc.file_size || 0,
                         matterId,
+                        enhancements: defaultGuildEnhancements,
                       }
                     });
                     if (error) throw error;
@@ -264,6 +266,15 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
               <div className="text-muted-foreground">To</div>
               <div className="text-foreground break-words">{email.recipientNames.join(', ')}</div>
             </div>
+            {email.ccRecipientNames && email.ccRecipientNames.length > 0 && (
+              <div className="md:col-span-2">
+                <div className="text-muted-foreground">Cc</div>
+                <div className="text-foreground break-words">{email.ccRecipientNames.join(', ')}</div>
+              </div>
+            )}
+            {email.bccRecipientNames && email.bccRecipientNames.length > 0 && (
+              <div className="md:col-span-2 text-muted-foreground">Bcc recipients hidden ({email.bccRecipientNames.length})</div>
+            )}
             <div className="flex items-center gap-2 md:col-span-2">
               {email.privilegeIndicators.attorneyClientPrivilege && (
                 <Badge variant="destructive">Privileged</Badge>

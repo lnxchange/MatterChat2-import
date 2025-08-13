@@ -18,12 +18,22 @@ const SECURITY_CONFIG = {
     'application/pdf',
     'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/rtf',
     'text/plain',
+    'text/csv',
     'image/jpeg',
     'image/png',
     'image/gif',
-    'application/vnd.ms-excel',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'image/tiff',
+    'application/zip',
+    'application/x-zip-compressed',
+    'application/pkcs7-mime',
+    'application/pkcs7-signature',
+    'application/octet-stream',
     'message/rfc822'
   ]
 } as const;
@@ -43,11 +53,32 @@ interface ParseEmailRequest {
   fileName: string;
   fileSize: number;
   matterId: string;
+  enhancements?: GuildEmailEnhancements;
+}
+
+interface GuildEmailEnhancements {
+  matterLinkage?: {
+    autoDetectMatterReference?: boolean,
+    suggestMatterAssociation?: boolean,
+    validateClientConfidentiality?: boolean
+  },
+  collaborationContext?: {
+    identifyGuildMembers?: boolean,
+    flagCrossPracticeEmails?: boolean,
+    trackCollaborationMetrics?: boolean
+  },
+  professionalStandards?: {
+    privilegeScanning?: boolean,
+    conflictDetection?: boolean,
+    complianceTracking?: boolean
+  }
 }
 
 interface EmailMetadata {
   from: string;
   to: string;
+  cc?: string;
+  bcc?: string;
   subject: string;
   date: string;
   messageId?: string;
@@ -284,6 +315,8 @@ if (fileName.toLowerCase().endsWith('.eml')) {
         email_date: metadata.date,
         email_from: metadata.from,
         email_to: metadata.to,
+        email_cc: metadata.cc || null,
+        email_bcc: metadata.bcc || null,
         email_subject: metadata.subject,
         has_attachments: metadata.hasAttachments,
         attachment_count: metadata.attachmentCount,

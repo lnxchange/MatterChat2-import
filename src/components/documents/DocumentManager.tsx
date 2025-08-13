@@ -11,6 +11,7 @@ import { EmailListToolbar } from "./EmailListToolbar";
 import { useMatterDocuments } from "@/hooks/queries/useMatters";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { defaultGuildEnhancements } from "@/types/guild/email";
 
 interface DocumentManagerProps {
   matterId?: string;
@@ -152,6 +153,7 @@ useEffect(() => {
           fileName: res.fileName,
           fileSize: res.doc.file_size || 0,
           matterId,
+          enhancements: defaultGuildEnhancements,
         }
       });
       if (error) throw error;

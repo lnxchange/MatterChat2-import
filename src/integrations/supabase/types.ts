@@ -1380,6 +1380,8 @@ export type Database = {
           document_category:
             | Database["public"]["Enums"]["document_category"]
             | null
+          email_bcc: string | null
+          email_cc: string | null
           email_date: string | null
           email_from: string | null
           email_subject: string | null
@@ -1411,6 +1413,8 @@ export type Database = {
           document_category?:
             | Database["public"]["Enums"]["document_category"]
             | null
+          email_bcc?: string | null
+          email_cc?: string | null
           email_date?: string | null
           email_from?: string | null
           email_subject?: string | null
@@ -1442,6 +1446,8 @@ export type Database = {
           document_category?:
             | Database["public"]["Enums"]["document_category"]
             | null
+          email_bcc?: string | null
+          email_cc?: string | null
           email_date?: string | null
           email_from?: string | null
           email_subject?: string | null

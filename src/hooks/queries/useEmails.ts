@@ -33,8 +33,8 @@ function isEmailDoc(doc: MatterDocument): boolean {
 
 function toListItem(doc: MatterDocument): EmailDocumentListItem {
   const to = parseRecipients(doc.email_to);
-  const cc: EmailRecipient[] = []; // cc list not stored separately in current schema
-  const bcc: EmailRecipient[] = []; // bcc list not stored separately in current schema
+  const cc: EmailRecipient[] = parseRecipients(doc.email_cc || undefined);
+  const bcc: EmailRecipient[] = parseRecipients(doc.email_bcc || undefined);
 
   const sender = parseRecipients(doc.email_from || undefined)[0] || { name: "", email: "" };
   const emailSize = typeof doc.file_size === "number" ? doc.file_size : 0;

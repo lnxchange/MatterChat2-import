@@ -16,6 +16,8 @@ export interface MatterDocument {
   email_date?: string | null;
   email_from?: string | null;
   email_to?: string | null;
+  email_cc?: string | null;
+  email_bcc?: string | null;
   email_subject?: string | null;
   has_attachments?: boolean | null;
   attachment_count?: number | null;
