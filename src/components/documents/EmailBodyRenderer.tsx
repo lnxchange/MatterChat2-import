@@ -124,6 +124,12 @@ function parseEmailBody(content: string): { htmlBody: string | null; textBody: s
   const contentType = contentTypeMatch[1].replace(/\r?\n\s+/g, ' ').toLowerCase();
   console.log('Content-Type:', contentType);
   
+  // Handle nested message/rfc822 content (email attachments)
+  if (contentType.includes('message/rfc822')) {
+    console.log('Found nested email, parsing recursively');
+    return parseEmailBody(bodyContent);
+  }
+  
   if (contentType.includes('multipart/')) {
     return parseMultipartContent(bodyContent, contentType);
   } else if (contentType.includes('text/html')) {
@@ -136,8 +142,15 @@ function parseEmailBody(content: string): { htmlBody: string | null; textBody: s
     return { htmlBody: null, textBody: decoded };
   }
   
-  console.log('Unknown content type, returning empty');
-  return { htmlBody: null, textBody: null };
+  console.log('Unknown content type, checking if content looks like email headers');
+  // If no explicit content type but starts with typical email headers, try to parse as email
+  if (bodyContent.match(/^From:\s/m) || bodyContent.match(/^To:\s/m) || bodyContent.match(/^Subject:\s/m)) {
+    console.log('Content appears to be raw email, recursively parsing');
+    return parseEmailBody(bodyContent);
+  }
+  
+  console.log('Unknown content type, returning as plain text');
+  return { htmlBody: null, textBody: bodyContent };
 }
 
 function parseMultipartContent(bodyContent: string, contentType: string): { htmlBody: string | null; textBody: string | null } {

@@ -304,15 +304,30 @@ serve(async (req) => {
     }
 
     // Delete existing attachments for this document to prevent duplicates
-    const { error: deleteError } = await supabase
-      .from('matter_documents')
-      .delete()
-      .eq('parent_document_id', documentId);
-    
-    if (deleteError) {
-      console.warn('Failed to delete existing attachments:', deleteError);
-    } else {
-      console.log('Cleaned up existing attachments for document:', documentId);
+    try {
+      console.log('Cleaning up existing attachments for document:', documentId);
+      const { data: existingAttachments, error: fetchError } = await supabase
+        .from('matter_documents')
+        .select('id')
+        .eq('parent_document_id', documentId);
+      
+      if (fetchError) {
+        console.warn('Failed to fetch existing attachments:', fetchError);
+      } else if (existingAttachments && existingAttachments.length > 0) {
+        console.log('Found', existingAttachments.length, 'existing attachments to delete');
+        const { error: deleteError } = await supabase
+          .from('matter_documents')
+          .delete()
+          .eq('parent_document_id', documentId);
+        
+        if (deleteError) {
+          console.warn('Failed to delete existing attachments:', deleteError);
+        } else {
+          console.log('Successfully deleted', existingAttachments.length, 'existing attachments');
+        }
+      }
+    } catch (e) {
+      console.warn('Error during attachment cleanup:', e);
     }
 
     // Process and store attachments if any
@@ -326,6 +341,8 @@ serve(async (req) => {
         att.content.length > 0 &&
         att.size > 0
       );
+      
+      console.log('Processing', validAttachments.length, 'valid attachments out of', metadata.attachments.length, 'total');
       
       if (validAttachments.length > 0) {
         const attachments = await processAttachments(
