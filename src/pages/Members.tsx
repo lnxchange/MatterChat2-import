@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 import { ProfileImage } from "@/components/ProfileImage";
 import { ProfileImageDialog } from "@/components/ProfileImageDialog";
+import { CapacityIndicator } from "@/components/CapacityIndicator";
 
 interface Member {
   id: string;
@@ -34,6 +35,8 @@ interface Member {
   specialization_tags: string[];
   profile_picture?: string;
   original_profile_picture?: string;
+  current_capacity?: number | null;
+  capacity_last_updated?: string | null;
 }
 
 const Members = () => {
@@ -276,8 +279,13 @@ const Members = () => {
                            size="sm"
                          />
                        <div>
-                         <CardTitle className="text-lg">
+                         <CardTitle className="text-lg flex items-center gap-2 flex-wrap">
                            {member.first_name} {member.last_name}
+                           {/* Capacity indicator next to name */}
+                           <CapacityIndicator
+                             capacity={member.current_capacity}
+                             lastUpdated={member.capacity_last_updated}
+                           />
                          </CardTitle>
                          {member.practice_name && (
                            <CardDescription className="font-medium">

@@ -31,6 +31,8 @@ export interface MessageThread {
     last_name: string;
     practice_name: string;
     user_id: string;
+    current_capacity?: number | null;
+    capacity_last_updated?: string | null;
   };
   unread_count: number;
 }
@@ -59,9 +61,9 @@ export class MessageService {
     });
 
     // Fetch all profiles for participants
-    const { data: profilesData, error: profilesError } = await supabase
-      .from('profiles')
-      .select('id, first_name, last_name, practice_name, user_id')
+    const { data: profilesData, error: profilesError } = await (supabase
+      .from('profiles') as any)
+      .select('id, first_name, last_name, practice_name, user_id, current_capacity, capacity_last_updated')
       .in('user_id', Array.from(participantIds));
 
     if (profilesError) throw profilesError;
@@ -96,7 +98,9 @@ export class MessageService {
             first_name: 'Unknown',
             last_name: 'User',
             practice_name: '',
-            user_id: otherParticipantId
+            user_id: otherParticipantId,
+            current_capacity: undefined,
+            capacity_last_updated: undefined,
           },
           unread_count: count || 0
         };

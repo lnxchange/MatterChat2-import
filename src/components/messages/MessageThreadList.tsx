@@ -2,6 +2,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { MessageThread } from "@/services/messageService";
+import { CapacityIndicator } from "@/components/CapacityIndicator";
 
 interface MessageThreadListProps {
   threads: MessageThread[];
@@ -49,8 +50,12 @@ const MessageThreadList = ({
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm">
+                    <p className="font-medium text-sm flex items-center gap-2 flex-wrap">
                       {thread.other_participant.first_name} {thread.other_participant.last_name}
+                      <CapacityIndicator
+                        capacity={thread.other_participant.current_capacity}
+                        lastUpdated={thread.other_participant.capacity_last_updated}
+                      />
                     </p>
                     {thread.subject && (
                       <p className="text-xs text-muted-foreground truncate font-medium">

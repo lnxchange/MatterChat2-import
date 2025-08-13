@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Search, X, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { CapacityIndicator } from "@/components/CapacityIndicator";
 
 interface Profile {
   id: string;
@@ -20,6 +21,8 @@ interface Profile {
   profile_picture: string;
   specialization_tags: string[];
   member_status: string;
+  current_capacity?: number | null;
+  capacity_last_updated?: string | null;
 }
 
 interface MemberSelectorProps {
@@ -52,11 +55,10 @@ const MemberSelector = ({ selectedMembers, onMembersChange }: MemberSelectorProp
     filterMembers();
   }, [members, searchTerm, practiceAreaFilter]);
 
-  const fetchMembers = async () => {
+const fetchMembers = async () => {
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
+  const { data, error } = await (supabase.from('profiles') as any)
+        .select('id, first_name, last_name, email, practice_areas, practice_name, profile_picture, specialization_tags, member_status, current_capacity, capacity_last_updated')
         .in('member_status', ['active', 'pending'])
         .neq('user_id', user?.id) // Exclude current user
         .order('first_name');
@@ -222,8 +224,9 @@ const MemberSelector = ({ selectedMembers, onMembersChange }: MemberSelectorProp
                     
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <h4 className="font-medium">
+                        <h4 className="font-medium flex items-center gap-2 flex-wrap">
                           {member.first_name} {member.last_name}
+                          <CapacityIndicator capacity={member.current_capacity} lastUpdated={member.capacity_last_updated} />
                         </h4>
                         {isSelected && (
                           <Badge variant="default">Selected</Badge>

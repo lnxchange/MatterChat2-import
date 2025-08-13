@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Users, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CapacityIndicator } from "@/components/CapacityIndicator";
 
 interface MatterParticipant {
   id: string;
@@ -16,6 +17,8 @@ interface MatterParticipant {
     practice_name: string | null;
     email: string;
     profile_picture: string | null;
+    current_capacity?: number | null;
+    capacity_last_updated?: string | null;
   };
 }
 
@@ -84,7 +87,13 @@ export function MatterParticipants({ participants, isOwner, onAddParticipant }: 
                   </AvatarFallback>
                 </Avatar>
                 <div>
-                  <div className="font-medium">{getDisplayName(participant)}</div>
+                  <div className="font-medium flex items-center gap-2 flex-wrap">
+                    {getDisplayName(participant)}
+                    <CapacityIndicator
+                      capacity={participant.profiles.current_capacity}
+                      lastUpdated={participant.profiles.capacity_last_updated}
+                    />
+                  </div>
                   <div className="text-sm text-muted-foreground">
                     {participant.profiles.email}
                   </div>
