@@ -2,10 +2,11 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { Button } from "@/components/ui/button";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { EmailColumnConfig } from "@/types/domains/email.types";
-import { useMatterEmails } from "@/hooks/queries/useEmails";
+import { EmailColumnConfig, EmailDocumentListItem } from "@/types/domains/email.types";
+import { useMatterEmails, normalizeSubject } from "@/hooks/queries/useEmails";
 import { EmailDocumentList } from "./EmailDocumentList";
 import { DocumentPreview } from "./DocumentPreview";
+import { EmailListToolbar } from "./EmailListToolbar";
 
 interface DocumentManagerProps {
   matterId?: string;
@@ -32,13 +33,52 @@ export const DocumentManager: React.FC<DocumentManagerProps> = ({ matterId, view
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
+  const [query, setQuery] = useState("");
+  const [hasAttachments, setHasAttachments] = useState(false);
+  const [groupThreads, setGroupThreads] = useState(true);
+
   useEffect(() => {
     if (!selectedId && emails.length > 0) {
       setSelectedId(emails[0].id);
     }
   }, [emails, selectedId]);
 
-  const selected = useMemo(() => emails.find(e => e.id === selectedId) || null, [emails, selectedId]);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let list = emails.filter((e) => {
+      if (hasAttachments && e.attachmentCount <= 0) return false;
+      if (!q) return true;
+      const inSubject = e.emailSubject.toLowerCase().includes(q);
+      const inSender = (e.senderName + " " + e.senderEmail).toLowerCase().includes(q);
+      const inRecipients = [...e.recipientNames, ...e.recipientEmails].join(" ").toLowerCase().includes(q);
+      return inSubject || inSender || inRecipients;
+    });
+
+    // Sort by date desc by default
+    list = list.sort((a, b) => b.sentDate.getTime() - a.sentDate.getTime());
+
+    if (!groupThreads) return list;
+
+    // Group by normalized subject
+    const groups = new Map<string, EmailDocumentListItem[]>();
+    list.forEach((e) => {
+      const key = normalizeSubject(e.emailSubject) || e.emailSubject;
+      const arr = groups.get(key) || [];
+      arr.push(e);
+      groups.set(key, arr);
+    });
+
+    const flattened: EmailDocumentListItem[] = [];
+    groups.forEach((arr) => {
+      arr.forEach((e, idx) => {
+        flattened.push({ ...e, threadPosition: idx });
+      });
+    });
+
+    return flattened;
+  }, [emails, query, hasAttachments, groupThreads]);
+
+  const selected = useMemo(() => filtered.find(e => e.id === selectedId) || null, [filtered, selectedId]);
 
   return (
     <div className="relative h-full">
@@ -50,22 +90,32 @@ export const DocumentManager: React.FC<DocumentManagerProps> = ({ matterId, view
 
       <ResizablePanelGroup direction="horizontal" className={isFullscreen ? "fixed inset-0 bg-background" : "h-full"}>
         <ResizablePanel defaultSize={60} minSize={30}>
-          <div className="h-full">
-            {isLoading ? (
-              <div className="h-full flex items-center justify-center text-muted-foreground">Loading emails…</div>
-            ) : (
-              <EmailDocumentList
-                emails={emails}
-                selectedEmailId={selectedId}
-                onEmailSelect={setSelectedId}
-                columnConfig={defaultColumns}
-              />
-            )}
+          <div className="h-full flex flex-col">
+            <EmailListToolbar
+              query={query}
+              onQueryChange={setQuery}
+              hasAttachments={hasAttachments}
+              onHasAttachmentsChange={setHasAttachments}
+              groupThreads={groupThreads}
+              onGroupThreadsChange={setGroupThreads}
+            />
+            <div className="flex-1">
+              {isLoading ? (
+                <div className="h-full flex items-center justify-center text-muted-foreground">Loading emails…</div>
+              ) : (
+                <EmailDocumentList
+                  emails={filtered}
+                  selectedEmailId={selectedId}
+                  onEmailSelect={setSelectedId}
+                  columnConfig={defaultColumns}
+                />
+              )}
+            </div>
           </div>
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={40} minSize={30}>
-          <DocumentPreview email={selected} isFullscreen={isFullscreen} />
+          <DocumentPreview email={selected} isFullscreen={isFullscreen} matterId={matterId} />
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>

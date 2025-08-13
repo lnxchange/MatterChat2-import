@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { Menu, X, MessageSquare, FolderOpen } from "lucide-react";
+import { Menu, X, MessageSquare, FolderOpen, Mail } from "lucide-react";
 import { useState } from "react";
 import NotificationBell from "./NotificationBell";
 import { CommunityDropdown } from "./navigation/CommunityDropdown";
@@ -75,6 +75,17 @@ const Navigation = () => {
             >
               <MessageSquare className="h-4 w-4" />
               Messages
+            </Button>
+          </Link>
+
+          <Link to="/emails">
+            <Button 
+              variant={isActive('/emails') ? "default" : "ghost"}
+              size="sm"
+              className="flex items-center gap-1"
+            >
+              <Mail className="h-4 w-4" />
+              Emails
             </Button>
           </Link>
         </div>
@@ -169,6 +180,16 @@ const Navigation = () => {
                 className="w-full justify-start"
               >
                 Messages
+              </Button>
+            </Link>
+
+            <Link to="/emails" onClick={handleNavClick}>
+              <Button 
+                variant={isActive('/emails') ? "default" : "ghost"}
+                size="sm"
+                className="w-full justify-start"
+              >
+                Emails
               </Button>
             </Link>
             

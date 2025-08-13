@@ -13,6 +13,17 @@ export interface EmailListRowProps {
   columnConfig: EmailColumnConfig;
 }
 
+const ThreadPrefix: React.FC<{ depth?: number }> = ({ depth = 0 }) => {
+  if (depth <= 0) return null;
+  return (
+    <span className="mr-1 text-muted-foreground" aria-hidden="true">
+      {Array.from({ length: depth }).map((_, i) => (
+        <span key={i}>·</span>
+      ))}
+    </span>
+  );
+};
+
 export const EmailListRow: React.FC<EmailListRowProps> = ({
   email,
   isSelected,
@@ -45,12 +56,11 @@ export const EmailListRow: React.FC<EmailListRowProps> = ({
               <td key={c.key} style={{ width: c.width }} className="px-2 py-2">
                 <div className="flex items-center gap-2">
                   <BadgeAlert className="w-4 h-4 text-primary" aria-hidden="true" />
-                  {/* privilege badges */}
                   {email.privilegeIndicators.attorneyClientPrivilege && (
                     <Shield className="w-4 h-4 text-destructive" aria-label="Attorney-Client Privilege" />
                   )}
                   {email.privilegeIndicators.workProductPrivilege && (
-                    <ShieldAlert className="w-4 h-4 text-warning" aria-label="Work Product" />
+                    <ShieldAlert className="w-4 h-4 text-muted-foreground" aria-label="Work Product" />
                   )}
                 </div>
               </td>
@@ -59,6 +69,7 @@ export const EmailListRow: React.FC<EmailListRowProps> = ({
             return (
               <td key={c.key} style={{ width: c.width }} className="px-2 py-2">
                 <div className="truncate font-medium text-foreground" title={email.emailSubject}>
+                  <ThreadPrefix depth={email.threadPosition} />
                   {email.emailSubject}
                 </div>
               </td>
