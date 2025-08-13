@@ -190,9 +190,16 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
 
     } catch (error) {
       console.error("Upload error:", error);
+      const err: any = error as any;
+      const detail =
+        err?.message ||
+        err?.error?.message ||
+        err?.error_description ||
+        err?.statusText ||
+        (typeof err === 'object' ? JSON.stringify(err) : String(err));
       toast({
         title: "Upload failed",
-        description: "There was an error uploading the document. Please try again.",
+        description: detail?.slice(0, 300) || "Unknown error",
         variant: "destructive",
       });
       setParsingStatus(null);
