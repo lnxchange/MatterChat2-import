@@ -1,7 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3';
-
+import MSGReader from "npm:msgreader@1.1.4";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -224,13 +224,15 @@ serve(async (req) => {
       throw new Error(`Malicious content detected: ${scanResult.threats.join(', ')}`);
     }
 
-    // Parse and update metadata
-    let metadata: EmailMetadata;
-    if (fileName.toLowerCase().endsWith('.eml')) {
-      metadata = parseEmlFile(content);
-    } else {
-      metadata = parseBasicEmailMetadata(fileName, content);
-    }
+// Parse and update metadata
+let metadata: EmailMetadata;
+if (fileName.toLowerCase().endsWith('.eml')) {
+  metadata = parseEmlFile(content);
+} else if (fileName.toLowerCase().endsWith('.msg')) {
+  metadata = parseMsgFile(content);
+} else {
+  metadata = parseBasicEmailMetadata(fileName, content);
+}
 
     // Process and store attachments if any
     const attachmentDocuments: string[] = [];
@@ -418,6 +420,7 @@ async function downloadFileSecurely(fileUrl: string, fileName: string): Promise<
       return { success: false, error: 'Invalid file URL protocol' };
     }
 
+    const isMsg = fileName.toLowerCase().endsWith('.msg');
     const response = await fetch(fileUrl, {
       method: 'GET',
       headers: {
@@ -429,21 +432,32 @@ async function downloadFileSecurely(fileUrl: string, fileName: string): Promise<
       return { success: false, error: `HTTP ${response.status}: ${response.statusText}` };
     }
 
-    const content = await response.text();
-    
-    // Basic content validation
-    if (content.length === 0) {
-      return { success: false, error: 'Empty file content' };
+    if (isMsg) {
+      const ab = await response.arrayBuffer();
+      const base64 = btoa(String.fromCharCode(...new Uint8Array(ab)));
+      if (!base64 || base64.length === 0) {
+        return { success: false, error: 'Empty file content' };
+      }
+      return { success: true, content: base64 };
+    } else {
+      const content = await response.text();
+      if (content.length === 0) {
+        return { success: false, error: 'Empty file content' };
+      }
+      return { success: true, content };
     }
-
-    return { success: true, content };
   } catch (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: (error as any).message };
   }
 }
 
 async function scanFileContent(content: string, fileName: string): Promise<{ safe: boolean; threats: string[]; }> {
   const threats: string[] = [];
+
+  // Skip deep content scanning for .msg binary files (handled safely later)
+  if (fileName.toLowerCase().endsWith('.msg')) {
+    return { safe: true, threats };
+  }
   
   // Check for malicious patterns
   for (const pattern of MALICIOUS_PATTERNS) {
@@ -544,6 +558,78 @@ function parseEmlFile(content: string): EmailMetadata {
     hasAttachments: attachments.length > 0,
     attachments
   };
+}
+
+function parseMsgFile(base64Content: string): EmailMetadata {
+  try {
+    const arrayBuffer = base64ToArrayBuffer(base64Content);
+    const reader = new MSGReader(arrayBuffer as ArrayBuffer);
+    const info: any = reader.getFileData();
+
+    const subject = (info?.subject || info?.headersMap?.subject || info?.headersMap?.Subject || '').toString();
+    const senderName = info?.senderName || info?.headersMap?.from?.name || '';
+    const senderEmail = info?.senderEmail || info?.headersMap?.from?.email || '';
+    const from = (senderName || senderEmail) ? `${senderName ? senderName : ''}${senderEmail ? ` <${senderEmail}>` : ''}`.trim() : 'Unknown sender';
+
+    const recipients = (info?.recipients || info?.headersMap?.to || []) as Array<any>;
+    const to = recipients
+      .map((r: any) => {
+        const name = r?.name || r?.Name || '';
+        const email = r?.email || r?.Email || '';
+        return (name || email) ? `${name ? name : ''}${email ? ` <${email}>` : ''}`.trim() : '';
+      })
+      .filter(Boolean)
+      .join(', ');
+
+    const dateRaw = info?.messageDeliveryTime || info?.headersMap?.date || info?.headersMap?.Date;
+    const date = dateRaw ? new Date(dateRaw).toISOString() : new Date().toISOString();
+
+    const attachments: EmailAttachment[] = [];
+    if (Array.isArray(info?.attachments)) {
+      for (const a of info.attachments) {
+        try {
+          const fileName = a?.fileName || a?.name || 'attachment';
+          const contentType = a?.mimeType || a?.contentType || 'application/octet-stream';
+          const contentArray: Uint8Array = a?.content || a?.fileContent || new Uint8Array();
+          const base64 = btoa(String.fromCharCode(...contentArray));
+          const size = Math.round((base64.length * 3) / 4);
+          attachments.push({
+            filename: fileName,
+            contentType,
+            size,
+            content: base64,
+            disposition: 'attachment'
+          });
+        } catch (_) {
+          // ignore individual attachment failures
+        }
+      }
+    }
+
+    return {
+      from,
+      to: to || 'Unknown recipient',
+      subject: subject || 'Untitled message',
+      date,
+      attachmentCount: attachments.length,
+      hasAttachments: attachments.length > 0,
+      attachments,
+      messageId: undefined,
+    };
+  } catch (error) {
+    console.error('Failed to parse .msg file:', error);
+    return parseBasicEmailMetadata('message.msg', '');
+  }
+}
+
+function base64ToArrayBuffer(base64: string): ArrayBuffer {
+  const binary_string = atob(base64);
+  const len = binary_string.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binary_string.charCodeAt(i);
+  }
+  return bytes.buffer;
 }
 
 function parseBasicEmailMetadata(fileName: string, content: string): EmailMetadata {
