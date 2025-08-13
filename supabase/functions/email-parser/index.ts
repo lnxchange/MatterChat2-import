@@ -847,7 +847,6 @@ function parseMsgFile(base64Content: string): EmailMetadata {
     console.error('Failed to parse .msg file:', error);
     return parseBasicEmailMetadata('message.msg', '');
   }
-  }
 }
 
 function base64ToArrayBuffer(base64: string): ArrayBuffer {
