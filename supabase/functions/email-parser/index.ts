@@ -23,7 +23,8 @@ const SECURITY_CONFIG = {
     'image/png',
     'image/gif',
     'application/vnd.ms-excel',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'message/rfc822'
   ]
 } as const;
 
@@ -118,6 +119,14 @@ serve(async (req) => {
     const userId = user.id;
     console.log(`Authenticated user: ${userId}`);
 
+    // Resolve profile id for this user (fallback to userId if missing)
+    const { data: profileRow } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('user_id', userId)
+      .single();
+    const profileId = (profileRow?.id as string) || userId;
+
     // Parse request body
     let requestBody: ParseEmailRequest;
     try {
@@ -157,7 +166,7 @@ serve(async (req) => {
     }
 
     // Enhanced document access validation
-    const documentAccess = await validateDocumentAccess(supabase, documentId, matterId, userId);
+    const documentAccess = await validateDocumentAccess(supabase, documentId, matterId, userId, profileId);
     if (!documentAccess.hasAccess) {
       await logSecurityEvent('email_parsing_access_denied', {
         documentId,
@@ -188,7 +197,7 @@ serve(async (req) => {
       .from('matter_documents')
       .update({
         parsing_status: 'in_progress',
-        modified_by_profile_id: userId
+        modified_by_profile_id: profileId
       })
       .eq('id', documentId);
 
@@ -241,7 +250,7 @@ if (fileName.toLowerCase().endsWith('.eml')) {
         metadata.attachments,
         matterId,
         documentId,
-        userId,
+        profileId,
         supabase
       );
       attachmentDocuments.push(...attachments);
@@ -260,7 +269,7 @@ if (fileName.toLowerCase().endsWith('.eml')) {
         original_message_id: metadata.messageId,
         parsing_status: 'completed',
         parsing_error_details: null,
-        modified_by_profile_id: userId
+        modified_by_profile_id: profileId
       })
       .eq('id', documentId);
 
@@ -282,12 +291,12 @@ if (fileName.toLowerCase().endsWith('.eml')) {
       }
     }, clientIP, userAgent, 10);
 
-    return createSecureErrorResponse(JSON.stringify({
+    return new Response(JSON.stringify({
       success: true,
       metadata,
       documentId,
       attachmentDocuments
-    }), 200);
+    }), { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
   } catch (error) {
     console.error('Email parsing error:', error);
@@ -328,7 +337,8 @@ async function validateDocumentAccess(
   supabase: any, 
   documentId: string, 
   matterId: string, 
-  userId: string
+  userId: string,
+  profileId: string
 ): Promise<{ hasAccess: boolean; reason?: string; documentData?: any; }> {
   try {
     // Check if document exists and belongs to the specified matter
@@ -343,32 +353,49 @@ async function validateDocumentAccess(
       return { hasAccess: false, reason: 'Document not found or access denied' };
     }
 
-    // Check if user has access to the matter (via RLS)
-    const { data: matterAccess, error: matterError } = await supabase
+    // Load matter and job to evaluate access roles
+    const { data: matter, error: matterErr } = await supabase
       .from('matters')
-      .select('id')
+      .select('id, job_id, instructing_lawyer_id, responding_lawyer_id')
       .eq('id', matterId)
       .single();
 
-    if (matterError || !matterAccess) {
+    if (matterErr || !matter) {
       return { hasAccess: false, reason: 'Matter access denied' };
     }
 
-    // Check matter participation
-    const { data: participation, error: participationError } = await supabase
-      .from('matter_participants')
-      .select('access_level')
-      .eq('matter_id', matterId)
-      .eq('profile_id', userId)
-      .single();
+    const { data: job } = await supabase
+      .from('jobs')
+      .select('posted_by')
+      .eq('id', matter.job_id)
+      .maybeSingle();
 
-    if (participationError || !participation) {
-      return { hasAccess: false, reason: 'Not a matter participant' };
+    const isPoster = !!job && job.posted_by === userId;
+    const isInstructing = matter.instructing_lawyer_id === userId;
+    const isResponding = matter.responding_lawyer_id === userId;
+
+    let isParticipant = false;
+    // Best-effort participant check (schema may vary)
+    const { data: mpByLawyer } = await supabase
+      .from('matter_participants')
+      .select('id')
+      .eq('matter_id', matterId)
+      .eq('lawyer_profile_id', profileId)
+      .maybeSingle();
+    if (mpByLawyer) isParticipant = true;
+
+    if (!isParticipant) {
+      const { data: mpByProfile } = await supabase
+        .from('matter_participants')
+        .select('id')
+        .eq('matter_id', matterId)
+        .eq('profile_id', profileId)
+        .maybeSingle();
+      if (mpByProfile) isParticipant = true;
     }
 
-    // Verify document ownership or appropriate access level
-    if (document.uploaded_by_profile_id !== userId && participation.access_level === 'view_only') {
-      return { hasAccess: false, reason: 'Insufficient permissions for document parsing' };
+    if (!(isPoster || isInstructing || isResponding || isParticipant)) {
+      return { hasAccess: false, reason: 'User not related to matter' };
     }
 
     return { hasAccess: true, documentData: document };
@@ -783,7 +810,7 @@ async function processAttachments(
   attachments: EmailAttachment[],
   matterId: string,
   parentDocumentId: string,
-  userId: string,
+  profileId: string,
   supabase: any
 ): Promise<string[]> {
   const attachmentDocuments: string[] = [];
@@ -839,8 +866,8 @@ async function processAttachments(
           document_category: 'correspondence',
           description: `Attachment from email (${attachment.disposition})`,
           parent_document_id: parentDocumentId,
-          uploaded_by_profile_id: userId,
-          modified_by_profile_id: userId,
+          uploaded_by_profile_id: profileId,
+          modified_by_profile_id: profileId,
           parsing_status: 'completed'
         })
         .select('id')

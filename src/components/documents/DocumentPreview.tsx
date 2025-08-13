@@ -22,7 +22,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
 
   const activeId = stack.length > 0 ? stack[stack.length - 1].id : email?.id;
   const { attachments } = useEmailAttachments(matterId, activeId);
-  const { data: documents } = useMatterDocuments(matterId, 'correspondence');
+  const { data: documents, refetch } = useMatterDocuments(matterId, 'correspondence');
 
   const activeTitle = useMemo(() => {
     if (stack.length > 0) return `Attachment: ${stack[stack.length - 1].name}`;
@@ -37,6 +37,8 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
   const [bodyHtml, setBodyHtml] = useState<string | null>(null);
   const [bodyText, setBodyText] = useState<string | null>(null);
   const [loadingBody, setLoadingBody] = useState<boolean>(false);
+  const { toast } = useToast();
+  const { downloadDocument } = useDocumentDownload();
 
   useEffect(() => {
     let isCancelled = false;
@@ -158,7 +160,8 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
 
   return (
     <div className="h-full overflow-auto p-4">
-      <div className="space-y-4">
+      <div className="space-y-3">
+        {/* Toolbar */}
         <div className="flex items-center justify-between gap-2">
           {stack.length > 0 ? (
             <Button variant="ghost" size="sm" onClick={() => setStack((s) => s.slice(0, -1))} aria-label="Back to previous">
@@ -167,10 +170,35 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
           ) : (
             <div />
           )}
-          <h2 className="text-base font-semibold text-foreground flex-1 text-center break-words whitespace-normal">
-            {activeTitle}
-          </h2>
           <div className="flex items-center gap-2">
+            {activeDoc?.file_name?.match(/\.(eml|msg)$/i) && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  if (!signedUrl || !activeDoc || !matterId) return;
+                  try {
+                    const { data, error } = await supabase.functions.invoke('email-parser', {
+                      body: {
+                        documentId: activeDoc.id,
+                        fileUrl: signedUrl,
+                        fileName: activeDoc.file_name,
+                        fileSize: activeDoc.file_size || 0,
+                        matterId,
+                      }
+                    });
+                    if (error) throw error;
+                    toast({ title: 'Re-parse requested', description: 'Email metadata parsing started.' });
+                    await refetch();
+                  } catch (e: any) {
+                    toast({ title: 'Re-parse failed', description: e.message || 'Unable to trigger parsing.', variant: 'destructive' });
+                  }
+                }}
+                aria-label="Re-parse metadata"
+              >
+                Re-parse
+              </Button>
+            )}
             <Button
               variant="secondary"
               size="sm"
@@ -189,8 +217,37 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
             >
               <Download className="w-4 h-4 mr-2" /> Download
             </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={async () => {
+                if (!activeDoc) return;
+                const targetIds = stack.length > 0 ? [activeDoc.id] : [activeDoc.id, ...attachments.map(a => a.id)];
+                const targets = (documents || []).filter(d => targetIds.includes(d.id));
+                const files = targets.map(t => t.folder_path || t.file_url).filter(Boolean) as string[];
+                const confirmText = stack.length > 0 ? `Delete attachment \"${activeDoc.file_name}\"?` : `Delete email \"${activeDoc.file_name}\" and ${attachments.length} attachment(s)?`;
+                if (!window.confirm(confirmText)) return;
+                try {
+                  if (files.length) {
+                    await supabase.storage.from('matter-documents').remove(files);
+                  }
+                  await supabase.from('matter_documents').delete().in('id', targetIds);
+                  toast({ title: 'Deleted', description: 'Document removed successfully.' });
+                  setStack([]);
+                  await refetch();
+                } catch (e: any) {
+                  toast({ title: 'Delete failed', description: e.message || 'Unable to delete document.', variant: 'destructive' });
+                }
+              }}
+              aria-label="Delete document"
+            >
+              <Trash className="w-4 h-4 mr-2" /> Delete
+            </Button>
           </div>
         </div>
+
+        {/* Subject block */}
+        <h2 className="text-xl font-semibold text-foreground break-words whitespace-pre-wrap">{activeTitle}</h2>
 
         {/* Metadata */}
         {stack.length === 0 && (
