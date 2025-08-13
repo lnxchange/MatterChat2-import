@@ -19,6 +19,7 @@ import { ChangeRequestApproval } from "@/components/ChangeRequestApproval";
 import { useMatterChangeRequests, useApproveChangeRequest, useImplementChangeRequest } from "@/hooks/useMatterChangeRequests";
 import { AgreedJobTermsCard } from "@/components/matter/AgreedJobTermsCard";
 import { MessageService } from "@/services/messageService";
+import { MatterDocumentsSection } from "@/components/documents/MatterDocumentsSection";
 
 interface MatterData {
   id: string;
@@ -472,9 +473,6 @@ const MatterDetails = () => {
               </CardContent>
             </Card>
 
-            {/* Email Attachments Section */}
-            <MatterDocumentAttachments matterId={matterId!} />
-
             {/* Documents Section */}
             <Card>
               <CardHeader>
@@ -483,56 +481,10 @@ const MatterDetails = () => {
                     <FileText className="h-5 w-5 mr-2" />
                     Documents
                   </CardTitle>
-                  <div className="relative">
-                    <input
-                      type="file"
-                      id="file-upload"
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                      onChange={handleFileUpload}
-                      disabled={uploading}
-                    />
-                    <Button size="sm" variant="outline" disabled={uploading}>
-                      <Upload className="h-4 w-4 mr-2" />
-                      {uploading ? 'Uploading...' : 'Upload'}
-                    </Button>
-                  </div>
                 </div>
               </CardHeader>
               <CardContent>
-                {documentsLoading ? (
-                  <div className="text-center py-6">
-                    <p className="text-muted-foreground">Loading documents...</p>
-                  </div>
-                ) : documents.length === 0 ? (
-                  <div className="text-center py-6">
-                    <p className="text-muted-foreground">No documents uploaded yet.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {documents.map((doc) => (
-                      <div key={doc.id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div className="flex-1">
-                          <div className="font-medium">{doc.file_name}</div>
-                          <div className="text-sm text-muted-foreground">
-                            {formatFileSize(doc.file_size)} • 
-                            Uploaded by {doc.profiles.first_name} {doc.profiles.last_name} • 
-                            {new Date(doc.uploaded_at).toLocaleDateString()}
-                          </div>
-                          {doc.description && (
-                            <div className="text-sm text-muted-foreground mt-1">
-                              {doc.description}
-                            </div>
-                          )}
-                        </div>
-                        <Button variant="outline" size="sm" asChild>
-                          <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
-                            View
-                          </a>
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <MatterDocumentsSection matterId={matterId!} />
               </CardContent>
             </Card>
           </div>
