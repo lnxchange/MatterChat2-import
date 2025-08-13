@@ -16,6 +16,7 @@ import Navigation from "@/components/Navigation";
 import MessageDialog from "@/components/MessageDialog";
 import NewMessageDialog from "@/components/NewMessageDialog";
 import { MessageService } from "@/services/messageService";
+import { AttachmentUploader } from "@/components/attachments/AttachmentUploader";
 
 interface Message {
   id: string;
@@ -66,7 +67,8 @@ const Messages = () => {
   const [showNewMessageDialog, setShowNewMessageDialog] = useState(false);
   const [allUsers, setAllUsers] = useState<Array<{id: string, user_id: string, first_name: string, last_name: string, practice_name: string}>>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [filteredThreads, setFilteredThreads] = useState<Thread[]>([]);
+const [filteredThreads, setFilteredThreads] = useState<Thread[]>([]);
+  const [composerAttachments, setComposerAttachments] = useState<File[]>([]);
 
   useEffect(() => {
     // Don't redirect during loading state
@@ -287,24 +289,25 @@ const Messages = () => {
   };
 
   const handleSendMessage = async () => {
-    if (!newMessage.trim() || !selectedThread) return;
+    if ((!newMessage.trim() && composerAttachments.length === 0) || !selectedThread || !user?.id) return;
 
     setSendingMessage(true);
     try {
-      const { error } = await supabase
-        .from('messages')
-        .insert({
-          sender_id: user?.id,
-          recipient_id: selectedThread.other_participant.user_id,
-          subject: selectedThread.subject || '',
-          content: newMessage.trim(),
-        });
+      const created = await MessageService.sendMessageReturning(
+        user.id,
+        selectedThread.other_participant.user_id,
+        selectedThread.subject || '',
+        newMessage.trim()
+      );
 
-      if (error) throw error;
+      if (composerAttachments.length) {
+        await MessageService.uploadMessageAttachments(created.id, composerAttachments, null);
+      }
 
       setNewMessage("");
+      setComposerAttachments([]);
       loadMessages(selectedThread.id);
-      loadThreads(); // Refresh to update last activity
+      loadThreads();
     } catch (error) {
       console.error('Error sending message:', error);
       toast({
@@ -702,29 +705,42 @@ const Messages = () => {
                            }
                            if (e.key === 'Escape') {
                              setNewMessage("");
+                             setComposerAttachments([]);
                            }
                          }}
                          rows={3}
                          className="flex-1"
                        />
-                       <div className="flex flex-col space-y-2">
-                         {newMessage.trim() && (
+                       <div className="flex flex-col space-y-2 items-end">
+                         <AttachmentUploader
+                           onFilesSelected={(files) => setComposerAttachments((prev) => [...prev, ...files])}
+                           disabled={sendingMessage}
+                         />
+                         {(newMessage.trim() || composerAttachments.length > 0) && (
                            <Button
                              variant="outline"
                              size="sm"
-                             onClick={() => setNewMessage("")}
+                             onClick={() => {
+                               setNewMessage("");
+                               setComposerAttachments([]);
+                             }}
                            >
                              Cancel
                            </Button>
                          )}
                          <Button
                            onClick={handleSendMessage}
-                           disabled={!newMessage.trim() || sendingMessage}
+                           disabled={(!newMessage.trim() && composerAttachments.length === 0) || sendingMessage}
                          >
                            <Send className="h-4 w-4" />
                          </Button>
                        </div>
                      </div>
+                     {composerAttachments.length > 0 && (
+                       <div className="mt-2 text-xs text-muted-foreground">
+                         {composerAttachments.length} attachment{composerAttachments.length > 1 ? "s" : ""} ready to send
+                       </div>
+                     )}
                    </div>
                 </CardContent>
               </>
