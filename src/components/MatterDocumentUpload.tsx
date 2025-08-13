@@ -5,12 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Upload, FileText, Mail, Clock, CheckCircle, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
 
 type DocumentCategory = 'correspondence' | 'drafts';
 
@@ -183,7 +184,8 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
       setIsOpen(false);
       
       // Refresh the documents list
-      queryClient.invalidateQueries({ queryKey: ["matter-documents", matterId] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.matters.documents(matterId, 'correspondence') });
+      queryClient.invalidateQueries({ queryKey: queryKeys.matters.documents(matterId) });
       onUploadSuccess?.();
 
     } catch (error) {
@@ -211,6 +213,9 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Upload Matter Document</DialogTitle>
+          <DialogDescription>
+            Select a file to upload. EML/MSG emails will be parsed and attachments extracted automatically.
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
