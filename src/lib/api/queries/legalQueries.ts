@@ -105,11 +105,12 @@ export const legalQueries = {
   },
 
   getUserAcceptances: async (docIds: string[]) => {
-    if (!docIds.length) return [] as UserLegalAcceptance[];
+    const ids = (docIds || []).filter((id): id is string => !!id);
+    if (!ids.length) return [] as UserLegalAcceptance[];
     const { data, error } = await supabase
       .from("user_legal_acceptances")
       .select("*")
-      .in("document_id", docIds);
+      .in("document_id", ids);
     if (error) throw error;
     return (data || []) as UserLegalAcceptance[];
   },

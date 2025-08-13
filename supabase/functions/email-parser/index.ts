@@ -326,7 +326,8 @@ async function validateParsingRequest(request: ParseEmailRequest, userId: string
   }
   
   const fileExtension = request.fileName.toLowerCase().split('.').pop();
-  if (!fileExtension || !SECURITY_CONFIG.ALLOWED_EXTENSIONS.includes(fileExtension)) {
+  const extWithDot = fileExtension ? `.${fileExtension}` : '';
+  if (!fileExtension || !SECURITY_CONFIG.ALLOWED_EXTENSIONS.includes(extWithDot)) {
     errors.push(`File type not allowed. Allowed: ${SECURITY_CONFIG.ALLOWED_EXTENSIONS.join(', ')}`);
   }
   

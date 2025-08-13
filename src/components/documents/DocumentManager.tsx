@@ -158,7 +158,11 @@ useEffect(() => {
       toast({ title: 'Re-parse requested', description: 'Email metadata parsing started.' });
       await refetchDocs();
     } catch (e: any) {
-      toast({ title: 'Re-parse failed', description: e.message || 'Unable to trigger parsing.', variant: 'destructive' });
+      const msg = (e && (e.message || e.error?.message)) || 'Unable to trigger parsing.';
+      const extra = typeof msg === 'string' && msg.toLowerCase().includes('non-2xx')
+        ? ' Ensure the file is .eml or .msg and under 50MB.'
+        : '';
+      toast({ title: 'Re-parse failed', description: `${msg}${extra}` , variant: 'destructive' });
     }
   };
 

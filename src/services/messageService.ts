@@ -65,7 +65,7 @@ export class MessageService {
     // Fetch all profiles for participants
     const { data: profilesData, error: profilesError } = await (supabase
       .from('profiles') as any)
-      .select('id, first_name, last_name, practice_name, user_id, current_capacity, capacity_last_updated')
+      .select('id, first_name, last_name, practice_name, user_id')
       .in('user_id', Array.from(participantIds));
 
     if (profilesError) throw profilesError;
