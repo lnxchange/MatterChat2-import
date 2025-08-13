@@ -78,3 +78,20 @@ export function useMatterEmails(matterId?: string) {
 
   return { emails, isLoading, isError };
 }
+
+export function useEmailAttachments(matterId: string | undefined, emailDocumentId: string | null | undefined) {
+  const { data } = useMatterDocuments(matterId, "correspondence");
+  const attachments = useMemo(() => {
+    if (!emailDocumentId) return [] as MatterDocument[];
+    return (data || []).filter((d) => d.parent_document_id === emailDocumentId);
+  }, [data, emailDocumentId]);
+  return { attachments };
+}
+
+export function normalizeSubject(subject: string): string {
+  return subject
+    .replace(/^(re\s*:\s*)+/i, "")
+    .replace(/^(fw|fwd)\s*:\s*/i, "")
+    .trim();
+}
+
