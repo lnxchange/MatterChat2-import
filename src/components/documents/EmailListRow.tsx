@@ -106,9 +106,9 @@ export const EmailListRow: React.FC<EmailListRowProps> = ({
                       aria-expanded={showFullRecipients}
                     >
                       <RecipientDisplay
-                        recipients={email.recipientEmails.map((em, i) => ({ email: em, name: email.recipientNames[i] }))}
-                        ccRecipients={(email.ccRecipientEmails || []).map((em, i) => ({ email: em, name: (email.ccRecipientNames || [])[i] }))}
-                        bccRecipients={(email.bccRecipientNames || []).map((name) => ({ name, email: '' }))}
+                        recipients={email.recipientEmails.map((em, i) => ({ email: em, name: email.recipientNames[i] || em }))}
+                        ccRecipients={(email.ccRecipientEmails || []).map((em, i) => ({ email: em, name: (email.ccRecipientNames || [])[i] || em }))}
+                        bccRecipients={(email.bccRecipientEmails || []).map((em, i) => ({ email: em, name: (email.bccRecipientNames || [])[i] || em }))}
                         maxVisible={c.maxVisible || 2}
                         showExpanded={showFullRecipients}
                       />

@@ -50,6 +50,7 @@ function toListItem(doc: MatterDocument): EmailDocumentListItem {
     ccRecipientNames: cc.map((r) => r.name || r.email).filter(Boolean),
     ccRecipientEmails: cc.map((r) => r.email).filter(Boolean),
     bccRecipientNames: bcc.map((r) => r.name || r.email).filter(Boolean),
+    bccRecipientEmails: bcc.map((r) => r.email).filter(Boolean),
     sentDate: sent,
     receivedDate: undefined,
     attachmentCount: doc.attachment_count ?? 0,

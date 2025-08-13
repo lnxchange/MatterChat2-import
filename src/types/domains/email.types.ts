@@ -38,6 +38,7 @@ export interface EmailDocumentListItem {
   ccRecipientNames?: string[];
   ccRecipientEmails?: string[];
   bccRecipientNames?: string[];
+  bccRecipientEmails?: string[];
   sentDate: Date;
   receivedDate?: Date;
   attachmentCount: number;
