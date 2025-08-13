@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { Button } from "@/components/ui/button";
+import { MatterDocumentUpload } from "@/components/MatterDocumentUpload";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { EmailColumnConfig, EmailDocumentListItem } from "@/types/domains/email.types";
 import { useMatterEmails, normalizeSubject } from "@/hooks/queries/useEmails";
@@ -103,14 +104,21 @@ useEffect(() => {
       <ResizablePanelGroup direction="horizontal" className={!disableFullscreenToggle && isFullscreen ? "fixed inset-0 bg-background" : "h-full"}>
         <ResizablePanel defaultSize={60} minSize={30}>
           <div className="h-full flex flex-col">
-            <EmailListToolbar
-              query={query}
-              onQueryChange={setQuery}
-              hasAttachments={hasAttachments}
-              onHasAttachmentsChange={setHasAttachments}
-              groupThreads={groupThreads}
-              onGroupThreadsChange={setGroupThreads}
-            />
+            <div className="flex items-center gap-2 p-0">
+              <div className="flex-1 min-w-0">
+                <EmailListToolbar
+                  query={query}
+                  onQueryChange={setQuery}
+                  hasAttachments={hasAttachments}
+                  onHasAttachmentsChange={setHasAttachments}
+                  groupThreads={groupThreads}
+                  onGroupThreadsChange={setGroupThreads}
+                />
+              </div>
+              {matterId && (
+                <MatterDocumentUpload matterId={matterId} />
+              )}
+            </div>
             <div className="flex-1">
               {isLoading ? (
                 <div className="h-full flex items-center justify-center text-muted-foreground">Loading emails…</div>
