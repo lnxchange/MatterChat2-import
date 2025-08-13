@@ -301,7 +301,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
         </div>
 
         {/* Document surface */}
-        <div className="rounded-md shadow bg-card text-card-foreground p-4">
+        <div className="rounded-md shadow bg-document text-document-foreground p-4">
           {stack.length > 0 ? (
             renderAttachment()
           ) : (

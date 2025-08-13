@@ -8,6 +8,9 @@ import { useMatterEmails, normalizeSubject } from "@/hooks/queries/useEmails";
 import { EmailDocumentList } from "./EmailDocumentList";
 import { DocumentPreview } from "./DocumentPreview";
 import { EmailListToolbar } from "./EmailListToolbar";
+import { useMatterDocuments } from "@/hooks/queries/useMatters";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface DocumentManagerProps {
   matterId?: string;
@@ -89,6 +92,76 @@ useEffect(() => {
     return flattened;
   }, [emails, query, hasAttachments, groupThreads]);
 
+  const { data: docs, refetch: refetchDocs } = useMatterDocuments(matterId, 'correspondence');
+  const { toast } = useToast();
+
+  const getDocById = (id: string) => (docs || []).find((d) => d.id === id);
+
+  const createUrl = async (docId: string) => {
+    const doc = getDocById(docId);
+    if (!doc) return null;
+    const path = doc.folder_path || doc.file_url;
+    const { data, error } = await supabase.storage.from('matter-documents').createSignedUrl(path, 600);
+    if (error) return null;
+    return { url: data.signedUrl, fileName: doc.file_name, doc } as const;
+  };
+
+  const handleOpenOriginal = async (emailId: string) => {
+    const res = await createUrl(emailId);
+    if (res?.url) window.open(res.url, '_blank', 'noopener');
+  };
+
+  const handleDownload = async (emailId: string) => {
+    const res = await createUrl(emailId);
+    if (!res?.url) return;
+    const a = document.createElement('a');
+    a.href = res.url; a.download = res.fileName; a.click();
+  };
+
+  const handleDelete = async (emailId: string) => {
+    const doc = getDocById(emailId);
+    if (!doc) return;
+    const children = (docs || []).filter((d) => d.parent_document_id === emailId);
+    const targetIds = [emailId, ...children.map((c) => c.id)];
+    const files = [doc, ...children]
+      .map((d) => d.folder_path || d.file_url)
+      .filter(Boolean) as string[];
+    const confirmed = window.confirm(children.length
+      ? `Delete email "${doc.file_name}" and ${children.length} attachment(s)?`
+      : `Delete email "${doc.file_name}"?`);
+    if (!confirmed) return;
+    try {
+      if (files.length) await supabase.storage.from('matter-documents').remove(files);
+      await supabase.from('matter_documents').delete().in('id', targetIds);
+      toast({ title: 'Deleted', description: 'Document removed successfully.' });
+      if (selectedId && targetIds.includes(selectedId)) setSelectedId(null);
+      await refetchDocs();
+    } catch (e: any) {
+      toast({ title: 'Delete failed', description: e.message || 'Unable to delete document.', variant: 'destructive' });
+    }
+  };
+
+  const handleReparse = async (emailId: string) => {
+    const res = await createUrl(emailId);
+    if (!res?.url || !matterId) return;
+    try {
+      const { error } = await supabase.functions.invoke('email-parser', {
+        body: {
+          documentId: emailId,
+          fileUrl: res.url,
+          fileName: res.fileName,
+          fileSize: res.doc.file_size || 0,
+          matterId,
+        }
+      });
+      if (error) throw error;
+      toast({ title: 'Re-parse requested', description: 'Email metadata parsing started.' });
+      await refetchDocs();
+    } catch (e: any) {
+      toast({ title: 'Re-parse failed', description: e.message || 'Unable to trigger parsing.', variant: 'destructive' });
+    }
+  };
+
   const selected = useMemo(() => filtered.find(e => e.id === selectedId) || null, [filtered, selectedId]);
 
   return (
@@ -128,6 +201,10 @@ useEffect(() => {
                   selectedEmailId={selectedId}
                   onEmailSelect={setSelectedId}
                   columnConfig={defaultColumns}
+                  onOpenOriginal={handleOpenOriginal}
+                  onDownload={handleDownload}
+                  onDelete={handleDelete}
+                  onReparse={handleReparse}
                 />
               )}
             </div>

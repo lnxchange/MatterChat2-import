@@ -7,6 +7,10 @@ export interface EmailDocumentListProps {
   selectedEmailId: string | null;
   onEmailSelect: (emailId: string) => void;
   columnConfig: EmailColumnConfig;
+  onOpenOriginal: (emailId: string) => void;
+  onDownload: (emailId: string) => void;
+  onDelete: (emailId: string) => void;
+  onReparse: (emailId: string) => void;
 }
 
 export const EmailDocumentList: React.FC<EmailDocumentListProps> = ({
@@ -14,6 +18,10 @@ export const EmailDocumentList: React.FC<EmailDocumentListProps> = ({
   selectedEmailId,
   onEmailSelect,
   columnConfig,
+  onOpenOriginal,
+  onDownload,
+  onDelete,
+  onReparse,
 }) => {
   const [showFullRecipients, setShowFullRecipients] = useState(false);
 
@@ -45,6 +53,10 @@ export const EmailDocumentList: React.FC<EmailDocumentListProps> = ({
               showFullRecipients={showFullRecipients}
               onToggleRecipients={() => setShowFullRecipients((v) => !v)}
               columnConfig={cols}
+              onOpenOriginal={onOpenOriginal}
+              onDownload={onDownload}
+              onDelete={onDelete}
+              onReparse={onReparse}
             />
           ))}
           {emails.length === 0 && (
