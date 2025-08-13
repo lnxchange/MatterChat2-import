@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-
+import { AttachmentUploader } from "@/components/attachments/AttachmentUploader";
 interface MessageDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -13,12 +13,14 @@ interface MessageDialogProps {
   defaultSubject?: string;
   allowCustomSubject?: boolean;
   isSending: boolean;
+  onSendWithAttachments?: (content: string, subject: string, files: File[]) => Promise<void>;
 }
 
 const MessageDialog = ({ 
   isOpen, 
   onClose, 
   onSend, 
+  onSendWithAttachments,
   recipientName, 
   defaultSubject = "",
   allowCustomSubject = true,
@@ -26,19 +28,25 @@ const MessageDialog = ({
 }: MessageDialogProps) => {
   const [messageContent, setMessageContent] = useState("");
   const [subject, setSubject] = useState(defaultSubject);
-
+  const [attachments, setAttachments] = useState<File[]>([]);
   const handleSend = async () => {
     if (!messageContent.trim()) return;
     
-    await onSend(messageContent.trim(), subject.trim());
+    if (onSendWithAttachments && attachments.length > 0) {
+      await onSendWithAttachments(messageContent.trim(), subject.trim(), attachments);
+    } else {
+      await onSend(messageContent.trim(), subject.trim());
+    }
     setMessageContent("");
     setSubject(defaultSubject);
+    setAttachments([]);
     onClose();
   };
 
   const handleClose = () => {
     setMessageContent("");
     setSubject(defaultSubject);
+    setAttachments([]);
     onClose();
   };
 
@@ -76,6 +84,18 @@ const MessageDialog = ({
             />
           </div>
 
+          <div className="space-y-2">
+            <AttachmentUploader
+              onFilesSelected={(files) => setAttachments((prev) => [...prev, ...files])}
+              disabled={isSending}
+            />
+            {attachments.length > 0 && (
+              <div className="text-sm text-muted-foreground">
+                {attachments.length} attachment{attachments.length > 1 ? "s" : ""} selected
+              </div>
+            )}
+          </div>
+
           <div className="flex justify-end gap-4">
             <Button
               variant="outline"
@@ -85,7 +105,7 @@ const MessageDialog = ({
             </Button>
             <Button
               onClick={handleSend}
-              disabled={!messageContent.trim() || isSending}
+              disabled={(!messageContent.trim() && attachments.length === 0) || isSending}
             >
               {isSending ? "Sending..." : "Send Message"}
             </Button>

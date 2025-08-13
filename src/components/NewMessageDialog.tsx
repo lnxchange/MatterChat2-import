@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AttachmentUploader } from "@/components/attachments/AttachmentUploader";
 
 interface User {
   id: string;
@@ -18,6 +19,7 @@ interface NewMessageDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onSend: (messageContent: string, subject: string, recipientUserId: string) => Promise<void>;
+  onSendWithAttachments?: (messageContent: string, subject: string, recipientUserId: string, files: File[]) => Promise<void>;
   users: User[];
   isSending: boolean;
 }
