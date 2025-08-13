@@ -35,6 +35,7 @@ import Terms from "./pages/legal/Terms";
 import Privacy from "./pages/legal/Privacy";
 import AdminLegalDocuments from "./pages/AdminLegalDocuments";
 import LegalAcceptanceGate from "./components/legal/LegalAcceptanceGate";
+import Emails from "./pages/Emails";
 
 const queryClient = new QueryClient();
 
@@ -77,6 +78,8 @@ const App = () => (
               <Route path="/legal/privacy" element={<Privacy />} />
               {/* Legacy redirect for old job-negotiation URLs */}
               <Route path="/job-negotiation/:jobId" element={<RedirectToCorrectNegotiation />} />
+              {/* Email review prototype route */}
+              <Route path="/emails" element={<Emails />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
