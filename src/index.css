@@ -93,11 +93,9 @@
   }
   
   /* Apply letter-spacing to any element using Climate Crisis font */
-  * {
-    &[style*="Climate Crisis"], 
-    &[class*="font-climate"] {
-      letter-spacing: 0.05em !important;
-    }
+  [style*="Climate Crisis"],
+  [class*="font-climate"] {
+    letter-spacing: 0.05em !important;
   }
   
   /* Global Climate Crisis font family rule */
