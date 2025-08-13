@@ -39,10 +39,43 @@ export const DocumentManager: React.FC<DocumentManagerProps> = ({ matterId, view
   const { emails, isLoading } = useMatterEmails(matterId);
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [parsingDocuments, setParsingDocuments] = useState<Set<string>>(new Set());
 
   const [query, setQuery] = useState("");
   const [hasAttachments, setHasAttachments] = useState(false);
   const [groupThreads, setGroupThreads] = useState(true);
+
+  // Real-time subscription for parsing status updates
+  useEffect(() => {
+    if (!matterId) return;
+
+    const channel = supabase
+      .channel(`matter_documents_${matterId}`)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'matter_documents',
+        filter: `matter_id=eq.${matterId}`
+      }, (payload) => {
+        const { new: newDoc } = payload;
+        
+        // Update parsing status
+        if (newDoc.parsing_status === 'in_progress') {
+          setParsingDocuments(prev => new Set(prev).add(newDoc.id));
+        } else if (newDoc.parsing_status === 'completed' || newDoc.parsing_status === 'failed') {
+          setParsingDocuments(prev => {
+            const updated = new Set(prev);
+            updated.delete(newDoc.id);
+            return updated;
+          });
+        }
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [matterId]);
 
 useEffect(() => {
   if (!selectedId && emails.length > 0) {
@@ -145,6 +178,9 @@ useEffect(() => {
   const handleReparse = async (emailId: string) => {
     const res = await createUrl(emailId);
     if (!res?.url || !matterId) return;
+    
+    setParsingDocuments(prev => new Set(prev).add(emailId));
+    
     try {
       const { error } = await supabase.functions.invoke('email-parser', {
         body: {
@@ -160,6 +196,12 @@ useEffect(() => {
       toast({ title: 'Re-parse requested', description: 'Email metadata parsing started.' });
       await refetchDocs();
     } catch (e: any) {
+      setParsingDocuments(prev => {
+        const updated = new Set(prev);
+        updated.delete(emailId);
+        return updated;
+      });
+      
       const msg = (e && (e.message || e.error?.message)) || 'Unable to trigger parsing.';
       const extra = typeof msg === 'string' && msg.toLowerCase().includes('non-2xx')
         ? ' Ensure the file is .eml or .msg and under 50MB.'
@@ -211,6 +253,7 @@ useEffect(() => {
                   onDownload={handleDownload}
                   onDelete={handleDelete}
                   onReparse={handleReparse}
+                  parsingDocuments={parsingDocuments}
                 />
               )}
             </div>
@@ -218,7 +261,12 @@ useEffect(() => {
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={40} minSize={30}>
-          <DocumentPreview email={selected} isFullscreen={isFullscreen} matterId={matterId} />
+          <DocumentPreview 
+            email={selected} 
+            isFullscreen={isFullscreen} 
+            matterId={matterId}
+            parsingStatus={parsingDocuments.has(selected?.id || '') ? 'in_progress' : undefined}
+          />
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>

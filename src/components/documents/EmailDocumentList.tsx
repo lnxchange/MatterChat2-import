@@ -11,6 +11,7 @@ export interface EmailDocumentListProps {
   onDownload: (emailId: string) => void;
   onDelete: (emailId: string) => void;
   onReparse: (emailId: string) => void;
+  parsingDocuments?: Set<string>;
 }
 
 export const EmailDocumentList: React.FC<EmailDocumentListProps> = ({
@@ -22,6 +23,7 @@ export const EmailDocumentList: React.FC<EmailDocumentListProps> = ({
   onDownload,
   onDelete,
   onReparse,
+  parsingDocuments = new Set(),
 }) => {
   const [showFullRecipients, setShowFullRecipients] = useState(false);
 

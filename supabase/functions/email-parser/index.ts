@@ -841,10 +841,12 @@ function parseMsgFile(base64Content: string): EmailMetadata {
       hasAttachments: attachments.length > 0,
       attachments,
       messageId: undefined,
+      sizeBytes: content.length, // Add size calculation
     };
   } catch (error) {
     console.error('Failed to parse .msg file:', error);
     return parseBasicEmailMetadata('message.msg', '');
+  }
   }
 }
 
@@ -1013,6 +1015,25 @@ function parseAttachmentPart(part: string): EmailAttachment | null {
       encoding = encodingMatch[1].trim();
     }
     
+    
+    // Process content based on encoding
+    let processedContent = body.trim();
+    let estimatedSize = body.length;
+    
+    if (encoding.toLowerCase() === 'base64') {
+      processedContent = body.replace(/\s/g, '');
+      estimatedSize = Math.round((processedContent.length * 3) / 4);
+    } else if (encoding.toLowerCase() === 'quoted-printable') {
+      processedContent = decodeQuotedPrintable(body);
+      const base64Content = btoa(processedContent);
+      processedContent = base64Content;
+      estimatedSize = processedContent.length;
+    } else {
+      // For non-encoded content, convert to base64
+      const base64Content = btoa(body);
+      processedContent = base64Content;
+      estimatedSize = body.length;
+    }
     
     return {
       filename,

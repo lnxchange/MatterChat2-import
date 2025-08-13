@@ -10,15 +10,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useDocumentDownload } from "@/hooks/useDocumentDownload";
 import { defaultGuildEnhancements } from "@/types/guild/email";
+import { DocumentParsingProgress } from "./DocumentParsingProgress";
 import { EmailBodyRenderer } from "./EmailBodyRenderer";
 
 export interface DocumentPreviewProps {
   email?: EmailDocumentListItem | null;
   isFullscreen?: boolean;
   matterId?: string;
+  parsingStatus?: 'in_progress' | undefined;
 }
 
-export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFullscreen, matterId }) => {
+export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFullscreen, matterId, parsingStatus }) => {
   const [stack, setStack] = useState<Array<{ id: string; name: string; mime?: string }>>([]);
 
   const activeId = stack.length > 0 ? stack[stack.length - 1].id : email?.id;
