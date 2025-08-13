@@ -345,6 +345,31 @@ if (fileName.toLowerCase().endsWith('.eml')) {
       }
     }, clientIP, userAgent, 10);
 
+    // Record processing event (best-effort)
+    try {
+      const ext = fileName.toLowerCase().endsWith('.eml') ? 'eml' : (fileName.toLowerCase().endsWith('.msg') ? 'msg' : 'unknown');
+      const toCount = (metadata.to || '').split(/,|;/).map(s => s.trim()).filter(Boolean).length;
+      const ccCount = (metadata.cc || '').split(/,|;/).map(s => s.trim()).filter(Boolean).length;
+      const bccCount = (metadata.bcc || '').split(/,|;/).map(s => s.trim()).filter(Boolean).length;
+      const senderMatch = (metadata.from || '').match(/<([^>]+)>/);
+      const senderEmail = senderMatch ? senderMatch[1] : (metadata.from || '').split(/\s+/).find(p => p.includes('@')) || null;
+      await __sb
+        ?.from('email_processing_events')
+        .insert({
+          document_id: documentId,
+          matter_id: matterId,
+          attachment_count_extracted: metadata.attachmentCount || 0,
+          recipient_to_count: toCount,
+          recipient_cc_count: ccCount,
+          recipient_bcc_count: bccCount,
+          parsing_success: true,
+          processing_notes: JSON.stringify({ subject: metadata.subject, parsed_from: ext }),
+          created_by_user_id: userId
+        });
+    } catch (e) {
+      console.warn('Failed to log email_processing_events (success case):', e);
+    }
+
     return new Response(JSON.stringify({
       success: true,
       metadata,
@@ -386,6 +411,25 @@ if (fileName.toLowerCase().endsWith('.eml')) {
       ip: clientIP,
       userAgent
     }, clientIP, userAgent, 50);
+
+    // Record failure processing event (best-effort)
+    try {
+      await __sb
+        ?.from('email_processing_events')
+        .insert({
+          document_id: __docId,
+          matter_id: __matterId,
+          attachment_count_extracted: 0,
+          recipient_to_count: 0,
+          recipient_cc_count: 0,
+          recipient_bcc_count: 0,
+          parsing_success: false,
+          processing_notes: msg.substring(0, 500),
+          created_by_user_id: null
+        });
+    } catch (e) {
+      console.warn('Failed to log email_processing_events (error case):', e);
+    }
 
     return createSecureErrorResponse(msg, status);
   }
@@ -610,6 +654,8 @@ function parseEmlFile(content: string): EmailMetadata {
   
   let from = '';
   let to = '';
+  let cc = '';
+  let bcc = '';
   let subject = '';
   let date = '';
   let messageId = '';
@@ -617,15 +663,20 @@ function parseEmlFile(content: string): EmailMetadata {
   
   for (const line of lines) {
     const cleanLine = line.trim();
-    if (cleanLine.toLowerCase().startsWith('from:')) {
+    const lower = cleanLine.toLowerCase();
+    if (lower.startsWith('from:')) {
       from = cleanEmailHeader(cleanLine.substring(5));
-    } else if (cleanLine.toLowerCase().startsWith('to:')) {
+    } else if (lower.startsWith('to:')) {
       to = cleanEmailHeader(cleanLine.substring(3));
-    } else if (cleanLine.toLowerCase().startsWith('subject:')) {
+    } else if (lower.startsWith('cc:')) {
+      cc = cleanEmailHeader(cleanLine.substring(3));
+    } else if (lower.startsWith('bcc:')) {
+      bcc = cleanEmailHeader(cleanLine.substring(4));
+    } else if (lower.startsWith('subject:')) {
       subject = cleanEmailHeader(cleanLine.substring(8));
-    } else if (cleanLine.toLowerCase().startsWith('date:')) {
+    } else if (lower.startsWith('date:')) {
       date = parseEmailDate(cleanLine.substring(5));
-    } else if (cleanLine.toLowerCase().startsWith('message-id:')) {
+    } else if (lower.startsWith('message-id:')) {
       messageId = cleanEmailHeader(cleanLine.substring(11));
     }
   }
@@ -637,6 +688,8 @@ function parseEmlFile(content: string): EmailMetadata {
   return {
     from,
     to,
+    cc,
+    bcc,
     subject,
     date,
     messageId,

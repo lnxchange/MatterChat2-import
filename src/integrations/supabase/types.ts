@@ -540,6 +540,69 @@ export type Database = {
         }
         Relationships: []
       }
+      email_processing_events: {
+        Row: {
+          attachment_count_extracted: number
+          compliance_flags: Json
+          created_by_user_id: string | null
+          document_id: string
+          id: string
+          matter_id: string | null
+          parsing_success: boolean
+          privilege_indicators: Json
+          processed_at: string
+          processing_notes: string | null
+          recipient_bcc_count: number
+          recipient_cc_count: number
+          recipient_to_count: number
+        }
+        Insert: {
+          attachment_count_extracted?: number
+          compliance_flags?: Json
+          created_by_user_id?: string | null
+          document_id: string
+          id?: string
+          matter_id?: string | null
+          parsing_success?: boolean
+          privilege_indicators?: Json
+          processed_at?: string
+          processing_notes?: string | null
+          recipient_bcc_count?: number
+          recipient_cc_count?: number
+          recipient_to_count?: number
+        }
+        Update: {
+          attachment_count_extracted?: number
+          compliance_flags?: Json
+          created_by_user_id?: string | null
+          document_id?: string
+          id?: string
+          matter_id?: string | null
+          parsing_success?: boolean
+          privilege_indicators?: Json
+          processed_at?: string
+          processing_notes?: string | null
+          recipient_bcc_count?: number
+          recipient_cc_count?: number
+          recipient_to_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_epe_document"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "matter_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_epe_matter"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "matters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expense_approvals: {
         Row: {
           approval_date: string
