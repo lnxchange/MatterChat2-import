@@ -105,63 +105,7 @@ function parseEmailBody(content: string): { htmlBody: string | null; textBody: s
   console.log('Content-Type:', contentType);
   
   if (contentType.includes('multipart/')) {
-    // Extract boundary
-    const boundaryMatch = contentType.match(/boundary=["']?([^"'\r\n;]+)["']?/i);
-    if (!boundaryMatch) {
-      console.log('No boundary found in multipart');
-      return { htmlBody: null, textBody: null };
-    }
-    
-    const boundary = boundaryMatch[1];
-    console.log('Using boundary:', boundary);
-    
-    // Split on boundary
-    const parts = bodyContent.split(new RegExp(`--${boundary.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g'));
-    console.log('Found parts:', parts.length);
-    
-    let htmlBody = null;
-    let textBody = null;
-    
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i].trim();
-      if (!part || part === '--' || part === '') continue;
-      
-      console.log(`Processing part ${i}, length:`, part.length);
-      
-      const partHeaderEnd = part.indexOf('\r\n\r\n');
-      if (partHeaderEnd === -1) {
-        const partHeaderEndLF = part.indexOf('\n\n');
-        if (partHeaderEndLF === -1) continue;
-        
-        const partHeaders = part.substring(0, partHeaderEndLF);
-        const partBody = part.substring(partHeaderEndLF + 2);
-        
-        console.log('Part headers (LF):', partHeaders.substring(0, 200));
-        
-        if (/Content-Type:\s*text\/html/i.test(partHeaders)) {
-          htmlBody = decodeEmailContent(partBody.trim(), partHeaders);
-          console.log('Found HTML body, length:', htmlBody?.length);
-        } else if (/Content-Type:\s*text\/plain/i.test(partHeaders)) {
-          textBody = decodeEmailContent(partBody.trim(), partHeaders);
-          console.log('Found text body, length:', textBody?.length);
-        }
-      } else {
-        const partHeaders = part.substring(0, partHeaderEnd);
-        const partBody = part.substring(partHeaderEnd + 4);
-        
-        console.log('Part headers (CRLF):', partHeaders.substring(0, 200));
-        
-        if (/Content-Type:\s*text\/html/i.test(partHeaders)) {
-          htmlBody = decodeEmailContent(partBody.trim(), partHeaders);
-          console.log('Found HTML body, length:', htmlBody?.length);
-        } else if (/Content-Type:\s*text\/plain/i.test(partHeaders)) {
-          textBody = decodeEmailContent(partBody.trim(), partHeaders);
-          console.log('Found text body, length:', textBody?.length);
-        }
-      }
-    }
-    
-    return { htmlBody, textBody };
+    return parseMultipartContent(bodyContent, contentType);
   } else if (contentType.includes('text/html')) {
     console.log('Single HTML part');
     return { htmlBody: decodeEmailContent(bodyContent, headers), textBody: null };
@@ -171,6 +115,105 @@ function parseEmailBody(content: string): { htmlBody: string | null; textBody: s
   }
   
   console.log('Unknown content type, returning empty');
+  return { htmlBody: null, textBody: null };
+}
+
+function parseMultipartContent(bodyContent: string, contentType: string): { htmlBody: string | null; textBody: string | null } {
+  // Extract boundary
+  const boundaryMatch = contentType.match(/boundary=["']?([^"'\r\n;]+)["']?/i);
+  if (!boundaryMatch) {
+    console.log('No boundary found in multipart');
+    return { htmlBody: null, textBody: null };
+  }
+  
+  const boundary = boundaryMatch[1];
+  console.log('Using boundary:', boundary);
+  
+  // Split on boundary - handle both --boundary and boundary patterns
+  const boundaryPattern = new RegExp(`--${boundary.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g');
+  const parts = bodyContent.split(boundaryPattern);
+  console.log('Found parts:', parts.length);
+  
+  let htmlBody = null;
+  let textBody = null;
+  
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i].trim();
+    if (!part || part === '--' || part === '' || part.startsWith('--')) continue;
+    
+    console.log(`Processing part ${i}, length:`, part.length);
+    
+    // Handle nested multipart content
+    if (part.includes('Content-Type: multipart/')) {
+      console.log('Found nested multipart content');
+      const nestedResult = parseNestedMultipart(part);
+      if (nestedResult.htmlBody) htmlBody = nestedResult.htmlBody;
+      if (nestedResult.textBody) textBody = nestedResult.textBody;
+      continue;
+    }
+    
+    const result = parseEmailPart(part);
+    if (result.htmlBody) htmlBody = result.htmlBody;
+    if (result.textBody) textBody = result.textBody;
+  }
+  
+  return { htmlBody, textBody };
+}
+
+function parseNestedMultipart(content: string): { htmlBody: string | null; textBody: string | null } {
+  // Find nested boundary
+  const nestedBoundaryMatch = content.match(/boundary=["']?([^"'\r\n;]+)["']?/i);
+  if (!nestedBoundaryMatch) {
+    console.log('No nested boundary found');
+    return { htmlBody: null, textBody: null };
+  }
+  
+  const nestedBoundary = nestedBoundaryMatch[1];
+  console.log('Using nested boundary:', nestedBoundary);
+  
+  // Find where the nested content starts (after headers)
+  const nestedHeaderEnd = content.indexOf('\r\n\r\n');
+  if (nestedHeaderEnd === -1) {
+    const nestedHeaderEndLF = content.indexOf('\n\n');
+    if (nestedHeaderEndLF === -1) return { htmlBody: null, textBody: null };
+    
+    const nestedContent = content.substring(nestedHeaderEndLF + 2);
+    return parseMultipartContent(nestedContent, `multipart/alternative; boundary="${nestedBoundary}"`);
+  }
+  
+  const nestedContent = content.substring(nestedHeaderEnd + 4);
+  return parseMultipartContent(nestedContent, `multipart/alternative; boundary="${nestedBoundary}"`);
+}
+
+function parseEmailPart(part: string): { htmlBody: string | null; textBody: string | null } {
+  // Find headers and body in this part
+  const partHeaderEnd = part.indexOf('\r\n\r\n');
+  let partHeaders: string;
+  let partBody: string;
+  
+  if (partHeaderEnd === -1) {
+    const partHeaderEndLF = part.indexOf('\n\n');
+    if (partHeaderEndLF === -1) return { htmlBody: null, textBody: null };
+    
+    partHeaders = part.substring(0, partHeaderEndLF);
+    partBody = part.substring(partHeaderEndLF + 2);
+  } else {
+    partHeaders = part.substring(0, partHeaderEnd);
+    partBody = part.substring(partHeaderEnd + 4);
+  }
+  
+  console.log('Part headers:', partHeaders.substring(0, 200));
+  
+  if (/Content-Type:\s*text\/html/i.test(partHeaders)) {
+    const htmlBody = decodeEmailContent(partBody.trim(), partHeaders);
+    console.log('Found HTML body, length:', htmlBody?.length);
+    return { htmlBody, textBody: null };
+  } else if (/Content-Type:\s*text\/plain/i.test(partHeaders)) {
+    const textBody = decodeEmailContent(partBody.trim(), partHeaders);
+    console.log('Found text body, length:', textBody?.length);
+    return { htmlBody: null, textBody };
+  }
+  
   return { htmlBody: null, textBody: null };
 }
 
