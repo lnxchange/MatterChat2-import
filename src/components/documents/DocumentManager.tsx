@@ -12,6 +12,7 @@ import { useMatterDocuments } from "@/hooks/queries/useMatters";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { defaultGuildEnhancements } from "@/types/guild/email";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface DocumentManagerProps {
   matterId?: string;
@@ -40,6 +41,7 @@ export const DocumentManager: React.FC<DocumentManagerProps> = ({ matterId, view
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [parsingDocuments, setParsingDocuments] = useState<Set<string>>(new Set());
+  const queryClient = useQueryClient();
 
   const [query, setQuery] = useState("");
   const [hasAttachments, setHasAttachments] = useState(false);
@@ -68,6 +70,11 @@ export const DocumentManager: React.FC<DocumentManagerProps> = ({ matterId, view
             updated.delete(newDoc.id);
             return updated;
           });
+          
+          // Refresh the query when parsing completes to update attachment counts and content
+          setTimeout(() => {
+            queryClient.invalidateQueries({ queryKey: ['matter-emails', matterId] });
+          }, 1000);
         }
       })
       .subscribe();

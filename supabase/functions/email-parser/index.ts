@@ -1061,10 +1061,57 @@ async function processAttachments(
   supabase: any
 ): Promise<string[]> {
   const attachmentDocuments: string[] = [];
+  
+  // First, clean up existing attachments for this parent document to prevent duplicates
+  console.log(`Cleaning up existing attachments for parent document: ${parentDocumentId}`);
+  const { data: existingAttachments } = await supabase
+    .from('matter_documents')
+    .select('id, folder_path')
+    .eq('parent_document_id', parentDocumentId);
+  
+  if (existingAttachments && existingAttachments.length > 0) {
+    // Delete storage files
+    const filePaths = existingAttachments.map(att => att.folder_path).filter(Boolean);
+    if (filePaths.length > 0) {
+      await supabase.storage.from('matter-documents').remove(filePaths);
+    }
+    
+    // Delete database records
+    const { error: deleteError } = await supabase
+      .from('matter_documents')
+      .delete()
+      .eq('parent_document_id', parentDocumentId);
+    
+    if (deleteError) {
+      console.error('Failed to delete existing attachments:', deleteError);
+    } else {
+      console.log(`Deleted ${existingAttachments.length} existing attachments`);
+    }
+  }
+  
+  // Filter out invalid attachments
+  const validAttachments = attachments.filter(attachment => {
+    // Skip empty or malformed attachments
+    if (!attachment.filename || !attachment.content || attachment.size === 0) {
+      console.log('Skipping empty attachment:', attachment.filename);
+      return false;
+    }
+    
+    // Skip embedded email messages unless they're actually files
+    if (attachment.contentType === 'message/rfc822' && !attachment.filename.includes('.')) {
+      console.log('Skipping embedded email message:', attachment.filename);
+      return false;
+    }
+    
+    return true;
+  });
+  
+  console.log(`Processing ${validAttachments.length} valid attachments out of ${attachments.length} total`);
+  
   let totalSize = 0;
   
   // Validate total attachment size
-  for (const attachment of attachments) {
+  for (const attachment of validAttachments) {
     totalSize += attachment.size;
   }
   
@@ -1072,7 +1119,7 @@ async function processAttachments(
     throw new Error(`Total attachment size exceeds limit (${totalSize} bytes)`);
   }
   
-  for (const attachment of attachments) {
+  for (const attachment of validAttachments) {
     try {
       // Create unique filename
       const timestamp = Date.now();
