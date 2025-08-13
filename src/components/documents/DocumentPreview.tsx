@@ -1,13 +1,15 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import DOMPurify from "dompurify";
 import { EmailDocumentListItem } from "@/types/domains/email.types";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Paperclip, ArrowLeft, Download, ExternalLink } from "lucide-react";
+import { Paperclip, ArrowLeft, Download, ExternalLink, Trash } from "lucide-react";
 import { useEmailAttachments } from "@/hooks/queries/useEmails";
 import { useMatterDocuments } from "@/hooks/queries/useMatters";
 import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { useDocumentDownload } from "@/hooks/useDocumentDownload";
 
 export interface DocumentPreviewProps {
   email?: EmailDocumentListItem | null;

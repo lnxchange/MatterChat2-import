@@ -37,6 +37,10 @@
     --ring: var(--gatsby);                      /* Gold focus rings */
     --radius: 0.5rem;
     
+    /* Document surface tokens (force a white page surface) */
+    --document: 0 0% 100%;
+    --document-foreground: var(--deco);
+    
     /* Brand-specific variants for enhanced visual interest */
     --primary-light: 194 42% 45%;               /* Lighter parlour */
     --primary-dark: 194 42% 25%;                /* Darker parlour */
@@ -92,17 +96,7 @@
     @apply text-foreground;
   }
   
-  /* Apply letter-spacing to any element using Climate Crisis font */
-  [style*="Climate Crisis"],
-  [class*="font-climate"] {
-    letter-spacing: 0.05em !important;
-  }
-  
-  /* Global Climate Crisis font family rule */
-  [style*="font-family: 'Climate Crisis'"],
-  [style*="font-family:Climate Crisis"] {
-    letter-spacing: 0.05em !important;
-  }
+  /* Removed complex attribute selectors to avoid PostCSS parsing issues */
 }
 
 @layer components {
@@ -124,12 +118,24 @@
 
   /* Interactive link styles with brand colors */
   .link-elegant {
-    @apply relative inline-block text-parlour transition-colors duration-200;
-    @apply after:content-[''] after:absolute after:w-full after:scale-x-0 after:h-0.5;
-    @apply after:bottom-0 after:left-0 after:bg-gatsby after:origin-bottom-right;
-    @apply after:transition-transform after:duration-300;
-    @apply hover:text-gatsby hover:after:scale-x-100 hover:after:origin-bottom-left;
+    position: relative;
+    color: hsl(var(--parlour));
+    transition: color 0.2s ease-in-out;
   }
+  .link-elegant::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    transform: scaleX(0);
+    height: 2px;
+    bottom: 0;
+    left: 0;
+    background: hsl(var(--gatsby));
+    transform-origin: bottom right;
+    transition: transform 0.3s ease;
+  }
+  .link-elegant:hover { color: hsl(var(--gatsby)); }
+  .link-elegant:hover::after { transform: scaleX(1); transform-origin: bottom left; }
 
   /* Card variations with brand colors */
   .card-elegant {
