@@ -64,6 +64,7 @@ const MemberProfile = () => {
   }, [user, userId, navigate]);
 
   const loadMemberProfile = async () => {
+    console.log('Loading member profile for userId:', userId);
     try {
       // First try with user_id (for auth user links)
       let { data, error } = await supabase

@@ -26,18 +26,6 @@ const JobResponseCard = ({
 }: JobResponseCardProps) => {
   const navigate = useNavigate();
   
-  const getDisplayName = () => {
-    const { first_name, last_name, display_name, practice_name, email } = response.profiles;
-    
-    if (first_name || last_name) {
-      return `${first_name || ''} ${last_name || ''}`.trim();
-    }
-    
-    if (display_name) return display_name;
-    if (practice_name) return practice_name;
-    if (email) return email.split('@')[0];
-    return 'Anonymous User';
-  };
   
   const getFallbackText = () => {
     const { first_name, last_name, practice_name, email } = response.profiles;
@@ -52,10 +40,12 @@ const JobResponseCard = ({
   };
 
   const handleProfileClick = () => {
-    if (response.profiles.user_id) {
-      navigate(`/members/${response.profiles.user_id}`);
+    const userId = getProfileLink(response.profiles);
+    console.log('Profile click - userId:', userId, 'profiles:', response.profiles);
+    if (userId) {
+      navigate(`/members/${userId}`);
     } else {
-      onViewProfile(response);
+      console.warn('No user_id found for profile navigation');
     }
   };
   return (
@@ -65,7 +55,7 @@ const JobResponseCard = ({
           <div className="flex items-start gap-3">
             <ProfileImage
               src={response.profiles.profile_picture}
-              alt={`${getDisplayName()} profile picture`}
+              alt={`${getDisplayName(response.profiles)} profile picture`}
               fallbackText={getFallbackText()}
               size="md"
               onClick={handleProfileClick}
@@ -76,13 +66,13 @@ const JobResponseCard = ({
                   onClick={handleProfileClick}
                   className="text-left hover:text-primary transition-colors"
                 >
-                  {getDisplayName()}
+                  {getDisplayName(response.profiles)}
                 </button>
               </CardTitle>
-              <CardDescription>
-                <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span>Latest: {new Date(response.created_at).toLocaleDateString()}</span>
-                </div>
+              <div className="space-y-1">
+                <span className="text-sm text-muted-foreground">
+                  Latest: {new Date(response.created_at).toLocaleDateString()}
+                </span>
                 <div className="flex flex-wrap items-center gap-2">
                   {response.threadCount && response.threadCount > 1 && (
                     <Badge variant="outline" className="text-xs">
@@ -94,7 +84,7 @@ const JobResponseCard = ({
                     Current Position
                   </Badge>
                 </div>
-              </CardDescription>
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
