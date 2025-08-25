@@ -97,6 +97,42 @@ export const acceptJobAsIs = async (jobId: string, lawyerId: string, responseId?
     }
 
     console.log('Job acceptance finalized successfully, matter ID:', matterId);
+
+    // Send notification to job poster about acceptance
+    try {
+      const { data: posterProfile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('user_id', job.posted_by)
+        .single();
+
+      if (posterProfile) {
+        await supabase
+          .from('notifications')
+          .insert({
+            user_id: posterProfile.id,
+            title: 'Job Response Accepted',
+            content: `Your job "${job.job_title}" has been accepted by ${lawyerProfile.first_name} ${lawyerProfile.last_name}. The matter has been created.`,
+            type: 'response_accepted',
+            related_id: matterId
+          });
+      } else {
+        // Fallback: try with auth user ID
+        await supabase
+          .from('notifications')
+          .insert({
+            user_id: job.posted_by,
+            title: 'Job Response Accepted',
+            content: `Your job "${job.job_title}" has been accepted. The matter has been created.`,
+            type: 'response_accepted',
+            related_id: matterId
+          });
+      }
+    } catch (notificationError) {
+      console.error('Error sending acceptance notification:', notificationError);
+      // Don't fail the acceptance if notification fails
+    }
+
     return { success: true, matterId };
     
   } catch (error) {
@@ -119,6 +155,69 @@ export const acceptJobResponse = async (responseId: string, userId: string) => {
     }
 
     console.log('Job acceptance finalized successfully, matter ID:', matterId);
+
+    // Send notification to job poster about acceptance
+    try {
+      // Get the response and lawyer details
+      const { data: response } = await supabase
+        .from('job_responses')
+        .select('job_id, lawyer_id')
+        .eq('id', responseId)
+        .single();
+
+      if (response) {
+        // Get job details
+        const { data: job } = await supabase
+          .from('jobs')
+          .select('posted_by, job_title')
+          .eq('id', response.job_id)
+          .single();
+
+        // Get lawyer details
+        const { data: lawyer } = await supabase
+          .from('profiles')
+          .select('first_name, last_name')
+          .eq('id', response.lawyer_id)
+          .single();
+
+        if (job) {
+          const { data: posterProfile } = await supabase
+            .from('profiles')
+            .select('id')
+            .eq('user_id', job.posted_by)
+            .single();
+
+          const lawyerName = lawyer ? `${lawyer.first_name} ${lawyer.last_name}` : 'a lawyer';
+
+          if (posterProfile) {
+            await supabase
+              .from('notifications')
+              .insert({
+                user_id: posterProfile.id,
+                title: 'Job Response Accepted',
+                content: `Your job "${job.job_title}" has been accepted by ${lawyerName}. The matter has been created.`,
+                type: 'response_accepted',
+                related_id: matterId
+              });
+          } else {
+            // Fallback: try with auth user ID
+            await supabase
+              .from('notifications')
+              .insert({
+                user_id: job.posted_by,
+                title: 'Job Response Accepted',
+                content: `Your job "${job.job_title}" has been accepted. The matter has been created.`,
+                type: 'response_accepted',
+                related_id: matterId
+              });
+          }
+        }
+      }
+    } catch (notificationError) {
+      console.error('Error sending acceptance notification:', notificationError);
+      // Don't fail the acceptance if notification fails
+    }
+
     return { id: matterId };
     
   } catch (error) {
@@ -237,15 +336,35 @@ export const submitCounterOffer = async (
   if (recipientId) {
     const changesSummary = formatChangeForNotification(changes);
 
-    await supabase
-      .from("notifications")
-      .insert([{
-        user_id: recipientId,  // This is actually a profile ID based on schema
-        title: "Counter Offer Received",
-        content: `${profile.first_name} ${profile.last_name} has sent a counter offer for "${job.job_title}". Changes: ${changesSummary || "Terms updated"}. Round ${newNegotiationRound}.`,
-        type: "counter_offer",
-        related_id: jobId
-      }]);
+    try {
+      await supabase
+        .from("notifications")
+        .insert([{
+          user_id: recipientId,  // This is actually a profile ID based on schema
+          title: "Counter Offer Received",
+          content: `${profile.first_name} ${profile.last_name} has sent a counter offer for "${job.job_title}". Changes: ${changesSummary || "Terms updated"}. Round ${newNegotiationRound}.`,
+          type: "counter_offer",
+          related_id: jobId
+        }]);
+    } catch (notificationError) {
+      console.error('Error sending counter offer notification to profile ID:', notificationError);
+      // Fallback: try with auth user ID if this was for the job poster
+      if (!isJobPosterCountering) {
+        try {
+          await supabase
+            .from("notifications")
+            .insert([{
+              user_id: job.posted_by,
+              title: "Counter Offer Received",
+              content: `${profile.first_name} ${profile.last_name} has sent a counter offer for "${job.job_title}". Changes: ${changesSummary || "Terms updated"}. Round ${newNegotiationRound}.`,
+              type: "counter_offer",
+              related_id: jobId
+            }]);
+        } catch (fallbackError) {
+          console.error('Error sending fallback notification:', fallbackError);
+        }
+      }
+    }
   }
 };
 

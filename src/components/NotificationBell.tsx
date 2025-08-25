@@ -35,7 +35,8 @@ const NotificationBell = () => {
       const profileId = await getUserProfileId();
       if (!profileId) return null;
       
-      return supabase
+      // Subscribe to both profile ID and auth user ID channels
+      const channel = supabase
         .channel('notifications-changes')
         .on(
           'postgres_changes',
@@ -49,7 +50,21 @@ const NotificationBell = () => {
             fetchNotifications();
           }
         )
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'notifications',
+            filter: `user_id=eq.${user.id}`
+          },
+          () => {
+            fetchNotifications();
+          }
+        )
         .subscribe();
+        
+      return channel;
     };
 
     let channel: any = null;
@@ -77,10 +92,11 @@ const NotificationBell = () => {
       const profileId = await getUserProfileId();
       if (!profileId) return;
 
+      // Fetch notifications for both profile ID and auth user ID to handle mixed ID types
       const { data, error } = await supabase
         .from('notifications')
         .select('*')
-        .eq('user_id', profileId)
+        .in('user_id', [profileId, user.id])
         .order('created_at', { ascending: false })
         .limit(20);
 
@@ -121,10 +137,11 @@ const NotificationBell = () => {
       const profileId = await getUserProfileId();
       if (!profileId) return;
 
+      // Mark all notifications as read for both profile ID and auth user ID
       const { error } = await supabase
         .from('notifications')
         .update({ read_at: new Date().toISOString() })
-        .eq('user_id', profileId)
+        .in('user_id', [profileId, user.id])
         .is('read_at', null);
 
       if (error) throw error;
@@ -172,8 +189,8 @@ const NotificationBell = () => {
         navigate(`/jobs/${notification.related_id}`);
       }
     } else if (notification.type === 'response_accepted' && notification.related_id) {
-      // For matter-related notifications, navigate to the original job
-      navigate(`/jobs`);
+      // Navigate to the matter if related_id exists, otherwise go to jobs
+      navigate(`/matters/${notification.related_id}`);
     } else if (notification.type === 'new_message') {
       // Navigate to messages page for new message notifications
       navigate('/messages');
