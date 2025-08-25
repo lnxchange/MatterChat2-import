@@ -80,7 +80,7 @@ export const MatterQueries = {
     if (participantProfileIds.length > 0) {
       const { data: profilesData } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name, email, practice_areas, profile_picture")
+        .select("id, user_id, first_name, last_name, email, practice_areas, profile_picture, practice_name")
         .in("id", participantProfileIds);
       (profilesData || []).forEach((p: any) => {
         profilesMap[p.id] = p;
@@ -95,11 +95,13 @@ export const MatterQueries = {
       joined_via_job_id: mp.joined_via_job_id,
       profiles: profilesMap[mp.lawyer_profile_id] || {
         id: mp.lawyer_profile_id,
+        user_id: '',
         first_name: '',
         last_name: '',
         email: '',
         practice_areas: [],
-        profile_picture: ''
+        profile_picture: '',
+        practice_name: ''
       }
     }));
 

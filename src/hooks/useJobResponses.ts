@@ -100,7 +100,7 @@ const useJobResponses = (jobId: string | undefined) => {
       if (lawyerIds.size > 0) {
         const { data: profilesData } = await supabase
           .from('profiles')
-          .select('id, user_id, first_name, last_name, practice_areas, rating_score, review_count, practice_description')
+          .select('id, user_id, first_name, last_name, practice_areas, rating_score, review_count, practice_description, profile_picture, display_name, practice_name, email')
           .in('id', Array.from(lawyerIds));
         (profilesData || []).forEach((p: any) => {
           profilesMap[p.id] = p;
@@ -147,7 +147,11 @@ const useJobResponses = (jobId: string | undefined) => {
             practice_areas: [],
             rating_score: 0,
             review_count: 0,
-            practice_description: ''
+            practice_description: '',
+            profile_picture: '',
+            display_name: '',
+            practice_name: '',
+            email: ''
           }
         };
 
@@ -177,7 +181,11 @@ const useJobResponses = (jobId: string | undefined) => {
             practice_areas: [],
             rating_score: 0,
             review_count: 0,
-            practice_description: ''
+            practice_description: '',
+            profile_picture: '',
+            display_name: '',
+            practice_name: '',
+            email: ''
           }
         };
         const processedResponse = {

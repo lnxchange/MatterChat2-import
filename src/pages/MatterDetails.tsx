@@ -62,11 +62,13 @@ interface MatterData {
     joined_via_job_id: string;
     profiles: {
       id: string;
+      user_id: string;
       first_name: string;
       last_name: string;
       email: string;
       practice_areas: string[];
       profile_picture?: string;
+      practice_name?: string;
     };
   }>;
 }
@@ -416,7 +418,16 @@ const MatterDetails = () => {
                       </Avatar>
                       <div className="flex-1">
                         <div className="font-medium">
-                          {participant.profiles.first_name || 'Unknown'} {participant.profiles.last_name || 'User'}
+                          {participant.profiles.user_id ? (
+                            <Link
+                              to={`/members/${participant.profiles.user_id}`}
+                              className="hover:text-primary transition-colors"
+                            >
+                              {participant.profiles.first_name || 'Unknown'} {participant.profiles.last_name || 'User'}
+                            </Link>
+                          ) : (
+                            <span>{participant.profiles.first_name || 'Unknown'} {participant.profiles.last_name || 'User'}</span>
+                          )}
                         </div>
                         <div className="text-sm text-muted-foreground">
                           {participant.role === 'lead_lawyer' ? 'Lead Lawyer' : 'Contributing Lawyer'}

@@ -33,6 +33,10 @@ export interface JobResponse {
     rating_score: number;
     review_count: number;
     practice_description: string;
+    profile_picture?: string;
+    display_name?: string;
+    practice_name?: string;
+    email?: string;
   };
 }
 

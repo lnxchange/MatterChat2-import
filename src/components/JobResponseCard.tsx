@@ -9,6 +9,8 @@ import TimelineSection from "./job-response/TimelineSection";
 import NegotiationHistorySection from "./job-response/NegotiationHistorySection";
 import ResponseActionsSection from "./job-response/ResponseActionsSection";
 import LawyerInfoSection from "./job-response/LawyerInfoSection";
+import { ProfileImage } from "@/components/ProfileImage";
+import { useNavigate } from "react-router-dom";
 
 const JobResponseCard = ({
   response,
@@ -21,26 +23,78 @@ const JobResponseCard = ({
   processingResponse,
   onFinalizeJob
 }: JobResponseCardProps) => {
+  const navigate = useNavigate();
+  
+  const getDisplayName = () => {
+    const { first_name, last_name, display_name, practice_name, email } = response.profiles;
+    
+    if (first_name || last_name) {
+      return `${first_name || ''} ${last_name || ''}`.trim();
+    }
+    
+    if (display_name) return display_name;
+    if (practice_name) return practice_name;
+    if (email) return email.split('@')[0];
+    return 'Anonymous User';
+  };
+  
+  const getFallbackText = () => {
+    const { first_name, last_name, practice_name, email } = response.profiles;
+    
+    if (first_name || last_name) {
+      return `${first_name || ''} ${last_name || ''}`.trim();
+    }
+    
+    if (practice_name) return practice_name;
+    if (email) return email;
+    return 'Anonymous User';
+  };
+
+  const handleProfileClick = () => {
+    if (response.profiles.user_id) {
+      navigate(`/members/${response.profiles.user_id}`);
+    } else {
+      onViewProfile(response.profiles.id);
+    }
+  };
   return (
     <Card key={response.id} className="border-l-4 border-l-primary animate-fade-in">
       <CardHeader>
         <div className="flex items-start justify-between">
-          <div>
-            <CardTitle className="text-lg">
-              {response.profiles.first_name} {response.profiles.last_name}
-            </CardTitle>
-            <CardDescription className="flex items-center gap-2">
-              <span>Latest: {new Date(response.created_at).toLocaleDateString()}</span>
-              {response.threadCount && response.threadCount > 1 && (
-                <Badge variant="outline" className="text-xs">
-                  <History className="h-3 w-3 mr-1" />
-                  {response.threadCount} exchanges
-                </Badge>
-              )}
-              <Badge variant="secondary" className="text-xs">
-                Current Position
-              </Badge>
-            </CardDescription>
+          <div className="flex items-start gap-3">
+            <ProfileImage
+              src={response.profiles.profile_picture}
+              alt={`${getDisplayName()} profile picture`}
+              fallbackText={getFallbackText()}
+              size="md"
+              onClick={handleProfileClick}
+            />
+            <div>
+              <CardTitle className="text-lg">
+                <button
+                  onClick={handleProfileClick}
+                  className="text-left hover:text-primary transition-colors"
+                >
+                  {getDisplayName()}
+                </button>
+              </CardTitle>
+              <CardDescription>
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span>Latest: {new Date(response.created_at).toLocaleDateString()}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {response.threadCount && response.threadCount > 1 && (
+                    <Badge variant="outline" className="text-xs">
+                      <History className="h-3 w-3 mr-1" />
+                      {response.threadCount} exchanges
+                    </Badge>
+                  )}
+                  <Badge variant="secondary" className="text-xs">
+                    Current Position
+                  </Badge>
+                </div>
+              </CardDescription>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <ResponseStatusBadge response={response} />

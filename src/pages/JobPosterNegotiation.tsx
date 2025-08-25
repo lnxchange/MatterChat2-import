@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3 } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import { ProfileImage } from "@/components/ProfileImage";
 
 const JobPosterNegotiation = () => {
   const { jobId, responseId } = useParams();
@@ -226,9 +227,33 @@ const JobPosterNegotiation = () => {
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Responses
             </Button>
-            <div>
-              <h1 className="text-3xl font-bold">Negotiation with {lawyerProfile.first_name} {lawyerProfile.last_name}</h1>
-              <p className="text-muted-foreground">Review and respond to counter-offers</p>
+            <div className="flex items-center gap-3">
+              <ProfileImage
+                src={lawyerProfile.profile_picture}
+                alt={`${lawyerProfile.first_name} ${lawyerProfile.last_name} profile picture`}
+                fallbackText={`${lawyerProfile.first_name || ''} ${lawyerProfile.last_name || ''}`.trim()}
+                size="lg"
+                onClick={() => lawyerProfile.user_id && navigate(`/members/${lawyerProfile.user_id}`)}
+              />
+              <div>
+                <h1 className="text-3xl font-bold">
+                  Negotiation with{' '}
+                  {lawyerProfile.user_id ? (
+                    <button
+                      onClick={() => navigate(`/members/${lawyerProfile.user_id}`)}
+                      className="hover:text-primary transition-colors"
+                    >
+                      {lawyerProfile.first_name} {lawyerProfile.last_name}
+                    </button>
+                  ) : (
+                    <span>{lawyerProfile.first_name} {lawyerProfile.last_name}</span>
+                  )}
+                </h1>
+                <p className="text-muted-foreground">Review and respond to counter-offers</p>
+                {lawyerProfile.practice_name && (
+                  <p className="text-sm text-muted-foreground">{lawyerProfile.practice_name}</p>
+                )}
+              </div>
             </div>
           </div>
 

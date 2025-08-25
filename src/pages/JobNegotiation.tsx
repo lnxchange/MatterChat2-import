@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3, AlertCircle } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import { ProfileImage } from "@/components/ProfileImage";
 
 const JobNegotiation = () => {
   const { jobId, responseId } = useParams();
@@ -320,7 +321,28 @@ const JobNegotiation = () => {
                 <CardHeader>
                   <CardTitle className="text-lg">{job.job_title}</CardTitle>
                   <CardDescription>
-                    Posted by {job.posted_by}
+                    {job.poster ? (
+                      <div className="flex items-center gap-2">
+                        <ProfileImage
+                          src={job.poster.profile_picture}
+                          alt={`${job.poster.first_name || ''} ${job.poster.last_name || ''} profile picture`}
+                          fallbackText={`${job.poster.first_name || ''} ${job.poster.last_name || ''}`.trim() || job.poster.practice_name}
+                          size="sm"
+                          onClick={() => navigate(`/members/${job.poster.user_id}`)}
+                        />
+                        <span>
+                          Posted by{' '}
+                          <button
+                            onClick={() => navigate(`/members/${job.poster.user_id}`)}
+                            className="hover:text-primary transition-colors"
+                          >
+                            {job.poster.first_name} {job.poster.last_name}
+                          </button>
+                        </span>
+                      </div>
+                    ) : (
+                      <span>Posted by {job.posted_by}</span>
+                    )}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
