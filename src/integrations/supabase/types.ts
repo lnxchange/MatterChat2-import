@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "12.2.3 (519615d)"
@@ -3662,10 +3662,10 @@ export type Database = {
       analyze_security_trends: {
         Args: { p_period_hours?: number }
         Returns: {
-          metric_name: string
-          current_value: number
-          previous_value: number
           change_percentage: number
+          current_value: number
+          metric_name: string
+          previous_value: number
           trend_direction: string
         }[]
       }
@@ -3691,24 +3691,28 @@ export type Database = {
       }
       create_incident_timeline_entry: {
         Args: {
-          p_incident_id: string
+          p_action_details?: Json
           p_action_type: string
           p_description: string
-          p_action_details?: Json
+          p_incident_id: string
         }
         Returns: string
       }
       escalate_alert_to_incident: {
         Args: {
           p_alert_id: string
-          p_incident_title?: string
           p_incident_description?: string
+          p_incident_title?: string
         }
         Returns: string
       }
       extract_legal_entities: {
         Args: { document_text: string }
         Returns: Json
+      }
+      finalize_job_acceptance: {
+        Args: { p_response_id: string }
+        Returns: string
       }
       get_admin_flagged_duplicates: {
         Args: Record<PropertyKey, never>
@@ -3723,8 +3727,8 @@ export type Database = {
       }
       get_current_legal_document: {
         Args: {
-          p_doc_type: Database["public"]["Enums"]["legal_doc_type"]
           p_as_of?: string
+          p_doc_type: Database["public"]["Enums"]["legal_doc_type"]
         }
         Returns: {
           change_notes: string | null
@@ -3751,15 +3755,15 @@ export type Database = {
       get_job_initial_attachments: {
         Args: { p_matter_id: string }
         Returns: {
-          id: string
           file_name: string
-          file_type: string
           file_size: number
+          file_type: string
+          id: string
           uploaded_at: string
         }[]
       }
       get_legal_document_at: {
-        Args: { p_doc_type: string; p_at: string }
+        Args: { p_at: string; p_doc_type: string }
         Returns: {
           change_notes: string | null
           content_html: string | null
@@ -3780,35 +3784,35 @@ export type Database = {
       }
       has_role: {
         Args: {
-          _user_id: string
           _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
         }
         Returns: boolean
       }
       hybrid_document_search: {
         Args: {
-          search_query: string
-          query_embedding?: string
           matter_filter?: string
+          max_results?: number
+          query_embedding?: string
+          search_query: string
+          semantic_weight?: number
           similarity_threshold?: number
           text_weight?: number
-          semantic_weight?: number
-          max_results?: number
         }
         Returns: {
-          id: string
+          combined_score: number
+          content_text: string
           file_name: string
-          file_type: string
           file_size: number
+          file_type: string
+          id: string
           last_modified: string
+          matter_id: string
+          processing_status: string
+          semantic_score: number
           sharepoint_id: string
           sharepoint_url: string
-          content_text: string
-          processing_status: string
-          matter_id: string
           text_score: number
-          semantic_score: number
-          combined_score: number
         }[]
       }
       implement_change_request: {
@@ -3817,13 +3821,13 @@ export type Database = {
       }
       log_document_action: {
         Args: {
-          p_document_id: string
           p_action_type: Database["public"]["Enums"]["document_action_type"]
-          p_old_category?: Database["public"]["Enums"]["document_category"]
-          p_new_category?: Database["public"]["Enums"]["document_category"]
-          p_ip_address?: unknown
-          p_user_agent?: string
           p_details?: Json
+          p_document_id: string
+          p_ip_address?: unknown
+          p_new_category?: Database["public"]["Enums"]["document_category"]
+          p_old_category?: Database["public"]["Enums"]["document_category"]
+          p_user_agent?: string
         }
         Returns: string
       }
@@ -3845,12 +3849,12 @@ export type Database = {
       }
       log_security_event: {
         Args: {
-          _event_type: string
           _event_details: Json
+          _event_type: string
           _ip_address?: unknown
-          _user_agent?: string
-          _session_id?: string
           _risk_score?: number
+          _session_id?: string
+          _user_agent?: string
         }
         Returns: string
       }
@@ -3864,8 +3868,8 @@ export type Database = {
       }
       process_threat_detection: {
         Args: {
-          p_pattern_id: string
           p_detection_data: Json
+          p_pattern_id: string
           p_source_ip?: unknown
           p_user_id?: string
         }
@@ -3877,16 +3881,16 @@ export type Database = {
       }
       record_capacity_webhook: {
         Args: {
-          p_member_id?: string
-          p_phone?: string
           p_capacity?: number
+          p_member_id?: string
           p_message?: string
+          p_phone?: string
           p_received_at?: string
         }
         Returns: boolean
       }
       record_legal_acceptance: {
-        Args: { p_document_id: string; p_user_agent?: string; p_ip?: unknown }
+        Args: { p_document_id: string; p_ip?: unknown; p_user_agent?: string }
         Returns: string
       }
       refresh_user_accessible_matters: {
@@ -3899,21 +3903,21 @@ export type Database = {
       }
       search_documents_by_embedding: {
         Args: {
+          max_results?: number
           query_embedding: string
           similarity_threshold?: number
-          max_results?: number
         }
         Returns: {
-          id: string
+          content_text: string
           file_name: string
-          file_type: string
           file_size: number
+          file_type: string
+          id: string
           last_modified: string
+          matter_id: string
+          processing_status: string
           sharepoint_id: string
           sharepoint_url: string
-          content_text: string
-          processing_status: string
-          matter_id: string
           similarity_score: number
         }[]
       }

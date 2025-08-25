@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -18,8 +19,7 @@ import {
   rejectJobResponse,
   submitCounterOffer,
   sendJobMessage,
-  getCounterOfferInitialData,
-  finalizeAcceptedJob
+  getCounterOfferInitialData
 } from "@/utils/jobResponseActions";
 
 const JobResponses = () => {
@@ -49,16 +49,22 @@ const JobResponses = () => {
     setProcessingResponse(responseId);
 
     try {
-      await acceptJobAsIs(jobId, lawyerId, responseId);
+      const result = await acceptJobAsIs(jobId, lawyerId, responseId);
 
       toast({
-        title: "Job Accepted As-Is",
-        description: "The job has been accepted with your original terms and a matter has been created"
+        title: "Job Accepted",
+        description: "The job has been accepted and a matter has been created"
       });
 
-      refetch();
+      // Navigate to the matter if we have the ID
+      if (result.matterId) {
+        navigate(`/matters/${result.matterId}`);
+      } else {
+        // Refresh and let the redirect logic handle it
+        refetch();
+      }
     } catch (error) {
-      console.error("Error accepting job as-is:", error);
+      console.error("Error accepting job:", error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to accept job. Please try again.",
@@ -133,32 +139,7 @@ const JobResponses = () => {
     }
   };
 
-  const handleFinalizeJob = async (responseId: string, lawyerId: string) => {
-    if (!jobId || !job) return;
-    
-    setProcessingResponse(responseId);
-
-    try {
-      await finalizeAcceptedJob(responseId, lawyerId, jobId, job);
-
-      toast({
-        title: "Job Finalized",
-        description: "The job has been finalized and a matter has been created. Work can now begin."
-      });
-
-      // Navigate to the matter page
-      navigate(`/matters`);
-    } catch (error) {
-      console.error("Error finalizing job:", error);
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to finalize job. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setProcessingResponse(null);
-    }
-  };
+  // Remove the handleFinalizeJob function since it's now handled by handleAcceptResponse
 
   const handleSendMessage = async (messageContent: string, subject: string) => {
     if (!messageContent.trim() || !messagingResponse || !user?.id || !job) return;
@@ -276,7 +257,6 @@ const JobResponses = () => {
               onMessage={setMessagingResponse}
               onViewProfile={(lawyerId) => navigate(`/members/${lawyerId}`)}
               processingResponse={processingResponse}
-              onFinalizeJob={handleFinalizeJob}
             />
 
             {/* Dialogs */}
