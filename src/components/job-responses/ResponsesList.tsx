@@ -9,7 +9,7 @@ interface ResponsesListProps {
   onReject: (responseId: string) => void;
   onCounterOffer: (response: JobResponse) => void;
   onMessage: (response: JobResponse) => void;
-  onViewProfile: (lawyerId: string) => void;
+  onViewProfile: (response: JobResponse) => void;
   processingResponse: string | null;
   onFinalizeJob?: (responseId: string, lawyerId: string) => void;
 }

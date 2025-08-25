@@ -10,7 +10,7 @@ interface ResponseActionsSectionProps {
   onReject: (responseId: string) => void;
   onCounterOffer: (response: JobResponse) => void;
   onMessage: (response: JobResponse) => void;
-  onViewProfile: (lawyerId: string) => void;
+  onViewProfile: (response: JobResponse) => void;
   processingResponse: string | null;
   showViewNegotiation?: boolean;
   onFinalizeJob?: (responseId: string, lawyerId: string) => void;
@@ -119,7 +119,7 @@ const ResponseActionsSection = ({
         <Button
           variant="outline"
           size="sm"
-          onClick={() => onViewProfile(response.profiles.user_id)}
+          onClick={() => onViewProfile(response)}
           disabled={processingResponse === response.id}
         >
           <User className="h-4 w-4 mr-2" />

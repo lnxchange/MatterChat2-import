@@ -65,15 +65,31 @@ const MemberProfile = () => {
 
   const loadMemberProfile = async () => {
     try {
-      const { data, error } = await supabase
+      // First try with user_id (for auth user links)
+      let { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
+
+      // If no result and no error, try with profile id (for legacy/direct profile links)
+      if (!data && !error) {
+        const { data: profileData, error: profileError } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', userId)
+          .maybeSingle();
+        
+        data = profileData;
+        error = profileError;
+      }
 
       if (error) throw error;
       if (data) {
         setMember(data);
+      } else {
+        // No profile found
+        throw new Error('Profile not found');
       }
     } catch (error) {
       console.error('Error loading member profile:', error);

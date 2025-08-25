@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3 } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { ProfileImage } from "@/components/ProfileImage";
+import { getDisplayName, getProfileLink } from "@/utils/displayHelpers";
 
 const JobPosterNegotiation = () => {
   const { jobId, responseId } = useParams();
@@ -230,23 +231,26 @@ const JobPosterNegotiation = () => {
             <div className="flex items-center gap-3">
               <ProfileImage
                 src={lawyerProfile.profile_picture}
-                alt={`${lawyerProfile.first_name} ${lawyerProfile.last_name} profile picture`}
-                fallbackText={`${lawyerProfile.first_name || ''} ${lawyerProfile.last_name || ''}`.trim()}
+                alt={`${getDisplayName(lawyerProfile)} profile picture`}
+                fallbackText={getDisplayName(lawyerProfile)}
                 size="lg"
-                onClick={() => lawyerProfile.user_id && navigate(`/members/${lawyerProfile.user_id}`)}
+                onClick={() => {
+                  const userId = getProfileLink(lawyerProfile);
+                  if (userId) navigate(`/members/${userId}`);
+                }}
               />
               <div>
                 <h1 className="text-3xl font-bold">
                   Negotiation with{' '}
-                  {lawyerProfile.user_id ? (
+                  {getProfileLink(lawyerProfile) ? (
                     <button
-                      onClick={() => navigate(`/members/${lawyerProfile.user_id}`)}
+                      onClick={() => navigate(`/members/${getProfileLink(lawyerProfile)}`)}
                       className="hover:text-primary transition-colors"
                     >
-                      {lawyerProfile.first_name} {lawyerProfile.last_name}
+                      {getDisplayName(lawyerProfile)}
                     </button>
                   ) : (
-                    <span>{lawyerProfile.first_name} {lawyerProfile.last_name}</span>
+                    <span>{getDisplayName(lawyerProfile)}</span>
                   )}
                 </h1>
                 <p className="text-muted-foreground">Review and respond to counter-offers</p>

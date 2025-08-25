@@ -21,6 +21,7 @@ import { AgreedJobTermsCard } from "@/components/matter/AgreedJobTermsCard";
 import { MessageService } from "@/services/messageService";
 import { MatterDocumentsSection } from "@/components/documents/MatterDocumentsSection";
 import { MatterDocumentsFeed } from "@/components/documents/MatterDocumentsFeed";
+import { getDisplayName, getProfileLink } from "@/utils/displayHelpers";
 
 interface MatterData {
   id: string;
@@ -418,15 +419,15 @@ const MatterDetails = () => {
                       </Avatar>
                       <div className="flex-1">
                         <div className="font-medium">
-                          {participant.profiles.user_id ? (
+                          {getProfileLink(participant.profiles) ? (
                             <Link
-                              to={`/members/${participant.profiles.user_id}`}
+                              to={`/members/${getProfileLink(participant.profiles)}`}
                               className="hover:text-primary transition-colors"
                             >
-                              {participant.profiles.first_name || 'Unknown'} {participant.profiles.last_name || 'User'}
+                              {getDisplayName(participant.profiles)}
                             </Link>
                           ) : (
-                            <span>{participant.profiles.first_name || 'Unknown'} {participant.profiles.last_name || 'User'}</span>
+                            <span>{getDisplayName(participant.profiles)}</span>
                           )}
                         </div>
                         <div className="text-sm text-muted-foreground">

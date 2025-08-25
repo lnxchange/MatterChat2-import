@@ -79,7 +79,7 @@ export const ActiveNegotiationsSection = ({ refreshToken }: { refreshToken?: num
           
           return (
             <Card 
-              key={negotiation.id} 
+              key={`${negotiation.actor}-${negotiation.id}`}
               className="cursor-pointer hover:shadow-md transition-all duration-200 border-l-4 border-l-orange-500"
               onClick={() => negotiation.actor === 'poster' 
                 ? navigate(`/jobs/${negotiation.job_id}/responses`)

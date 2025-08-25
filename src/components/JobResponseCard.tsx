@@ -9,6 +9,7 @@ import TimelineSection from "./job-response/TimelineSection";
 import NegotiationHistorySection from "./job-response/NegotiationHistorySection";
 import ResponseActionsSection from "./job-response/ResponseActionsSection";
 import LawyerInfoSection from "./job-response/LawyerInfoSection";
+import { getDisplayName, getProfileLink } from "@/utils/displayHelpers";
 import { ProfileImage } from "@/components/ProfileImage";
 import { useNavigate } from "react-router-dom";
 
@@ -54,7 +55,7 @@ const JobResponseCard = ({
     if (response.profiles.user_id) {
       navigate(`/members/${response.profiles.user_id}`);
     } else {
-      onViewProfile(response.profiles.id);
+      onViewProfile(response);
     }
   };
   return (

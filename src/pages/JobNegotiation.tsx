@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3, AlertCircle } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { ProfileImage } from "@/components/ProfileImage";
+import { getDisplayName, getProfileLink } from "@/utils/displayHelpers";
 
 const JobNegotiation = () => {
   const { jobId, responseId } = useParams();
@@ -321,28 +322,35 @@ const JobNegotiation = () => {
                 <CardHeader>
                   <CardTitle className="text-lg">{job.job_title}</CardTitle>
                   <CardDescription>
-                    {job.poster ? (
-                      <div className="flex items-center gap-2">
-                        <ProfileImage
-                          src={job.poster.profile_picture}
-                          alt={`${job.poster.first_name || ''} ${job.poster.last_name || ''} profile picture`}
-                          fallbackText={`${job.poster.first_name || ''} ${job.poster.last_name || ''}`.trim() || job.poster.practice_name}
-                          size="sm"
-                          onClick={() => navigate(`/members/${job.poster.user_id}`)}
-                        />
-                        <span>
-                          Posted by{' '}
-                          <button
-                            onClick={() => navigate(`/members/${job.poster.user_id}`)}
-                            className="hover:text-primary transition-colors"
-                          >
-                            {job.poster.first_name} {job.poster.last_name}
-                          </button>
-                        </span>
-                      </div>
-                    ) : (
-                      <span>Posted by {job.posted_by}</span>
-                    )}
+                     {job.poster ? (
+                       <div className="flex items-center gap-2">
+                         <ProfileImage
+                           src={job.poster.profile_picture}
+                           alt={`${getDisplayName(job.poster)} profile picture`}
+                           fallbackText={getDisplayName(job.poster)}
+                           size="sm"
+                           onClick={() => {
+                             const userId = getProfileLink(job.poster);
+                             if (userId) navigate(`/members/${userId}`);
+                           }}
+                         />
+                         <span>
+                           Posted by{' '}
+                           {getProfileLink(job.poster) ? (
+                             <button
+                               onClick={() => navigate(`/members/${getProfileLink(job.poster)}`)}
+                               className="hover:text-primary transition-colors"
+                             >
+                               {getDisplayName(job.poster)}
+                             </button>
+                           ) : (
+                             <span>{getDisplayName(job.poster)}</span>
+                           )}
+                         </span>
+                       </div>
+                     ) : (
+                       <span>Posted by Anonymous</span>
+                     )}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">

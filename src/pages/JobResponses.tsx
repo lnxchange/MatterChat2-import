@@ -255,7 +255,11 @@ const JobResponses = () => {
               onReject={handleRejectResponse}
               onCounterOffer={handleCounterOffer}
               onMessage={setMessagingResponse}
-              onViewProfile={(lawyerId) => navigate(`/members/${lawyerId}`)}
+              onViewProfile={(response) => {
+                // Always navigate with user_id for consistent profile links
+                const userId = response.profiles.user_id || response.lawyer_id;
+                navigate(`/members/${userId}`);
+              }}
               processingResponse={processingResponse}
             />
 

@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { JobResponse } from "@/types/jobResponse";
+import { getDisplayName } from "@/utils/displayHelpers";
 
 interface LawyerInfoSectionProps {
   response: JobResponse;
@@ -9,6 +10,10 @@ const LawyerInfoSection = ({ response }: LawyerInfoSectionProps) => {
   return (
     <div className="border-t pt-4">
       <div className="space-y-2">
+        <div>
+          <p className="text-sm text-muted-foreground">Lawyer</p>
+          <p className="text-sm font-medium">{getDisplayName(response.profiles)}</p>
+        </div>
         {response.profiles.practice_name && (
           <div>
             <p className="text-sm text-muted-foreground">Practice</p>
