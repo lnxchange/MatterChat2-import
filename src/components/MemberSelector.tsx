@@ -58,8 +58,8 @@ const MemberSelector = ({ selectedMembers, onMembersChange }: MemberSelectorProp
 const fetchMembers = async () => {
     try {
   const { data, error } = await (supabase.from('profiles') as any)
-        .select('id, first_name, last_name, email, practice_areas, practice_name, profile_picture, specialization_tags, member_status, current_capacity, capacity_last_updated')
-        .in('member_status', ['active', 'pending'])
+        .select('id, first_name, last_name, email, practice_areas, practice_name, profile_picture, specialization_tags, member_status')
+        .eq('member_status', 'active')
         .neq('user_id', user?.id) // Exclude current user
         .order('first_name');
 
