@@ -28,14 +28,17 @@ export const useJobDetails = (jobId: string | undefined, user: any) => {
   // Check for matter redirect
   useEffect(() => {
     const checkForMatterRedirect = async () => {
-      if (job && job.job_status === 'converted_to_matter' && jobId) {
-        try {
-          const matterId = await JobService.checkMatterRedirect(jobId);
-          if (matterId) {
-            navigate(`/matters/${matterId}`);
+      if (job && jobId) {
+        // Check if job has a matter_id or is completed (indicating matter creation)
+        if (job.matter_id || job.job_status === 'completed') {
+          try {
+            const matterId = job.matter_id || await JobService.checkMatterRedirect(jobId);
+            if (matterId) {
+              navigate(`/matters/${matterId}`);
+            }
+          } catch (error) {
+            console.error('Error checking matter redirect:', error);
           }
-        } catch (error) {
-          console.error('Error checking matter redirect:', error);
         }
       }
     };

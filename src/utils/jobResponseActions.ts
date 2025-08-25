@@ -135,7 +135,25 @@ export const acceptJobResponse = async (
       throw threadUpdateError;
     }
 
-    // Update job status to in_progress temporarily (before creating matter)
+    // Check if job already has a matter_id to prevent creating duplicate matters
+    const { data: currentJob, error: jobCheckError } = await supabase
+      .from("jobs")
+      .select("job_status, matter_id")
+      .eq("id", jobId)
+      .single();
+
+    if (jobCheckError) {
+      console.error("Error checking current job status:", jobCheckError);
+      throw jobCheckError;
+    }
+
+    // If job is already in_progress or completed, don't process again
+    if (currentJob.job_status === 'in_progress' || currentJob.job_status === 'completed') {
+      console.log("Job already processed, skipping acceptance");
+      return;
+    }
+
+    // Update job status to in_progress (before creating matter)
     const { error: jobStatusError } = await supabase
       .from("jobs")
       .update({ job_status: "in_progress" })

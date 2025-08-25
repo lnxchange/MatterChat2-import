@@ -141,55 +141,16 @@ const JobNegotiation = () => {
     setSubmitting(true);
 
     try {
-      // Create acceptance response using job's original terms
-      const acceptanceData = {
-        job_id: jobId,
-        lawyer_id: profile.id,
-        response_type: "acceptance",
-        status: "accepted", // Mark as accepted immediately since lawyer is accepting as-is
-        was_accepted_as_is: true,
-        payment_type: job.payment_type || "hourly",
-        proposed_rate: job.payment_type === 'hourly' ? job.hourly_rate : null,
-        fixed_price_amount: job.payment_type === 'fixed_price' ? job.fixed_budget : null,
-        payment_terms: job.payment_terms || "Net 30",
-        estimated_hours: job.estimated_hours || null,
-        proposed_start_date: job.preferred_start_date || null,
-        estimated_delivery_date: job.timeline_deadline || null,
-        counter_terms: "Accepted as-is per original job posting terms",
-        special_requirements: null
-      };
-
-      const { data: responseResult, error: responseError } = await supabase
-        .from("job_responses")
-        .insert([acceptanceData])
-        .select()
-        .single();
-
-      if (responseError) throw responseError;
-
-      // Create negotiation thread
-      const { error: threadError } = await supabase
-        .from("negotiation_threads")
-        .insert([{
-          job_id: jobId,
-          lawyer_id: profile.id,
-          current_active_response_id: responseResult.id,
-          whose_turn: "job_poster",
-          thread_status: "accepted"
-        }]);
-
-      if (threadError) throw threadError;
-
-      // CRITICAL FIX: Actually execute the acceptance by calling the business logic
-      const { acceptJobResponse } = await import("@/utils/jobResponseActions");
-      await acceptJobResponse(responseResult.id, profile.id, jobId, job);
+      // Use centralized acceptance logic from jobResponseActions
+      const { acceptJobAsIs } = await import("@/utils/jobResponseActions");
+      await acceptJobAsIs("", profile.id, jobId, job);
 
       toast({
         title: "Job Accepted",
         description: "You have accepted this job with the original terms. A matter has been created."
       });
 
-      // Navigate to the new matter
+      // Navigate to the job details which will redirect to matter if needed
       navigate(`/jobs/${jobId}`);
     } catch (error) {
       console.error("Error accepting job:", error);
@@ -260,18 +221,7 @@ const JobNegotiation = () => {
 
       if (responseError) throw responseError;
 
-      // Create negotiation thread for this response
-      const { error: threadError } = await supabase
-        .from("negotiation_threads")
-        .insert([{
-          job_id: jobId,
-          lawyer_id: profile.id,
-          current_active_response_id: responseResult.id,
-          whose_turn: "job_poster",
-          thread_status: "negotiating"
-        }]);
-
-      if (threadError) throw threadError;
+      // Note: negotiation_threads will be created automatically by database trigger
 
       // Get job poster's profile ID for notification
       const { data: jobPosterProfile, error: jobPosterProfileError } = await supabase
