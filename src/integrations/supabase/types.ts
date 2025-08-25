@@ -323,6 +323,13 @@ export type Database = {
             referencedRelation: "matters"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "document_audit_log_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
+          },
         ]
       }
       document_chunks: {
@@ -601,6 +608,13 @@ export type Database = {
             referencedRelation: "matters"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "fk_epe_matter"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
+          },
         ]
       }
       expense_approvals: {
@@ -707,6 +721,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "matters"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_requests_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
           },
         ]
       }
@@ -942,6 +963,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "matters"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_documents_migrated_to_matter_id_fkey"
+            columns: ["migrated_to_matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
           },
           {
             foreignKeyName: "job_documents_uploaded_by_profile_id_fkey"
@@ -1245,6 +1273,13 @@ export type Database = {
             referencedRelation: "matters"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "jobs_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
+          },
         ]
       }
       lawyer_payouts: {
@@ -1432,6 +1467,13 @@ export type Database = {
             referencedRelation: "matters"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "matter_change_requests_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
+          },
         ]
       }
       matter_documents: {
@@ -1549,6 +1591,13 @@ export type Database = {
             referencedRelation: "matters"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "matter_documents_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
+          },
         ]
       }
       matter_milestones: {
@@ -1630,6 +1679,13 @@ export type Database = {
             referencedRelation: "matters"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "matter_milestones_matter_fk"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
+          },
         ]
       }
       matter_participants: {
@@ -1680,6 +1736,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "matters"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matter_participants_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
           },
         ]
       }
@@ -1901,6 +1964,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "matters"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_threads_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
           },
         ]
       }
@@ -2296,6 +2366,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "matters"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_milestones_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
           },
           {
             foreignKeyName: "payment_milestones_parent_change_request_id_fkey"
@@ -3007,6 +3084,13 @@ export type Database = {
             referencedRelation: "matters"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "fk_sharepoint_credentials_matter"
+            columns: ["matter_id"]
+            isOneToOne: true
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
+          },
         ]
       }
       sharepoint_sites: {
@@ -3056,6 +3140,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "matters"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_sharepoint_sites_matter"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
           },
         ]
       }
@@ -3306,6 +3397,13 @@ export type Database = {
             referencedRelation: "matters"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "time_entries_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
+          },
         ]
       }
       timesheet_entries: {
@@ -3380,6 +3478,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "matters"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheet_entries_matter_fk"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
           },
           {
             foreignKeyName: "timesheet_entries_timesheet_fk"
@@ -3459,6 +3564,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "matters"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheets_matter_fk"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "user_accessible_matters"
+            referencedColumns: ["matter_id"]
           },
         ]
       }
@@ -3654,6 +3766,13 @@ export type Database = {
           p1: string | null
           p2: string | null
           thread_ids: string[] | null
+        }
+        Relationships: []
+      }
+      user_accessible_matters: {
+        Row: {
+          matter_id: string | null
+          user_id: string | null
         }
         Relationships: []
       }
