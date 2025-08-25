@@ -12,7 +12,17 @@ export class JobSearchQueries {
   static async getJobs(criteria?: JobSearchCriteria): Promise<PaginatedResponse<Job>> {
     let query = supabase
       .from('jobs')
-      .select('*', { count: 'exact' });
+      .select(`
+        *, 
+        poster:profiles!jobs_posted_by_fkey(
+          id, 
+          user_id, 
+          first_name, 
+          last_name, 
+          practice_name, 
+          profile_picture
+        )
+      `, { count: 'exact' });
 
     // Apply filters
     if (criteria?.practice_area) {
@@ -82,7 +92,17 @@ export class JobSearchQueries {
   static async searchJobs(searchTerm: string, limit: number = 20): Promise<Job[]> {
     const { data, error } = await supabase
       .from('jobs')
-      .select('*')
+      .select(`
+        *, 
+        poster:profiles!jobs_posted_by_fkey(
+          id, 
+          user_id, 
+          first_name, 
+          last_name, 
+          practice_name, 
+          profile_picture
+        )
+      `)
       .or(`job_title.ilike.%${searchTerm}%,job_description.ilike.%${searchTerm}%,required_skills.cs.{${searchTerm}}`)
       .eq('job_status', 'posted')
       .order('posted_date', { ascending: false })

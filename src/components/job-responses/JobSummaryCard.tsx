@@ -1,5 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Link } from "react-router-dom";
 
 interface JobSummaryCardProps {
   job: any;
@@ -10,6 +12,28 @@ const JobSummaryCard = ({ job, responseCount }: JobSummaryCardProps) => {
   return (
     <Card className="mb-6">
       <CardHeader>
+        {job.poster && (
+          <div className="flex items-center gap-2 mb-3 p-3 bg-muted/50 rounded-lg">
+            <Avatar className="h-8 w-8">
+              <AvatarImage src={job.poster.profile_picture} />
+              <AvatarFallback className="text-sm">
+                {job.poster.first_name?.[0]}{job.poster.last_name?.[0]}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1">
+              <span className="text-sm font-medium">
+                {job.poster.first_name} {job.poster.last_name}
+                {job.poster.practice_name && ` • ${job.poster.practice_name}`}
+              </span>
+            </div>
+            <Link 
+              to={`/members/${job.posted_by}`} 
+              className="text-xs text-primary hover:underline"
+            >
+              View profile
+            </Link>
+          </div>
+        )}
         <CardTitle>{job.job_title}</CardTitle>
         <CardDescription>
           {responseCount} response{responseCount !== 1 ? 's' : ''} received

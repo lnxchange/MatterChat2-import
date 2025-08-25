@@ -28,6 +28,15 @@ export const MatterQueries = {
           timeline_deadline,
           estimated_hours,
           matter_complexity,
+          posted_by,
+          poster:profiles!jobs_posted_by_fkey(
+            id, 
+            user_id, 
+            first_name, 
+            last_name, 
+            practice_name, 
+            profile_picture
+          ),
           milestones (
             id,
             title,

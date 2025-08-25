@@ -1,6 +1,8 @@
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CheckCircle, Shield } from "lucide-react";
+import { Link } from "react-router-dom";
 
 interface JobDetailsHeaderProps {
   job: any;
@@ -33,6 +35,26 @@ export const JobDetailsHeader = ({
               {job.client_name_coded && `${job.client_name_coded} • `}
               {job.client_industry}
             </CardDescription>
+            {job.poster && (
+              <div className="flex items-center gap-2 mt-3">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={job.poster.profile_picture} />
+                  <AvatarFallback className="text-sm">
+                    {job.poster.first_name?.[0]}{job.poster.last_name?.[0]}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="text-sm text-muted-foreground">
+                  Posted by {job.poster.first_name} {job.poster.last_name}
+                  {job.poster.practice_name && ` • ${job.poster.practice_name}`}
+                </span>
+                <Link 
+                  to={`/members/${job.posted_by}`} 
+                  className="text-sm text-primary hover:underline"
+                >
+                  View profile
+                </Link>
+              </div>
+            )}
           </div>
           <div className="flex flex-col space-y-2 ml-4">
             <Badge variant={getUrgencyColor(job.urgency_level) as "default" | "destructive" | "outline" | "secondary"}>

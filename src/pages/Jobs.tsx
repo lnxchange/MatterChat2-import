@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Link } from "react-router-dom";
@@ -278,6 +279,27 @@ const Jobs = () => {
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <CardTitle className="text-lg mb-2">{job.job_title}</CardTitle>
+                        {(job as any).poster && (
+                          <div className="flex items-center gap-2 mb-3">
+                            <Avatar className="h-6 w-6">
+                              <AvatarImage src={(job as any).poster.profile_picture} />
+                              <AvatarFallback className="text-xs">
+                                {(job as any).poster.first_name?.[0]}{(job as any).poster.last_name?.[0]}
+                              </AvatarFallback>
+                            </Avatar>
+                            <span className="text-sm text-muted-foreground">
+                              Posted by {(job as any).poster.first_name} {(job as any).poster.last_name}
+                              {(job as any).poster.practice_name && ` • ${(job as any).poster.practice_name}`}
+                            </span>
+                            <Link 
+                              to={`/members/${job.posted_by}`} 
+                              className="text-xs text-primary hover:underline"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              View profile
+                            </Link>
+                          </div>
+                        )}
                         <CardDescription className="text-base mb-3">
                           {job.job_description.length > 200 
                             ? `${job.job_description.substring(0, 200)}...` 

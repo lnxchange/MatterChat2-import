@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -352,6 +352,26 @@ const MatterDetails = () => {
                 <CardDescription className="text-base">
                   {matter.description}
                 </CardDescription>
+                {(matter.jobs as any).poster && (
+                  <div className="flex items-center gap-2 mt-3">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={(matter.jobs as any).poster.profile_picture} />
+                      <AvatarFallback className="text-sm">
+                        {(matter.jobs as any).poster.first_name?.[0]}{(matter.jobs as any).poster.last_name?.[0]}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-sm text-muted-foreground">
+                      Posted by {(matter.jobs as any).poster.first_name} {(matter.jobs as any).poster.last_name}
+                      {(matter.jobs as any).poster.practice_name && ` • ${(matter.jobs as any).poster.practice_name}`}
+                    </span>
+                    <Link 
+                      to={`/members/${(matter.jobs as any).posted_by}`} 
+                      className="text-sm text-primary hover:underline"
+                    >
+                      View profile
+                    </Link>
+                  </div>
+                )}
               </div>
               <div className="flex items-center space-x-2 ml-4">
                 <Briefcase className="h-5 w-5 text-muted-foreground" />

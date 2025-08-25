@@ -13,6 +13,14 @@ export class BaseJobQueries {
       .from('jobs')
       .select(`
         *,
+        poster:profiles!jobs_posted_by_fkey(
+          id, 
+          user_id, 
+          first_name, 
+          last_name, 
+          practice_name, 
+          profile_picture
+        ),
         milestones(
           id,
           title,
