@@ -39,7 +39,7 @@ export const MatterQueries = {
             order_index
           )
         ),
-        matter_participants!inner (
+        matter_participants (
           id,
           role,
           joined_at,
@@ -49,9 +49,13 @@ export const MatterQueries = {
         )
       `)
       .eq("id", matterId)
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    
+    if (!matterData) {
+      throw new Error(`Matter not found or access denied for ID: ${matterId}`);
+    }
 
     // Fetch participant profiles separately and merge
     const participantProfileIds = Array.from(
