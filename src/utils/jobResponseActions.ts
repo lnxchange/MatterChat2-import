@@ -4,98 +4,106 @@ import { detectChanges, formatChangeForNotification } from "./negotiationHelpers
 import { generateMilestonesForStrategy, prepareMilestonesForDatabase } from "./milestoneGenerator";
 import { JobDocumentService } from "@/services/jobDocumentService";
 
-export const acceptJobAsIs = async (
-  responseId: string, 
-  lawyerId: string, 
-  jobId: string, 
-  job: any
-) => {
-  console.log("acceptJobAsIs called with:", { responseId, lawyerId, jobId, job });
-  
-  try {
-    // Validate required parameters
-    if (!responseId || !lawyerId || !jobId || !job) {
-      console.error("Missing required parameters:", { responseId, lawyerId, jobId, job });
-      throw new Error("Missing required parameters for job acceptance");
-    }
+export const acceptJobAsIs = async (jobId: string, lawyerId: string, responseId?: string) => {
+  if (!jobId || !lawyerId) {
+    throw new Error('Job ID and lawyer ID are required');
+  }
 
-    // Verify lawyer profile exists
+  console.log('acceptJobAsIs called with:', { jobId, lawyerId, responseId });
+
+  try {
+    // Get the lawyer and job profiles
     const { data: lawyerProfile, error: lawyerError } = await supabase
-      .from("profiles")
-      .select("id, user_id")
-      .eq("id", lawyerId)
+      .from('profiles')
+      .select('id, user_id, first_name, last_name')
+      .eq('id', lawyerId)
       .single();
 
     if (lawyerError || !lawyerProfile) {
-      console.error("Lawyer profile not found:", { lawyerId, error: lawyerError });
-      throw new Error(`Lawyer profile not found: ${lawyerId}`);
+      throw new Error('Lawyer profile not found');
     }
 
-    console.log("Lawyer profile found:", lawyerProfile);
-
-    // Verify job exists
-    const { data: jobData, error: jobError } = await supabase
-      .from("jobs")
-      .select("*")
-      .eq("id", jobId)
+    const { data: job, error: jobError } = await supabase
+      .from('jobs')
+      .select('*')
+      .eq('id', jobId)
       .single();
 
-    if (jobError || !jobData) {
-      console.error("Job not found:", { jobId, error: jobError });
-      throw new Error(`Job not found: ${jobId}`);
+    if (jobError || !job) {
+      throw new Error('Job not found');
     }
 
-    console.log("Job data found:", jobData);
+    let acceptanceResponseId = responseId;
 
-    // Prepare the job response data with explicit validation
-    const responseData = {
-      job_id: jobId,
-      lawyer_id: lawyerId,
-      response_type: "acceptance" as const,
-      was_accepted_as_is: true,
-      parent_response_id: responseId,
-      negotiation_round: 1,
-      is_active: true,
-      payment_type: job.payment_type || "fixed_price",
-      proposed_rate: job.payment_type === "hourly" ? (job.hourly_rate ? parseFloat(job.hourly_rate.toString()) : null) : null,
-      fixed_price_amount: job.payment_type === "fixed_price" ? (job.fixed_budget ? parseFloat(job.fixed_budget.toString()) : null) : null,
-      payment_terms: job.invoice_payment_terms || job.payment_terms || "Net 30",
-      estimated_hours: null,
-      proposed_start_date: job.preferred_start_date || null,
-      estimated_delivery_date: job.timeline_deadline || null,
-      status: "accepted" as const
-    };
+    // If no responseId provided, create a new acceptance response
+    if (!acceptanceResponseId) {
+      // Prepare acceptance data based on payment type
+      const acceptanceData = {
+        job_id: jobId,
+        lawyer_id: lawyerId,
+        response_type: 'acceptance' as const,
+        status: 'accepted' as const,
+        was_accepted_as_is: true,
+        negotiation_round: 1,
+        is_active: true,
+        payment_type: job.payment_type || 'hourly',
+        ...(job.payment_type === 'hourly' && job.hourly_rate && {
+          proposed_rate: job.hourly_rate
+        }),
+        ...(job.payment_type === 'fixed_price' && job.fixed_budget && {
+          fixed_price_amount: job.fixed_budget
+        }),
+        ...(job.estimated_hours && {
+          estimated_hours: job.estimated_hours
+        }),
+        ...(job.preferred_start_date && {
+          proposed_start_date: job.preferred_start_date
+        }),
+        ...(job.timeline_deadline && {
+          estimated_delivery_date: job.timeline_deadline
+        }),
+        ...(job.payment_terms && {
+          payment_terms: job.payment_terms
+        })
+      };
 
-    console.log("Prepared response data:", responseData);
+      console.log('Creating job response with data:', acceptanceData);
 
-    // Validate response_type explicitly
-    const validResponseTypes = ['initial', 'counter_offer', 'acceptance', 'revision'];
-    if (!validResponseTypes.includes(responseData.response_type)) {
-      console.error("Invalid response_type:", responseData.response_type);
-      throw new Error(`Invalid response_type: ${responseData.response_type}. Must be one of: ${validResponseTypes.join(', ')}`);
+      // Create the job response
+      const { data: responseData, error: responseError } = await supabase
+        .from('job_responses')
+        .insert(acceptanceData)
+        .select()
+        .single();
+
+      if (responseError) {
+        console.error('Error creating job response:', responseError);
+        throw responseError;
+      }
+
+      console.log('Job response created successfully:', responseData);
+      acceptanceResponseId = responseData.id;
+    } else {
+      // If responseId provided, update the existing response to mark as accepted
+      const { error: updateError } = await supabase
+        .from('job_responses')
+        .update({
+          status: 'accepted',
+          was_accepted_as_is: true,
+          response_type: 'acceptance'
+        })
+        .eq('id', responseId);
+
+      if (updateError) {
+        console.error('Error updating job response:', updateError);
+        throw updateError;
+      }
+
+      console.log('Job response updated to accepted:', responseId);
     }
 
-    // First create a new job response with the job's original terms
-    const { data: newResponse, error: responseError } = await supabase
-      .from("job_responses")
-      .insert([responseData])
-      .select()
-      .single();
-
-    if (responseError) {
-      console.error("Error creating acceptance response:", {
-        error: responseError,
-        data: responseData,
-        errorCode: responseError.code,
-        errorMessage: responseError.message,
-        errorDetails: responseError.details
-      });
-      throw responseError;
-    }
-
-    console.log("Successfully created job response:", newResponse);
-
-    return acceptJobResponse(newResponse.id, lawyerId, jobId, job);
+    // Now accept the response
+    return await acceptJobResponse(acceptanceResponseId, lawyerProfile.user_id);
     
   } catch (error) {
     console.error("acceptJobAsIs failed:", error);
@@ -103,170 +111,141 @@ export const acceptJobAsIs = async (
   }
 };
 
-export const acceptJobResponse = async (
-  responseId: string, 
-  lawyerId: string, 
-  jobId: string, 
-  job: any
-) => {
-  console.log("acceptJobResponse called with:", { responseId, lawyerId, jobId });
-  
+export const acceptJobResponse = async (responseId: string, userId: string) => {
+  console.log('acceptJobResponse called with:', { responseId, userId });
+
   try {
+    // Get the response and job details
+    const { data: response, error: responseError } = await supabase
+      .from('job_responses')
+      .select('*, jobs(*)')
+      .eq('id', responseId)
+      .single();
+
+    if (responseError || !response) {
+      throw new Error('Job response not found');
+    }
+
+    const job = response.jobs;
+    if (!job) {
+      throw new Error('Associated job not found');
+    }
+
+    console.log('Response and job data loaded:', { response, job });
+
+    // Check if job is already converted to a matter - make acceptance idempotent
+    if (job.matter_id || job.job_status === 'completed') {
+      console.log('Job already has matter or is completed, skipping acceptance process');
+      return { success: true, matterId: job.matter_id };
+    }
+
     // Update response status to accepted
     const { error: updateError } = await supabase
-      .from("job_responses")
-      .update({ status: "accepted" })
-      .eq("id", responseId);
+      .from('job_responses')
+      .update({ status: 'accepted' })
+      .eq('id', responseId);
 
     if (updateError) {
-      console.error("Error updating response status:", updateError);
+      console.error('Error updating response status:', updateError);
       throw updateError;
     }
 
     // Update negotiation thread status to accepted
     const { error: threadUpdateError } = await supabase
-      .from("negotiation_threads")
-      .update({ thread_status: "accepted" })
-      .eq("job_id", jobId)
-      .eq("lawyer_id", lawyerId);
+      .from('negotiation_threads')
+      .update({ thread_status: 'accepted' })
+      .eq('job_id', job.id)
+      .eq('lawyer_id', response.lawyer_id);
 
     if (threadUpdateError) {
-      console.error("Error updating negotiation thread:", threadUpdateError);
+      console.error('Error updating negotiation thread:', threadUpdateError);
       throw threadUpdateError;
-    }
-
-    // Check if job already has a matter_id to prevent creating duplicate matters
-    const { data: currentJob, error: jobCheckError } = await supabase
-      .from("jobs")
-      .select("job_status, matter_id")
-      .eq("id", jobId)
-      .single();
-
-    if (jobCheckError) {
-      console.error("Error checking current job status:", jobCheckError);
-      throw jobCheckError;
-    }
-
-    // If job is already in_progress or completed, don't process again
-    if (currentJob.job_status === 'in_progress' || currentJob.job_status === 'completed') {
-      console.log("Job already processed, skipping acceptance");
-      return;
-    }
-
-    // Update job status to in_progress (before creating matter)
-    const { error: jobStatusError } = await supabase
-      .from("jobs")
-      .update({ job_status: "in_progress" })
-      .eq("id", jobId);
-
-    if (jobStatusError) {
-      console.error("Error updating job status to in_progress:", jobStatusError);
-      throw jobStatusError;
     }
 
     // Reject all other active responses for this job
     const { error: rejectError } = await supabase
-      .from("job_responses")
-      .update({ status: "rejected", is_active: false })
-      .eq("job_id", jobId)
-      .neq("id", responseId)
-      .eq("is_active", true);
+      .from('job_responses')
+      .update({ status: 'rejected', is_active: false })
+      .eq('job_id', job.id)
+      .neq('id', responseId)
+      .eq('is_active', true);
 
     if (rejectError) {
-      console.error("Error rejecting other responses:", rejectError);
+      console.error('Error rejecting other responses:', rejectError);
       throw rejectError;
     }
 
     // Mark other negotiation threads as rejected
     const { error: otherThreadsError } = await supabase
-      .from("negotiation_threads")
-      .update({ thread_status: "rejected" })
-      .eq("job_id", jobId)
-      .neq("lawyer_id", lawyerId);
+      .from('negotiation_threads')
+      .update({ thread_status: 'rejected' })
+      .eq('job_id', job.id)
+      .neq('lawyer_id', response.lawyer_id);
 
     if (otherThreadsError) {
-      console.error("Error updating other threads:", otherThreadsError);
+      console.error('Error updating other threads:', otherThreadsError);
       throw otherThreadsError;
     }
 
     // Get job poster's profile ID
     const { data: jobPosterProfile, error: posterError } = await supabase
-      .from("profiles")
-      .select("id, user_id")
-      .eq("user_id", job.posted_by)
+      .from('profiles')
+      .select('id, user_id')
+      .eq('user_id', job.posted_by)
       .single();
 
     if (posterError) {
-      console.error("Error getting job poster profile:", posterError);
+      console.error('Error getting job poster profile:', posterError);
       throw posterError;
     }
 
     // Get accepting lawyer's profile (and user_id)
     const { data: lawyerProfile, error: lawyerProfileError } = await supabase
-      .from("profiles")
-      .select("id, user_id")
-      .eq("id", lawyerId)
+      .from('profiles')
+      .select('id, user_id')
+      .eq('id', response.lawyer_id)
       .single();
 
     if (lawyerProfileError) {
-      console.error("Error getting lawyer profile:", lawyerProfileError);
+      console.error('Error getting lawyer profile:', lawyerProfileError);
       throw lawyerProfileError;
     }
 
-    // If this job is linked to an existing matter, add lawyer as participant instead of creating a new matter
-    if (job && job.matter_id) {
-      const existingMatterId = job.matter_id as string;
+    let newMatter = null;
 
-      // Mark the job as completed
-      const { error: jobCompleteError } = await supabase
-        .from("jobs")
-        .update({ job_status: "completed" })
-        .eq("id", jobId);
-      if (jobCompleteError) {
-        console.error("Error completing job linked to matter:", jobCompleteError);
-        throw jobCompleteError;
-      }
+    // If this job is linked to an existing matter, add lawyer as participant instead of creating a new matter
+    if (job.matter_id) {
+      const existingMatterId = job.matter_id as string;
 
       // Add the accepting lawyer to existing matter participants as contributing lawyer
       const { error: addParticipantError } = await supabase
-        .from("matter_participants")
+        .from('matter_participants')
         .insert([{
           matter_id: existingMatterId,
-          lawyer_profile_id: lawyerId,
+          lawyer_profile_id: response.lawyer_id,
           role: 'contributing_lawyer',
-          joined_via_job_id: jobId
+          joined_via_job_id: job.id
         }]);
+
       if (addParticipantError) {
-        console.error("Error adding participant to existing matter:", addParticipantError);
+        console.error('Error adding participant to existing matter:', addParticipantError);
         throw addParticipantError;
       }
 
       // Migrate any job-level documents into the existing matter
       try {
-        await JobDocumentService.migrateJobDocumentsToMatter(jobId, existingMatterId);
+        await JobDocumentService.migrateJobDocumentsToMatter(job.id, existingMatterId);
       } catch (docErr) {
-        console.warn("Document migration failed during acceptance (existing matter)", docErr);
+        console.warn('Document migration failed during acceptance (existing matter)', docErr);
       }
 
-      // Notify the lawyer they were added to the matter
-      await supabase
-        .from("notifications")
-        .insert([{
-          user_id: lawyerId,
-          title: "Response Accepted",
-          content: `Your response to "${job.job_title}" has been accepted. You've been added to the matter team.`,
-          type: "response_accepted",
-          related_id: existingMatterId
-        }]);
-
-      console.log("Job acceptance completed for existing matter");
-      return { id: existingMatterId } as any;
+      console.log('Job acceptance completed for existing matter');
     } else {
       // Create a new matter for the accepted response
       const { data: matterData, error: matterError } = await supabase
-        .from("matters")
+        .from('matters')
         .insert([{
-          job_id: jobId,
+          job_id: job.id,
           title: job.job_title,
           description: job.job_description,
           poster_profile_id: jobPosterProfile.id,
@@ -281,81 +260,85 @@ export const acceptJobResponse = async (
         .single();
 
       if (matterError) {
-        console.error("Error creating matter:", matterError);
+        console.error('Error creating matter:', matterError);
         throw matterError;
       }
 
-      // Update job to link to the matter and change status to completed
-      const { error: jobUpdateError } = await supabase
-        .from("jobs")
-        .update({ 
-          matter_id: matterData.id,
-          job_status: "completed"
-        })
-        .eq("id", jobId);
-
-      if (jobUpdateError) {
-        console.error("Error linking job to matter:", jobUpdateError);
-        throw jobUpdateError;
-      }
+      newMatter = matterData;
 
       // Add the accepting lawyer to matter participants
       const { error: participantError } = await supabase
-        .from("matter_participants")
+        .from('matter_participants')
         .insert([{
           matter_id: matterData.id,
-          lawyer_profile_id: lawyerId,
+          lawyer_profile_id: response.lawyer_id,
           role: 'lead_lawyer',
-          joined_via_job_id: jobId
+          joined_via_job_id: job.id
         }]);
 
       if (participantError) {
-        console.error("Error adding matter participant:", participantError);
+        console.error('Error adding matter participant:', participantError);
         throw participantError;
       }
 
-      console.log("Successfully created matter and added participant:", matterData);
+      console.log('Successfully created matter and added participant:', matterData);
 
       // Note: Milestones should already exist from job creation, but if they don't exist for older jobs,
       // we can generate them here as a fallback
-      if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {
+      if (job.payment_type === 'fixed_price' && job.fixed_budget && job.milestone_breakdown_strategy) {
         // Check if milestones already exist
         const { data: existingMilestones } = await supabase
-          .from("milestones")
-          .select("id")
-          .eq("job_id", jobId);
+          .from('milestones')
+          .select('id')
+          .eq('job_id', job.id);
 
         if (!existingMilestones || existingMilestones.length === 0) {
-          console.log("No existing milestones found, generating fallback milestones");
+          console.log('No existing milestones found, generating fallback milestones');
           // Generate milestones as fallback for older jobs
-          await generateMilestonesForJob(jobId, job);
+          await generateMilestonesForJob(job.id, job);
         }
       }
 
       // Migrate job-level supporting documents to matter correspondence folder
       try {
-        await JobDocumentService.migrateJobDocumentsToMatter(jobId, matterData.id);
+        await JobDocumentService.migrateJobDocumentsToMatter(job.id, matterData.id);
       } catch (docErr) {
-        console.warn("Document migration failed during acceptance", docErr);
+        console.warn('Document migration failed during acceptance', docErr);
       }
-
-      // Create notification for the responding lawyer (using profile ID)
-      await supabase
-        .from("notifications")
-        .insert([{
-          user_id: lawyerId,
-          title: "Response Accepted",
-          content: `Your response to "${job.job_title}" has been accepted. The matter is now active.`,
-          type: "response_accepted",
-          related_id: matterData.id
-        }]);
-
-      console.log("Job acceptance process completed successfully");
-      return matterData;
     }
+
+    // Always set job status to completed and link matter
+    const { error: jobUpdateError } = await supabase
+      .from('jobs')
+      .update({ 
+        job_status: 'completed',
+        matter_id: newMatter ? newMatter.id : job.matter_id
+      })
+      .eq('id', job.id);
+
+    if (jobUpdateError) {
+      console.error('Error updating job status:', jobUpdateError);
+      throw jobUpdateError;
+    }
+
+    console.log('Job status updated to completed with matter_id:', newMatter ? newMatter.id : job.matter_id);
+
+    // Create notification for the responding lawyer (using correct profile ID)
+    await supabase
+      .from('notifications')
+      .insert([{
+        user_id: response.lawyer_id,
+        title: 'Response Accepted',
+        content: `Your response to "${job.job_title}" has been accepted. The matter is now active.`,
+        type: 'response_accepted',
+        related_id: newMatter ? newMatter.id : job.matter_id
+      }]);
+
+    console.log('Job acceptance process completed successfully');
+    return newMatter || { id: job.matter_id };
     
   } catch (error) {
-    console.error("acceptJobResponse failed:", error);
+    console.error('acceptJobResponse failed:', error);
     throw error;
   }
 };
@@ -385,37 +368,38 @@ export const submitCounterOffer = async (
 
   if (profileError) throw profileError;
 
-  // Get or create negotiation thread
-  let thread;
-  const { data: existingThread, error: threadError } = await supabase
-    .from("negotiation_threads")
-    .select("*")
-    .eq("job_id", jobId)
-    .eq("lawyer_id", currentResponse.lawyer_id)
+  // Update negotiation thread (created by trigger)
+  const { data: thread, error: threadError } = await supabase
+    .from('negotiation_threads')
+    .update({
+      current_active_response_id: counterOfferData.id,
+      whose_turn: 'job_poster',
+      thread_status: 'negotiating'
+    })
+    .eq('job_id', jobId)
+    .eq('lawyer_id', currentResponse.lawyer_id)
+    .select()
     .single();
 
-  if (threadError && threadError.code !== 'PGRST116') {
-    throw threadError;
-  }
-
-  if (!existingThread) {
-    // Create negotiation thread if it doesn't exist
-    const { data: newThread, error: createThreadError } = await supabase
-      .from("negotiation_threads")
-      .insert([{
+  if (threadError) {
+    console.error('Error updating negotiation thread:', threadError);
+    // Thread might not exist yet due to timing, so create it
+    const { data: newThread, error: createError } = await supabase
+      .from('negotiation_threads')
+      .insert({
         job_id: jobId,
         lawyer_id: currentResponse.lawyer_id,
-        current_active_response_id: currentResponse.id,
-        whose_turn: "job_poster",
-        thread_status: "negotiating"
-      }])
+        current_active_response_id: counterOfferData.id,
+        whose_turn: 'job_poster',
+        thread_status: 'negotiating'
+      })
       .select()
       .single();
-
-    if (createThreadError) throw createThreadError;
-    thread = newThread;
-  } else {
-    thread = existingThread;
+    
+    if (createError) {
+      console.error('Error creating negotiation thread:', createError);
+      throw createError;
+    }
   }
 
   // Determine who is making the counter offer

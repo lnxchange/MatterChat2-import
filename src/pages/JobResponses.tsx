@@ -49,7 +49,7 @@ const JobResponses = () => {
     setProcessingResponse(responseId);
 
     try {
-      await acceptJobAsIs(responseId, lawyerId, jobId, job);
+      await acceptJobAsIs(jobId, lawyerId, responseId);
 
       toast({
         title: "Job Accepted As-Is",

@@ -102,7 +102,7 @@ const JobDetails = () => {
     );
   }
 
-  const isJobAccepted = job.job_status === 'in_progress' || job.job_status === 'converted_to_matter';
+  const isJobAccepted = job.matter_id || job.job_status === 'completed';
   const canCancelJob = job.job_status === 'posted' && job.posted_by === user?.id;
 
 

@@ -92,7 +92,7 @@ export class JobService {
 
     if (error) throw error;
     
-    if ((jobWithMatter.job_status as string) === 'converted_to_matter' && jobWithMatter.matter_id) {
+    if (jobWithMatter.matter_id || jobWithMatter.job_status === 'completed') {
       return jobWithMatter.matter_id;
     }
     

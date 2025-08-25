@@ -128,7 +128,7 @@ const JobResponse = () => {
     try {
       // Use centralized acceptance logic from jobResponseActions
       const { acceptJobAsIs } = await import("@/utils/jobResponseActions");
-      await acceptJobAsIs("", profile.id, jobId, job);
+      await acceptJobAsIs(jobId, profile.id);
 
       toast({
         title: "Job Accepted",

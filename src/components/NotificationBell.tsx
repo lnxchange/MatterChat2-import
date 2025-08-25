@@ -31,24 +31,34 @@ const NotificationBell = () => {
     fetchNotifications();
     
     // Set up real-time subscription for new notifications
-    const channel = supabase
-      .channel('notifications-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifications',
-          filter: `user_id=eq.${getUserProfileId()}`
-        },
-        () => {
-          fetchNotifications();
-        }
-      )
-      .subscribe();
+    const setupRealtimeSubscription = async () => {
+      const profileId = await getUserProfileId();
+      if (!profileId) return null;
+      
+      return supabase
+        .channel('notifications-changes')
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'notifications',
+            filter: `user_id=eq.${profileId}`
+          },
+          () => {
+            fetchNotifications();
+          }
+        )
+        .subscribe();
+    };
+
+    let channel: any = null;
+    setupRealtimeSubscription().then(c => { channel = c; });
 
     return () => {
-      supabase.removeChannel(channel);
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
     };
   }, [user]);
 
