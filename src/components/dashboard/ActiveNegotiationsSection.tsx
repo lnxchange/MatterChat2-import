@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { DollarSign, MessageCircle, Clock, ArrowRight } from "lucide-react";
 import { DashboardQueries, CombinedActiveNegotiation } from "@/lib/api/queries/job/dashboardQueries";
 import { useToast } from "@/hooks/use-toast";
+import { ProfileImage } from "@/components/ProfileImage";
+import { getDisplayName } from "@/utils/displayHelpers";
 
 export const ActiveNegotiationsSection = ({ refreshToken }: { refreshToken?: number }) => {
   const { user } = useAuth();
@@ -88,9 +90,25 @@ export const ActiveNegotiationsSection = ({ refreshToken }: { refreshToken?: num
             >
               <CardContent className="p-4">
                 <div className="flex justify-between items-start mb-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <h3 className="font-medium text-sm line-clamp-1">{negotiation.job.job_title}</h3>
-                    <Badge variant={negotiation.actor === 'poster' ? 'default' : 'secondary'} className="text-[10px] px-1.5 py-0.5">
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    {negotiation.counterparty_profile && (
+                      <ProfileImage
+                        src={negotiation.counterparty_profile.profile_picture}
+                        alt={`${getDisplayName(negotiation.counterparty_profile)} profile picture`}
+                        fallbackText={getDisplayName(negotiation.counterparty_profile)}
+                        size="sm"
+                        className="h-8 w-8 flex-shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-medium text-sm line-clamp-1">{negotiation.job.job_title}</h3>
+                      {negotiation.counterparty_profile && (
+                        <p className="text-xs text-muted-foreground">
+                          With: {getDisplayName(negotiation.counterparty_profile)}
+                        </p>
+                      )}
+                    </div>
+                    <Badge variant={negotiation.actor === 'poster' ? 'default' : 'secondary'} className="text-[10px] px-1.5 py-0.5 ml-2">
                       {negotiation.actor === 'poster' ? 'As Poster' : 'As Respondent'}
                     </Badge>
                   </div>

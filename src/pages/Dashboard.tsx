@@ -20,11 +20,20 @@ import { PendingChangeRequestsWidget } from "@/components/dashboard/PendingChang
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { FinancialOverview } from "@/components/dashboard/FinancialOverview";
 import { WorkflowSummary } from "@/components/dashboard/WorkflowSummary";
+import { ProfileImage } from "@/components/ProfileImage";
+import { getDisplayName } from "@/utils/displayHelpers";
 interface Matter {
   id: string;
   job_id: string;
   status: string;
   start_date: string;
+  counterparty_profile?: {
+    user_id: string;
+    first_name: string | null;
+    last_name: string | null;
+    practice_name: string | null;
+    profile_picture: string | null;
+  };
   job: {
     id: string;
     job_title: string;
@@ -186,13 +195,35 @@ const Dashboard = () => {
         return;
       }
 
-      // Transform the data to match our interface
-      const transformedMatters = matters?.map(matter => ({
+      // Use the MatterQueries to get enriched data with counterparty profiles
+      const { mattersRepo } = await import('@/lib/repos/mattersRepo');
+      const enrichedMatters = await mattersRepo.listForUser(user!.id);
+      
+      const transformedMatters = enrichedMatters?.map(matter => ({
         id: matter.id,
         job_id: matter.job_id,
         status: matter.status,
         start_date: matter.start_date,
-        job: matter.jobs
+        counterparty_profile: matter.counterparty_profile,
+        job: matter.jobs ? {
+          id: matter.jobs.id,
+          job_title: matter.jobs.job_title,
+          job_description: matter.jobs.job_description,
+          payment_type: matter.jobs.payment_type,
+          hourly_rate: matter.jobs.hourly_rate,
+          fixed_budget: matter.jobs.fixed_budget,
+          posted_date: matter.jobs.posted_date,
+          urgency_level: matter.jobs.urgency_level
+        } : {
+          id: matter.job_id,
+          job_title: 'Unknown Job',
+          job_description: '',
+          payment_type: 'hourly',
+          hourly_rate: 0,
+          fixed_budget: 0,
+          posted_date: matter.start_date,
+          urgency_level: 'medium'
+        }
       })) || [];
 
       setCurrentMatters(transformedMatters);
@@ -322,8 +353,26 @@ const Dashboard = () => {
                   >
                     <CardContent className="p-4">
                       <div className="flex justify-between items-start mb-2">
-                        <h3 className="font-medium text-sm">{matter.job.job_title}</h3>
-                        <Badge variant="default" className="text-xs">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          {matter.counterparty_profile && (
+                            <ProfileImage
+                              src={matter.counterparty_profile.profile_picture}
+                              alt={`${getDisplayName(matter.counterparty_profile)} profile picture`}
+                              fallbackText={getDisplayName(matter.counterparty_profile)}
+                              size="sm"
+                              className="h-8 w-8 flex-shrink-0"
+                            />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <h3 className="font-medium text-sm line-clamp-1">{matter.job.job_title}</h3>
+                            {matter.counterparty_profile && (
+                              <p className="text-xs text-muted-foreground">
+                                With: {getDisplayName(matter.counterparty_profile)}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <Badge variant="default" className="text-xs ml-2">
                           Active
                         </Badge>
                       </div>

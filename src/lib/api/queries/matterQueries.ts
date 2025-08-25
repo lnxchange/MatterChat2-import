@@ -138,6 +138,8 @@ export const MatterQueries = {
         job_id,
         status,
         start_date,
+        instructing_lawyer_id,
+        responding_lawyer_id,
         jobs!matters_job_id_fkey (
           id,
           job_title,
@@ -159,8 +161,49 @@ export const MatterQueries = {
       throw mattersError;
     }
 
-    console.log('[MatterQueries.getUserMatters] result count', matters?.length || 0);
-    return matters || [];
+    // Fetch counterparty profiles for each matter
+    const allUserIds = [...new Set([
+      ...(matters || []).map(m => m.jobs?.posted_by),
+      ...(matters || []).map(m => m.instructing_lawyer_id),
+      ...(matters || []).map(m => m.responding_lawyer_id)
+    ].filter(Boolean))];
+
+    let profilesMap: Record<string, any> = {};
+    if (allUserIds.length > 0) {
+      const { data: profilesData } = await supabase
+        .from("profiles")
+        .select("user_id, first_name, last_name, practice_name, profile_picture")
+        .in("user_id", allUserIds);
+      
+      (profilesData || []).forEach((p: any) => {
+        profilesMap[p.user_id] = p;
+      });
+    }
+
+    // Enrich matters with counterparty profiles
+    const enrichedMatters = (matters || []).map(matter => {
+      // Determine counterparty: if user is instructing lawyer, counterparty is responding lawyer or poster
+      // If user is responding lawyer, counterparty is instructing lawyer or poster
+      let counterpartyUserId: string | null = null;
+      
+      if (matter.instructing_lawyer_id === userId) {
+        // User is instructing lawyer, counterparty is responding lawyer or poster
+        counterpartyUserId = matter.responding_lawyer_id || matter.jobs?.posted_by || null;
+      } else if (matter.responding_lawyer_id === userId) {
+        // User is responding lawyer, counterparty is instructing lawyer or poster
+        counterpartyUserId = matter.instructing_lawyer_id || matter.jobs?.posted_by || null;
+      }
+
+      const counterpartyProfile = counterpartyUserId ? profilesMap[counterpartyUserId] : null;
+
+      return {
+        ...matter,
+        counterparty_profile: counterpartyProfile
+      };
+    });
+
+    console.log('[MatterQueries.getUserMatters] result count', enrichedMatters?.length || 0);
+    return enrichedMatters || [];
   },
 
   // Get matter documents with category filtering

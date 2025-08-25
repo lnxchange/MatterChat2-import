@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { DollarSign, Clock, Mail } from "lucide-react";
 import { DashboardQueries, JobInvitation } from "@/lib/api/queries/job/dashboardQueries";
 import { useToast } from "@/hooks/use-toast";
+import { ProfileImage } from "@/components/ProfileImage";
+import { getDisplayName } from "@/utils/displayHelpers";
 
 export const JobInvitationsSection = ({ refreshToken }: { refreshToken?: number }) => {
   const { user } = useAuth();
@@ -92,8 +94,26 @@ export const JobInvitationsSection = ({ refreshToken }: { refreshToken?: number 
             >
               <CardContent className="p-4">
                 <div className="flex justify-between items-start mb-2">
-                  <h3 className="font-medium text-sm line-clamp-1">{invitation.job.job_title}</h3>
-                  <div className="flex flex-col gap-1 items-end">
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    {invitation.poster_profile && (
+                      <ProfileImage
+                        src={invitation.poster_profile.profile_picture}
+                        alt={`${getDisplayName(invitation.poster_profile)} profile picture`}
+                        fallbackText={getDisplayName(invitation.poster_profile)}
+                        size="sm"
+                        className="h-8 w-8 flex-shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-medium text-sm line-clamp-1">{invitation.job.job_title}</h3>
+                      {invitation.poster_profile && (
+                        <p className="text-xs text-muted-foreground">
+                          From: {getDisplayName(invitation.poster_profile)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1 items-end ml-2">
                     <Badge variant={statusInfo.variant} className="text-xs px-2 py-0.5">
                       {statusInfo.status}
                     </Badge>
