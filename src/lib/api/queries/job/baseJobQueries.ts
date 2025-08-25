@@ -13,14 +13,6 @@ export class BaseJobQueries {
       .from('jobs')
       .select(`
         *,
-        poster:profiles!jobs_posted_by_fkey(
-          id, 
-          user_id, 
-          first_name, 
-          last_name, 
-          practice_name, 
-          profile_picture
-        ),
         milestones(
           id,
           title,
@@ -34,11 +26,20 @@ export class BaseJobQueries {
         )
       `)
       .eq('id', id)
-      .single();
+      .maybeSingle();
 
-    if (error) {
-      if (error.code === 'PGRST116') return null; // Not found
-      throw error;
+    if (error) throw error;
+    if (!data) return null;
+
+    // Enrich with poster profile
+    if (data.posted_by) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('user_id, first_name, last_name, practice_name, profile_picture')
+        .eq('user_id', data.posted_by)
+        .maybeSingle();
+
+      (data as any).poster = profile;
     }
 
     return data;
@@ -52,13 +53,6 @@ export class BaseJobQueries {
       .from('jobs')
       .select(`
         *,
-        poster:profiles!jobs_posted_by_fkey(
-          id,
-          first_name,
-          last_name,
-          practice_name,
-          email
-        ),
         milestones(
           id,
           title,
@@ -72,11 +66,20 @@ export class BaseJobQueries {
         )
       `)
       .eq('id', id)
-      .single();
+      .maybeSingle();
 
-    if (error) {
-      if (error.code === 'PGRST116') return null;
-      throw error;
+    if (error) throw error;
+    if (!data) return null;
+
+    // Enrich with poster profile
+    if (data.posted_by) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('user_id, first_name, last_name, practice_name, profile_picture')
+        .eq('user_id', data.posted_by)
+        .maybeSingle();
+
+      (data as any).poster = profile;
     }
 
     return data as any; // Temporary fix for type compatibility

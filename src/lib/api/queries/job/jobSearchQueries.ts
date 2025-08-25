@@ -12,17 +12,7 @@ export class JobSearchQueries {
   static async getJobs(criteria?: JobSearchCriteria): Promise<PaginatedResponse<Job>> {
     let query = supabase
       .from('jobs')
-      .select(`
-        *, 
-        poster:profiles!jobs_posted_by_fkey(
-          id, 
-          user_id, 
-          first_name, 
-          last_name, 
-          practice_name, 
-          profile_picture
-        )
-      `, { count: 'exact' });
+      .select('*', { count: 'exact' });
 
     // Apply filters
     if (criteria?.practice_area) {
@@ -77,8 +67,26 @@ export class JobSearchQueries {
 
     if (error) throw error;
 
+    // Enrich jobs with poster profiles
+    const jobs = data || [];
+    if (jobs.length > 0) {
+      const posterIds = [...new Set(jobs.map(job => job.posted_by).filter(Boolean))];
+      
+      if (posterIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, first_name, last_name, practice_name, profile_picture')
+          .in('user_id', posterIds);
+
+        // Attach poster profiles to jobs
+        jobs.forEach(job => {
+          (job as any).poster = profiles?.find(p => p.user_id === job.posted_by) || null;
+        });
+      }
+    }
+
     return {
-      data: data || [],
+      data: jobs,
       total: count || 0,
       page: Math.floor(offset / limit) + 1,
       limit,
@@ -92,23 +100,32 @@ export class JobSearchQueries {
   static async searchJobs(searchTerm: string, limit: number = 20): Promise<Job[]> {
     const { data, error } = await supabase
       .from('jobs')
-      .select(`
-        *, 
-        poster:profiles!jobs_posted_by_fkey(
-          id, 
-          user_id, 
-          first_name, 
-          last_name, 
-          practice_name, 
-          profile_picture
-        )
-      `)
+      .select('*')
       .or(`job_title.ilike.%${searchTerm}%,job_description.ilike.%${searchTerm}%,required_skills.cs.{${searchTerm}}`)
       .eq('job_status', 'posted')
       .order('posted_date', { ascending: false })
       .limit(limit);
 
     if (error) throw error;
-    return data || [];
+
+    // Enrich jobs with poster profiles
+    const jobs = data || [];
+    if (jobs.length > 0) {
+      const posterIds = [...new Set(jobs.map(job => job.posted_by).filter(Boolean))];
+      
+      if (posterIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, first_name, last_name, practice_name, profile_picture')
+          .in('user_id', posterIds);
+
+        // Attach poster profiles to jobs
+        jobs.forEach(job => {
+          (job as any).poster = profiles?.find(p => p.user_id === job.posted_by) || null;
+        });
+      }
+    }
+
+    return jobs;
   }
 }

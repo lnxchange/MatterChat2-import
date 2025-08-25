@@ -29,14 +29,6 @@ export const MatterQueries = {
           estimated_hours,
           matter_complexity,
           posted_by,
-          poster:profiles!jobs_posted_by_fkey(
-            id, 
-            user_id, 
-            first_name, 
-            last_name, 
-            practice_name, 
-            profile_picture
-          ),
           milestones (
             id,
             title,
@@ -64,6 +56,19 @@ export const MatterQueries = {
     
     if (!matterData) {
       throw new Error(`Matter not found or access denied for ID: ${matterId}`);
+    }
+
+    // Enrich job with poster profile if available
+    if (matterData.jobs?.posted_by) {
+      const { data: posterProfile } = await supabase
+        .from("profiles")
+        .select("user_id, first_name, last_name, practice_name, profile_picture")
+        .eq("user_id", matterData.jobs.posted_by)
+        .maybeSingle();
+
+      if (posterProfile) {
+        (matterData.jobs as any).poster = posterProfile;
+      }
     }
 
     // Fetch participant profiles separately and merge
