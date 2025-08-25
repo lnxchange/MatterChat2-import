@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { JobSearchCriteria } from "@/types/domains";
+import { JobSearchCriteria, JobStatus } from "@/types/domains";
 
 export function useJobFilters(initialCriteria: JobSearchCriteria = {}) {
   const [criteria, setCriteria] = useState<JobSearchCriteria>({
@@ -43,6 +43,11 @@ export function useJobFilters(initialCriteria: JobSearchCriteria = {}) {
     });
   }, [updateCriteria]);
 
+  const setStatus = useCallback((additionalStatuses: JobStatus[]) => {
+    const allStatuses: JobStatus[] = ["posted", ...additionalStatuses];
+    updateCriteria({ status: allStatuses });
+  }, [updateCriteria]);
+
   const setBudgetRange = useCallback((min?: number, max?: number) => {
     updateCriteria({ budget_min: min, budget_max: max });
   }, [updateCriteria]);
@@ -65,6 +70,7 @@ export function useJobFilters(initialCriteria: JobSearchCriteria = {}) {
     setSearch,
     setPracticeArea,
     setUrgencyLevel,
+    setStatus,
     setBudgetRange,
     setSorting,
     loadMore

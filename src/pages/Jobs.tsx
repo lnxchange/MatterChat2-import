@@ -7,12 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Link } from "react-router-dom";
 import { Search, Filter, MapPin, Clock, DollarSign } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { ActiveNegotiationsSection } from "@/components/dashboard/ActiveNegotiationsSection";
+import { useJobFilters } from "@/hooks/useJobFilters";
 import { JobQueries } from "@/lib/api/queries/jobQueries";
-import { Job, JobSearchCriteria } from "@/types/domains";
+import { Job } from "@/types/domains";
 import { useToast } from "@/hooks/use-toast";
 
 const Jobs = () => {
@@ -21,14 +23,15 @@ const Jobs = () => {
   const { toast } = useToast();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchCriteria, setSearchCriteria] = useState<JobSearchCriteria>({
-    query: "",
-    practice_area: "",
-    urgency_level: [],
-    status: ["posted"],
-    limit: 20,
-    offset: 0
-  });
+  
+  const {
+    criteria,
+    setSearch,
+    setPracticeArea,
+    setUrgencyLevel,
+    setStatus,
+    resetFilters
+  } = useJobFilters();
 
   const location = useLocation();
   const isNegotiationsView = new URLSearchParams(location.search).get('filter') === 'negotiations';
@@ -43,7 +46,7 @@ const Jobs = () => {
 
   useEffect(() => {
     loadJobs();
-  }, [searchCriteria]);
+  }, [criteria]);
 
   useEffect(() => {
     if (isNegotiationsView) {
@@ -56,7 +59,7 @@ const Jobs = () => {
   const loadJobs = async () => {
     try {
       setLoading(true);
-      const result = await JobQueries.getJobs(searchCriteria);
+      const result = await JobQueries.getJobs(criteria);
       setJobs(result.data);
     } catch (error) {
       console.error('Error loading jobs:', error);
@@ -70,24 +73,14 @@ const Jobs = () => {
     }
   };
 
-  const handleSearchChange = (value: string) => {
-    setSearchCriteria(prev => ({ ...prev, query: value, offset: 0 }));
-  };
-
-  const handlePracticeAreaChange = (value: string) => {
-    setSearchCriteria(prev => ({ 
-      ...prev, 
-      practice_area: value === "all" ? "" : value,
-      offset: 0 
-    }));
-  };
-
-  const handleUrgencyChange = (value: string) => {
-    setSearchCriteria(prev => ({ 
-      ...prev, 
-      urgency_level: value === "all" ? [] : [value as any],
-      offset: 0 
-    }));
+  const handleStatusChange = (status: "in_progress" | "completed" | "cancelled", checked: boolean) => {
+    const currentAdditional = criteria.status?.filter(s => s !== "posted") || [];
+    
+    if (checked) {
+      setStatus([...currentAdditional, status]);
+    } else {
+      setStatus(currentAdditional.filter(s => s !== status));
+    }
   };
 
   const getUrgencyColor = (urgency: string) => {
@@ -162,17 +155,17 @@ const Jobs = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid md:grid-cols-3 gap-4 mb-6">
               <div className="relative">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search jobs, descriptions, or practice areas..."
-                  value={searchCriteria.query || ""}
-                  onChange={(e) => handleSearchChange(e.target.value)}
+                  value={criteria.query || ""}
+                  onChange={(e) => setSearch(e.target.value)}
                   className="pl-10"
                 />
               </div>
-              <Select value={searchCriteria.practice_area || "all"} onValueChange={handlePracticeAreaChange}>
+              <Select value={criteria.practice_area || "all"} onValueChange={(value) => setPracticeArea(value)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Practice Area" />
                 </SelectTrigger>
@@ -183,7 +176,7 @@ const Jobs = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={searchCriteria.urgency_level?.[0] || "all"} onValueChange={handleUrgencyChange}>
+              <Select value={criteria.urgency_level?.[0] || "all"} onValueChange={(value) => setUrgencyLevel(value)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Urgency Level" />
                 </SelectTrigger>
@@ -195,6 +188,55 @@ const Jobs = () => {
                   <SelectItem value="urgent">Urgent</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            
+            <div className="border-t pt-4">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-sm font-medium">Job Status</h4>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={resetFilters}
+                  className="text-xs"
+                >
+                  Reset Filters
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-4">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="in-progress"
+                    checked={criteria.status?.includes("in_progress") || false}
+                    onCheckedChange={(checked) => handleStatusChange("in_progress", !!checked)}
+                  />
+                  <label htmlFor="in-progress" className="text-sm text-muted-foreground">
+                    In progress
+                  </label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="completed"
+                    checked={criteria.status?.includes("completed") || false}
+                    onCheckedChange={(checked) => handleStatusChange("completed", !!checked)}
+                  />
+                  <label htmlFor="completed" className="text-sm text-muted-foreground">
+                    Completed
+                  </label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="cancelled"
+                    checked={criteria.status?.includes("cancelled") || false}
+                    onCheckedChange={(checked) => handleStatusChange("cancelled", !!checked)}
+                  />
+                  <label htmlFor="cancelled" className="text-sm text-muted-foreground">
+                    Cancelled
+                  </label>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                Active jobs = Posted only. Select to include other statuses.
+              </p>
             </div>
           </CardContent>
         </Card>
