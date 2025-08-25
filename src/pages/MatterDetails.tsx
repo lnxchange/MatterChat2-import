@@ -357,11 +357,11 @@ const MatterDetails = () => {
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={(matter.jobs as any).poster.profile_picture} />
                       <AvatarFallback className="text-sm">
-                        {(matter.jobs as any).poster.first_name?.[0]}{(matter.jobs as any).poster.last_name?.[0]}
+                        {(matter.jobs as any).poster.first_name?.[0] || '?'}{(matter.jobs as any).poster.last_name?.[0] || '?'}
                       </AvatarFallback>
                     </Avatar>
                     <span className="text-sm text-muted-foreground">
-                      Posted by {(matter.jobs as any).poster.first_name} {(matter.jobs as any).poster.last_name}
+                      Posted by {(matter.jobs as any).poster.first_name || 'Unknown'} {(matter.jobs as any).poster.last_name || 'User'}
                       {(matter.jobs as any).poster.practice_name && ` • ${(matter.jobs as any).poster.practice_name}`}
                     </span>
                     <Link 
@@ -411,12 +411,12 @@ const MatterDetails = () => {
                       <Avatar>
                         <AvatarImage src={participant.profiles.profile_picture} />
                         <AvatarFallback>
-                          {participant.profiles.first_name[0]}{participant.profiles.last_name[0]}
+                          {(participant.profiles.first_name?.[0] || '?')}{(participant.profiles.last_name?.[0] || '?')}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1">
                         <div className="font-medium">
-                          {participant.profiles.first_name} {participant.profiles.last_name}
+                          {participant.profiles.first_name || 'Unknown'} {participant.profiles.last_name || 'User'}
                         </div>
                         <div className="text-sm text-muted-foreground">
                           {participant.role === 'lead_lawyer' ? 'Lead Lawyer' : 'Contributing Lawyer'}
@@ -625,7 +625,7 @@ const MatterDetails = () => {
         }}
         onSend={handleSendMessage}
         onSendWithAttachments={handleSendMessageWithAttachments}
-        recipientName={selectedParticipant ? `${selectedParticipant.profiles.first_name} ${selectedParticipant.profiles.last_name}` : ''}
+        recipientName={selectedParticipant ? `${selectedParticipant.profiles.first_name || 'Unknown'} ${selectedParticipant.profiles.last_name || 'User'}` : ''}
         defaultSubject={`Re: ${matter?.title || 'Matter'}`}
         isSending={sendingMessage}
       />
