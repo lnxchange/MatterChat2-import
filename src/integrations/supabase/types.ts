@@ -3808,6 +3808,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      convert_profile_id_to_auth_id: {
+        Args: { input_id: string }
+        Returns: string
+      }
       create_incident_timeline_entry: {
         Args: {
           p_action_details?: Json
@@ -4051,6 +4055,10 @@ export type Database = {
       update_document_entities: {
         Args: { doc_id: string; document_text: string }
         Returns: undefined
+      }
+      validate_user_access: {
+        Args: { check_user_id: string }
+        Returns: boolean
       }
     }
     Enums: {
