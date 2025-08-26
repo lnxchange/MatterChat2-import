@@ -7,6 +7,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
+import DashboardEnterprise from "./pages/DashboardEnterprise";
 import Jobs from "./pages/Jobs";
 import JobDetails from "./pages/JobDetails";
 import PostJob from "./pages/PostJob";
@@ -29,14 +30,15 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            {/* Enterprise preview route (safe, reversible) */}
+            <Route path="/dashboard-enterprise" element={<DashboardEnterprise />} />
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/jobs/:jobId" element={<JobDetails />} />
             <Route path="/post-job" element={<PostJob />} />
             <Route path="/members" element={<Members />} />
-            <Route path="/members/:userId" element={<MemberProfile />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/profile" element={<Profile />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="/members/:memberId" element={<MemberProfile />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
