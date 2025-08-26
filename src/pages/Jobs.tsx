@@ -17,6 +17,9 @@ import { useJobFilters } from "@/hooks/useJobFilters";
 import { JobQueries } from "@/lib/api/queries/jobQueries";
 import { Job } from "@/types/domains";
 import { useToast } from "@/hooks/use-toast";
+import { withNetworkBackoff } from '@/shared/lib/withNetworkBackoff';
+import { runSupabaseDiagnostics, type DiagnosticsReport } from '@/shared/services/diagnostics';
+import { DiagnosticsBanner } from '@/shared/ui/atoms/DiagnosticsBanner';
 
 const Jobs = () => {
   const { user } = useAuth();
@@ -24,6 +27,7 @@ const Jobs = () => {
   const { toast } = useToast();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
+  const [diag, setDiag] = useState<DiagnosticsReport | null>(null);
   
   const {
     criteria,
@@ -60,13 +64,23 @@ const Jobs = () => {
   const loadJobs = async () => {
     try {
       setLoading(true);
-      const result = await JobQueries.getJobs(criteria);
+      setDiag(null); // Clear any previous diagnostics
+      
+      const result = await withNetworkBackoff(() => JobQueries.getJobs(criteria));
       setJobs(result.data);
-    } catch (error) {
-      console.error('Error loading jobs:', error);
+    } catch (error: any) {
+      console.error('Jobs Fetch/network error', {
+        code: error.code,
+        status: (error as any).status,
+        message: error.message
+      });
+      
+      const report = await runSupabaseDiagnostics();
+      setDiag(report);
+      
       toast({
         title: "Error",
-        description: "Failed to load jobs. Please try again.",
+        description: "Failed to load jobs. Please check the diagnostics above.",
         variant: "destructive"
       });
     } finally {
@@ -141,6 +155,16 @@ const Jobs = () => {
       <Navigation />
 
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-8">
+        {/* Diagnostics Banner */}
+        {diag && (
+          <DiagnosticsBanner 
+            report={diag} 
+            onRunDiagnostics={async () => setDiag(await runSupabaseDiagnostics())} 
+            onDismiss={() => setDiag(null)}
+            onRetry={loadJobs}
+          />
+        )}
+
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Browse Legal Opportunities</h1>

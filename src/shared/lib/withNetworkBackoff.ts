@@ -1,0 +1,84 @@
+/**
+ * Network retry utility with exponential backoff
+ * Handles transient network failures like CORS blocks, DNS failures, etc.
+ */
+
+interface RetryOptions {
+  maxRetries?: number;
+  baseDelay?: number;
+  maxDelay?: number;
+  backoffFactor?: number;
+}
+
+const defaultOptions: Required<RetryOptions> = {
+  maxRetries: 3,
+  baseDelay: 1000,
+  maxDelay: 8000,
+  backoffFactor: 2,
+};
+
+function isRetryableError(error: any): boolean {
+  // Network failures that might be temporary
+  if (error instanceof TypeError && error.message.includes('fetch')) {
+    return true;
+  }
+  
+  // CORS or blocked requests
+  if (error.message?.includes('CORS') || error.message?.includes('blocked')) {
+    return true;
+  }
+  
+  // Generic network errors
+  if (error.message?.includes('net::ERR_FAILED') || error.message?.includes('network')) {
+    return true;
+  }
+  
+  // Supabase connection errors (but not auth/business logic errors)
+  if (error.code && ['PGRST301', 'PGRST116'].includes(error.code)) {
+    return true;
+  }
+  
+  return false;
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+export async function withNetworkBackoff<T>(
+  operation: () => Promise<T>,
+  options: RetryOptions = {}
+): Promise<T> {
+  const config = { ...defaultOptions, ...options };
+  let lastError: any;
+  
+  for (let attempt = 0; attempt <= config.maxRetries; attempt++) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+      
+      // Don't retry if it's not a retryable error
+      if (!isRetryableError(error)) {
+        throw error;
+      }
+      
+      // Don't retry on the last attempt
+      if (attempt === config.maxRetries) {
+        break;
+      }
+      
+      // Calculate delay with exponential backoff
+      const delayMs = Math.min(
+        config.baseDelay * Math.pow(config.backoffFactor, attempt),
+        config.maxDelay
+      );
+      
+      console.log(`Network operation failed (attempt ${attempt + 1}/${config.maxRetries + 1}), retrying in ${delayMs}ms...`, error);
+      
+      await delay(delayMs);
+    }
+  }
+  
+  throw lastError;
+}
