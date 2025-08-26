@@ -2,34 +2,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { CreateJobRequest, Job } from "@/types/domains";
 import { Milestone, JobExpense } from "@/types/domains/milestone.types";
 import { generateMilestonesForStrategy, prepareMilestonesForDatabase } from "@/utils/milestoneGenerator";
+import { BaseJobQueries } from "@/lib/api/queries/job/baseJobQueries";
 
 export class JobService {
   /**
-   * Get job with full details including milestones
+   * Get job with full details including milestones and poster profile
    */
   static async getJobById(jobId: string) {
-    const { data, error } = await supabase
-      .from('jobs')
-      .select(`
-        *,
-        milestones(
-          id,
-          title,
-          description,
-          amount,
-          due_date,
-          status,
-          milestone_type,
-          order_index,
-          release_trigger,
-          released_at
-        )
-      `)
-      .eq('id', jobId)
-      .single();
-
-    if (error) throw error;
-    return data;
+    return await BaseJobQueries.getJobWithPoster(jobId);
   }
 
   /**
