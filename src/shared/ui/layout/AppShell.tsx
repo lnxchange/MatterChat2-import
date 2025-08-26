@@ -38,13 +38,12 @@ function SidebarNav() {
   ]
 
   const isActive = (to: string) => {
-    // Treat exact path match or startsWith for query-scoped routes
     if (to.includes('?')) return location.pathname + location.search === to
     return location.pathname === to || (to === '/dashboard' && location.pathname === '/')
   }
 
   return (
-    <aside className="w-64 border-r bg-card/40 backdrop-blur-sm hidden md:flex md:flex-col">
+    <aside className="w-64 border-r bg-card/40 backdrop-blur-sm flex flex-col">
       <div className="h-14 px-4 border-b flex items-center font-semibold">Lex Nova Guild</div>
       <nav className="flex-1 p-3 space-y-4">
         <div className="space-y-1">
