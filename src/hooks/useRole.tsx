@@ -28,13 +28,20 @@ export function useRole(): UseRoleReturn {
     }
 
     try {
-      const { data, error } = await supabase.rpc('get_current_user_role');
+      // Use auth user ID directly for role checking
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .order('role')
+        .limit(1)
+        .maybeSingle();
       
       if (error) {
         console.error('Error checking user role:', error);
         setUserRole('user'); // Default to user role
       } else {
-        setUserRole(data || 'user');
+        setUserRole(data?.role || 'user');
       }
     } catch (error) {
       console.error('Error checking user role:', error);
