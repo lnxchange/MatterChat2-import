@@ -29,6 +29,7 @@ import SecuritySettings from "./pages/SecuritySettings";
 import NotFound from "./pages/NotFound";
 import RedirectToCorrectNegotiation from "./components/RedirectToCorrectNegotiation";
 import AdminDashboard from "./pages/AdminDashboard";
+import DashboardEnterprise from "./pages/DashboardEnterprise";
 
 // New imports
 import Terms from "./pages/legal/Terms";
@@ -55,6 +56,7 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/account-settings" element={<AccountSettings />} />
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/dashboard-enterprise" element={<DashboardEnterprise />} />
               <Route path="/jobs" element={<Jobs />} />
               <Route path="/jobs/:jobId" element={<JobDetails />} />
               <Route path="/jobs/:jobId/respond" element={<JobResponse />} />

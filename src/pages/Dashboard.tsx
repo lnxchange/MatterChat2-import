@@ -260,6 +260,9 @@ const Dashboard = () => {
                 <Search className="h-4 w-4 mr-1" />
                 Browse Jobs
               </Button>
+              <Button size="sm" variant="outline" onClick={() => navigate('/dashboard-enterprise')}>
+                Enterprise Dashboard
+              </Button>
             </div>
           </div>
           
