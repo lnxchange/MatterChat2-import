@@ -6,8 +6,6 @@ import { Button } from '@/components/ui/button'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 
-// Enterprise dashboard with left-rail sub-navigation (scope via ?scope=...)
-// Scopes map former tabs to sidebar: engagements | proposals | matters | finance
 export default function DashboardEnterprise() {
   const { user } = useAuth()
   const userId = user?.id
@@ -28,19 +26,19 @@ export default function DashboardEnterprise() {
       setLoading(true)
       try {
         const [k1, k2, notif, jobsRes, respRes, auditRes] = await Promise.all([
-          supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('posted_by', userId),
+          supabase.from('jobs').select('id', { count: 'exact', head: true }).or(`posted_by.eq.${userId},assigned_to.eq.${userId}`),
           supabase.from('job_responses').select('id', { count: 'exact', head: true }).eq('lawyer_id', userId),
           supabase.from('notifications').select('id,title,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(5),
-          supabase.from('jobs').select('id,job_title,job_status,posted_date').or(`posted_by.eq.${userId},assigned_to.eq.${userId}`).order('posted_date', { ascending: false }).limit(10),
-          supabase.from('job_responses').select('id,proposal_status,updated_at,job_id').eq('lawyer_id', userId).order('updated_at', { ascending: false }).limit(10),
+          supabase.from('jobs').select('id,job_title,job_status,posted_date').or(`posted_by.eq.${userId},assigned_to.eq.${userId}`).order('posted_date', { ascending: false }).limit(20),
+          supabase.from('job_responses').select('id,proposal_status,updated_at,job_id').eq('lawyer_id', userId).order('updated_at', { ascending: false }).limit(20),
           supabase.from('document_audit_log').select('id,action,created_at').order('created_at', { ascending: false }).limit(5),
         ])
         if (!cancel) {
           setKpi({
             openEngagements: typeof k1.count === 'number' ? k1.count : 0,
             awaitingResponses: typeof k2.count === 'number' ? k2.count : 0,
-            netBalanceDisplay: '—', // placeholder until payments wired
-            reconQueue: 0, // placeholder until payments wired
+            netBalanceDisplay: '—',
+            reconQueue: 0,
           })
           setJobs(jobsRes.data ?? [])
           setResponses(respRes.data ?? [])
@@ -48,22 +46,15 @@ export default function DashboardEnterprise() {
           setAudit(auditRes.data ?? [])
         }
       } catch {
-        if (!cancel) {
-          setKpi({ openEngagements: 0, awaitingResponses: 0, netBalanceDisplay: '—', reconQueue: 0 })
-          setJobs([]); setResponses([]); setActivity([]); setAudit([])
-        }
-      } finally {
-        if (!cancel) setLoading(false)
-      }
+        if (!cancel) { setKpi({ openEngagements: 0, awaitingResponses: 0, netBalanceDisplay: '—', reconQueue: 0 }); setJobs([]); setResponses([]); setActivity([]); setAudit([]) }
+      } finally { if (!cancel) setLoading(false) }
     }
     load()
     return () => { cancel = true }
   }, [userId])
 
-  // Derive matter-ish entries from jobs (e.g., in_progress/confirmed)
   const matters = useMemo(() => jobs.filter(j => ['in_progress', 'confirmed', 'active'].includes((j.job_status || '').toLowerCase())), [jobs])
 
-  // Unified My Work; then scope it by sidebar selection
   const unified = useMemo(() => [
     ...jobs.map((j: any) => ({ kind: 'engagement', id: j.id, title: j.job_title || 'Untitled', status: j.job_status, href: `/jobs/${j.id}`, date: j.posted_date })),
     ...responses.map((r: any) => ({ kind: 'proposal', id: r.id, title: 'Response to job', status: r.proposal_status, href: `/jobs/${r.job_id}`, date: r.updated_at })),
@@ -74,17 +65,19 @@ export default function DashboardEnterprise() {
     switch (scope) {
       case 'proposals': return unified.filter(i => i.kind === 'proposal')
       case 'matters': return unified.filter(i => i.kind === 'matter')
-      case 'finance': return [] // placeholder until payments wired
+      case 'finance': return []
       default: return unified.filter(i => i.kind === 'engagement')
     }
   }, [scope, unified])
 
   const scopeLabel = { engagements: 'Engagements', proposals: 'Proposals', matters: 'Matters', finance: 'Finance' }[scope]
 
+  // Recently posted: keep a short discovery slice when viewing engagements
+  const recentlyPosted = useMemo(() => (scope === 'engagements' ? jobs.slice(0, 5) : []), [scope, jobs])
+
   return (
     <AppShell>
       <section className="space-y-6">
-        {/* KPIs */}
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <KpiCard title="Open engagements" value={formatCount(kpi.openEngagements, loading)} caption="Active matters" />
           <KpiCard title="Awaiting responses" value={formatCount(kpi.awaitingResponses, loading)} caption="Counteroffers / proposals" />
@@ -92,7 +85,6 @@ export default function DashboardEnterprise() {
           <KpiCard title="Reconciliation queue" value={formatCount(kpi.reconQueue, loading)} caption="Payments to settle" />
         </div>
 
-        {/* My Work (scoped by sidebar) */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
@@ -119,7 +111,24 @@ export default function DashboardEnterprise() {
           </CardContent>
         </Card>
 
-        {/* Compliance & Audit */}
+        {recentlyPosted.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Recently posted</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="divide-y">
+                {recentlyPosted.map((j) => (
+                  <li key={`recent-${j.id}`} className="py-2 flex items-center justify-between">
+                    <Link to={`/jobs/${j.id}`} className="hover:underline truncate mr-3">{j.job_title || 'Untitled'}</Link>
+                    <span className="text-xs text-muted-foreground">{j.job_status ?? ''}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader><CardTitle>Compliance & audit</CardTitle></CardHeader>
           <CardContent>
