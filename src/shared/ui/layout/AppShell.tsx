@@ -1,0 +1,145 @@
+import React from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
+import { 
+  Home, 
+  LayoutDashboard, 
+  Briefcase, 
+  Users, 
+  Settings, 
+  CreditCard, 
+  Bell,
+  ChevronDown,
+  ChevronRight
+} from 'lucide-react'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from '@/components/ui/sidebar'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { cn } from '@/lib/utils'
+
+const mainNavItems = [
+  { title: "Home", url: "/", icon: Home },
+  { title: "Jobs Board", url: "/jobs", icon: Briefcase },
+  { title: "Member Directory", url: "/members", icon: Users },
+  { title: "Account Settings", url: "/account-settings", icon: Settings },
+  { title: "Payments", url: "/payments", icon: CreditCard },
+  { title: "Notifications", url: "/notifications", icon: Bell },
+]
+
+const dashboardItems = [
+  { title: "Engagements", url: "/dashboard-enterprise?scope=engagements" },
+  { title: "Proposals", url: "/dashboard-enterprise?scope=proposals" },
+  { title: "Matters", url: "/dashboard-enterprise?scope=matters" },
+  { title: "Finance", url: "/dashboard-enterprise?scope=finance" },
+]
+
+function AppSidebar() {
+  const location = useLocation()
+  const currentPath = location.pathname
+  const searchParams = new URLSearchParams(location.search)
+  const currentScope = searchParams.get('scope')
+  
+  const isDashboardActive = currentPath === '/dashboard-enterprise'
+  const isDashboardGroupExpanded = isDashboardActive
+
+  const getNavClassName = (isActive: boolean) =>
+    isActive ? "bg-accent text-accent-foreground font-medium" : "hover:bg-accent/50"
+
+  return (
+    <Sidebar className="w-64">
+      <div className="flex items-center justify-between p-4 border-b">
+        <h2 className="text-lg font-semibold">Guild</h2>
+        <SidebarTrigger />
+      </div>
+      
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarMenu>
+            {mainNavItems.map((item) => (
+              <SidebarMenuItem key={item.title}>
+                <SidebarMenuButton asChild>
+                  <NavLink 
+                    to={item.url} 
+                    className={({ isActive }) => getNavClassName(isActive)}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    <span>{item.title}</span>
+                  </NavLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarMenu>
+            <Collapsible defaultOpen={isDashboardGroupExpanded}>
+              <SidebarMenuItem>
+                <CollapsibleTrigger asChild>
+                  <SidebarMenuButton className={getNavClassName(isDashboardActive)}>
+                    <LayoutDashboard className="h-4 w-4" />
+                    <span>Dashboard</span>
+                    <ChevronRight className="ml-auto h-4 w-4 transition-transform group-data-[state=open]:rotate-90" />
+                  </SidebarMenuButton>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <SidebarMenuSub>
+                    {dashboardItems.map((item) => {
+                      const scope = new URLSearchParams(item.url.split('?')[1] || '').get('scope')
+                      const isActive = isDashboardActive && currentScope === scope
+                      
+                      return (
+                        <SidebarMenuSubItem key={item.title}>
+                          <SidebarMenuSubButton asChild>
+                            <NavLink 
+                              to={item.url}
+                              className={getNavClassName(isActive)}
+                            >
+                              <span>{item.title}</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      )
+                    })}
+                  </SidebarMenuSub>
+                </CollapsibleContent>
+              </SidebarMenuItem>
+            </Collapsible>
+          </SidebarMenu>
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+  )
+}
+
+interface AppShellProps {
+  children: React.ReactNode
+}
+
+export function AppShell({ children }: AppShellProps) {
+  return (
+    <SidebarProvider>
+      <div className="min-h-screen flex w-full">
+        <AppSidebar />
+        <main className="flex-1 overflow-hidden">
+          <div className="h-full overflow-auto">
+            {children}
+          </div>
+        </main>
+      </div>
+    </SidebarProvider>
+  )
+}
