@@ -58,12 +58,8 @@ const Members = () => {
   const [sendingMessage, setSendingMessage] = useState(false);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
-    }
     loadMembers();
-  }, [user, navigate]);
+  }, []);
 
   useEffect(() => {
     filterMembers();
@@ -74,8 +70,9 @@ const Members = () => {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
-        .neq('user_id', user?.id) // Exclude current user
-        .order('membership_since', { ascending: false });
+        .eq('member_status', 'active')
+        .neq('user_id', user?.id || 'none') // Exclude current user
+        .order('first_name', { ascending: true });
 
       if (error) throw error;
       if (data) {
@@ -185,7 +182,16 @@ const Members = () => {
     members.flatMap(member => member.practice_areas || [])
   )).sort();
 
-  if (!user) return null;
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-semibold mb-2">Authentication Required</h2>
+          <p className="text-muted-foreground">Please sign in to view community members.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -294,9 +300,9 @@ const Members = () => {
                          )}
                        </div>
                      </div>
-                    <Badge variant={getVerificationColor(member.verification_status)}>
-                      {member.verification_status}
-                    </Badge>
+                     <Badge variant={getVerificationColor(member.verification_status) as "default" | "secondary" | "outline" | "destructive"}>
+                       {member.verification_status}
+                     </Badge>
                   </div>
                   
                   <div className="flex items-center space-x-4 text-sm text-muted-foreground">
@@ -342,9 +348,9 @@ const Members = () => {
                        <Calendar className="h-3 w-3 mr-1" />
                        Member since {new Date(member.membership_since).getFullYear()}
                      </div>
-                     <Badge {...getCollaborationBadge(member.collaboration_interest)}>
-                       {getCollaborationBadge(member.collaboration_interest).text}
-                     </Badge>
+                      <Badge variant={getCollaborationBadge(member.collaboration_interest).variant}>
+                        {getCollaborationBadge(member.collaboration_interest).text}
+                      </Badge>
                    </div>
 
                    <div className="flex space-x-2">

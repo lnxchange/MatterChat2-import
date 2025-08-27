@@ -167,7 +167,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [animate],
+  plugins: [animate, require('@tailwindcss/line-clamp')],
 };
 
 export default config;
