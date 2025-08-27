@@ -40,16 +40,15 @@ export default function AccountSettings() {
       try {
         const { data } = await supabase
           .from("profiles")
-          .select("full_name,bio,twofa_enabled,avatar_url,timezone,language")
-          .eq("id", user.id)
+          .select("first_name,last_name,about_me,profile_picture,time_zone")
+          .eq("user_id", user.id)
           .maybeSingle();
         if (!cancel && data) {
-          setFullName(data.full_name ?? "");
-          setBio(data.bio ?? "");
-          setTwoFA(!!data.twofa_enabled);
-          setAvatarUrl(data.avatar_url ?? null);
-          if (data.timezone) setTimezone(data.timezone);
-          if (data.language) setLanguage(data.language);
+          setFullName(`${data.first_name || ""} ${data.last_name || ""}`.trim());
+          setBio(data.about_me ?? "");
+          setTwoFA(false); // Remove twofa from profiles
+          setAvatarUrl(data.profile_picture ?? null);
+          if (data.time_zone) setTimezone(data.time_zone);
         }
         if (!cancel) setEmail(user.email ?? "");
       } finally {
@@ -63,14 +62,17 @@ export default function AccountSettings() {
     if (!user) return;
     setLoading(true);
     try {
+      const nameParts = fullName.trim().split(" ");
+      const firstName = nameParts[0] || "";
+      const lastName = nameParts.slice(1).join(" ");
+      
       await supabase.from("profiles").upsert({
-        id: user.id,
-        full_name: fullName,
-        bio,
-        twofa_enabled: twoFA,
-        avatar_url: avatarUrl,
-        timezone,
-        language,
+        user_id: user.id,
+        first_name: firstName,
+        last_name: lastName,
+        about_me: bio,
+        profile_picture: avatarUrl,
+        time_zone: timezone,
       });
       toast({ title: "Saved", description: "Profile updated" });
     } finally {
