@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AppShell } from '@/shared/ui/layout/AppShell'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 
+// Enterprise dashboard (content only). Shell is applied by ProtectedLayout in App.tsx
 export default function DashboardEnterprise() {
   const { user } = useAuth()
   const userId = user?.id
@@ -71,92 +71,88 @@ export default function DashboardEnterprise() {
   }, [scope, unified])
 
   const scopeLabel = { engagements: 'Engagements', proposals: 'Proposals', matters: 'Matters', finance: 'Finance' }[scope]
-
-  // Recently posted: keep a short discovery slice when viewing engagements
   const recentlyPosted = useMemo(() => (scope === 'engagements' ? jobs.slice(0, 5) : []), [scope, jobs])
 
   return (
-    <AppShell>
-      <section className="space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <KpiCard title="Open engagements" value={formatCount(kpi.openEngagements, loading)} caption="Active matters" />
-          <KpiCard title="Awaiting responses" value={formatCount(kpi.awaitingResponses, loading)} caption="Counteroffers / proposals" />
-          <KpiCard title="Net balance" value={kpi.netBalanceDisplay} caption="Owed – Due (auto‑netting)" />
-          <KpiCard title="Reconciliation queue" value={formatCount(kpi.reconQueue, loading)} caption="Payments to settle" />
-        </div>
+    <section className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <KpiCard title="Open engagements" value={formatCount(kpi.openEngagements, loading)} caption="Active matters" />
+        <KpiCard title="Awaiting responses" value={formatCount(kpi.awaitingResponses, loading)} caption="Counteroffers / proposals" />
+        <KpiCard title="Net balance" value={kpi.netBalanceDisplay} caption="Owed – Due (auto‑netting)" />
+        <KpiCard title="Reconciliation queue" value={formatCount(kpi.reconQueue, loading)} caption="Payments to settle" />
+      </div>
 
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>My work — {scopeLabel}</CardTitle>
+            <p className="text-sm text-muted-foreground">Actionable items filtered by {scopeLabel.toLowerCase()}</p>
+          </div>
+          <Button asChild><Link to="/post-job">Post job</Link></Button>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="text-sm text-muted-foreground">Loading…</div>
+          ) : scoped.length ? (
+            <ul className="divide-y">
+              {scoped.map((w) => (
+                <li key={`${w.kind}-${w.id}`} className="py-2 flex items-center justify-between">
+                  <Link to={w.href} className="font-medium hover:underline truncate mr-3">{w.title}</Link>
+                  <span className="text-xs text-muted-foreground">{w.status ?? ''}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="text-sm text-muted-foreground">No items in {scopeLabel.toLowerCase()}.</div>
+          )}
+        </CardContent>
+      </Card>
+
+      {recentlyPosted.length > 0 && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle>My work — {scopeLabel}</CardTitle>
-              <p className="text-sm text-muted-foreground">Actionable items filtered by {scopeLabel.toLowerCase()}</p>
-            </div>
-            <Button asChild><Link to="/post-job">Post job</Link></Button>
+          <CardHeader>
+            <CardTitle>Recently posted</CardTitle>
           </CardHeader>
           <CardContent>
-            {loading ? (
-              <div className="text-sm text-muted-foreground">Loading…</div>
-            ) : scoped.length ? (
-              <ul className="divide-y">
-                {scoped.map((w) => (
-                  <li key={`${w.kind}-${w.id}`} className="py-2 flex items-center justify-between">
-                    <Link to={w.href} className="font-medium hover:underline truncate mr-3">{w.title}</Link>
-                    <span className="text-xs text-muted-foreground">{w.status ?? ''}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="text-sm text-muted-foreground">No items in {scopeLabel.toLowerCase()}.</div>
-            )}
+            <ul className="divide-y">
+              {recentlyPosted.map((j) => (
+                <li key={`recent-${j.id}`} className="py-2 flex items-center justify-between">
+                  <Link to={`/jobs/${j.id}`} className="hover:underline truncate mr-3">{j.job_title || 'Untitled'}</Link>
+                  <span className="text-xs text-muted-foreground">{j.job_status ?? ''}</span>
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
+      )}
 
-        {recentlyPosted.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Recently posted</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="divide-y">
-                {recentlyPosted.map((j) => (
-                  <li key={`recent-${j.id}`} className="py-2 flex items-center justify-between">
-                    <Link to={`/jobs/${j.id}`} className="hover:underline truncate mr-3">{j.job_title || 'Untitled'}</Link>
-                    <span className="text-xs text-muted-foreground">{j.job_status ?? ''}</span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        )}
-
-        <Card>
-          <CardHeader><CardTitle>Compliance & audit</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <div className="text-sm font-medium mb-2">Compliance prompts</div>
-                <div className="text-sm text-muted-foreground">No outstanding prompts.</div>
-              </div>
-              <div>
-                <div className="text-sm font-medium mb-2">Recent audit log</div>
-                {audit?.length ? (
-                  <ul className="text-sm space-y-2">
-                    {audit.map(a => (
-                      <li key={a.id} className="flex items-center justify-between">
-                        <span className="truncate mr-3">{a.action}</span>
-                        <span className="text-xs text-muted-foreground">{a.created_at && new Date(a.created_at).toLocaleString()}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <div className="text-sm text-muted-foreground">No recent audit events.</div>
-                )}
-              </div>
+      <Card>
+        <CardHeader><CardTitle>Compliance & audit</CardTitle></CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <div className="text-sm font-medium mb-2">Compliance prompts</div>
+              <div className="text-sm text-muted-foreground">No outstanding prompts.</div>
             </div>
-          </CardContent>
-        </Card>
-      </section>
-    </AppShell>
+            <div>
+              <div className="text-sm font-medium mb-2">Recent audit log</div>
+              {audit?.length ? (
+                <ul className="text-sm space-y-2">
+                  {audit.map(a => (
+                    <li key={a.id} className="flex items-center justify-between">
+                      <span className="truncate mr-3">{a.action}</span>
+                      <span className="text-xs text-muted-foreground">{a.created_at && new Date(a.created_at).toLocaleString()}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-sm text-muted-foreground">No recent audit events.</div>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </section>
   )
 }
 
