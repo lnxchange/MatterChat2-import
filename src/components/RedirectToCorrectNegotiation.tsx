@@ -14,12 +14,24 @@ const RedirectToCorrectNegotiation = () => {
       }
 
       try {
-        // Try to find the most recent response for this job and current user
+        // Get current user's profile ID first
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
+          .single();
+
+        if (!profile) {
+          navigate(`/jobs/${jobId}`);
+          return;
+        }
+
+        // Find the most recent response for this job and current user's profile
         const { data: responses, error } = await supabase
           .from('job_responses')
           .select('id')
           .eq('job_id', jobId)
-          .eq('lawyer_id', (await supabase.auth.getUser()).data.user?.id)
+          .eq('lawyer_id', profile.id)
           .order('created_at', { ascending: false })
           .limit(1);
 
@@ -28,7 +40,7 @@ const RedirectToCorrectNegotiation = () => {
           navigate(`/jobs/${jobId}`);
         } else {
           // Redirect to the correct negotiation path
-          navigate(`/jobs/${jobId}/respond/${responses[0].id}`);
+          navigate(`/jobs/${jobId}/negotiate/${responses[0].id}`);
         }
       } catch (error) {
         console.error('Error finding negotiation:', error);

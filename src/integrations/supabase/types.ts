@@ -3985,9 +3985,21 @@ export type Database = {
         Args: { p_member_id: string; p_sent_at?: string }
         Returns: boolean
       }
+      migrate_document_audit_log_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      migrate_job_responses_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       normalize_subject: {
         Args: { p_text: string }
         Returns: string
+      }
+      null_unmappable_job_responses: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       process_threat_detection: {
         Args: {

@@ -159,11 +159,14 @@ const useJobResponses = (jobId: string | undefined) => {
           ...responseWithProfile,
           negotiationStatus,
           threadCount: threadResponseCount?.length || 1,
-          whose_turn: thread.whose_turn
+          whose_turn: thread.whose_turn,
+          // Add view negotiation flag for responses in active negotiation
+          showViewNegotiation: thread.thread_status === "negotiating" && threadResponseCount?.length > 1
         } as JobResponse & { 
           negotiationStatus: string;
           threadCount: number;
           whose_turn: string;
+          showViewNegotiation?: boolean;
         };
 
         processedResponses.push(processedResponse);

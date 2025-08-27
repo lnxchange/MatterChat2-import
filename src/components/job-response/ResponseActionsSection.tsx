@@ -32,7 +32,7 @@ const ResponseActionsSection = ({
   return (
     <div className="space-y-3 pt-4 border-t">
       <div className="flex flex-wrap gap-2">
-        {showViewNegotiation ? (
+        {(showViewNegotiation || response.showViewNegotiation) ? (
           <Button
             variant="default"
             size="sm"

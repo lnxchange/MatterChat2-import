@@ -23,6 +23,7 @@ export interface JobResponse {
   threadCount?: number;
   negotiationThread?: JobResponse[];
   whose_turn?: string;
+  showViewNegotiation?: boolean;
   was_accepted_as_is?: boolean;
   profiles: {
     id: string;
