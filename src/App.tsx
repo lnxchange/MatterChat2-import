@@ -16,6 +16,7 @@ import Members from "./pages/Members";
 import Messages from "./pages/Messages";
 import Profile from "./pages/Profile";
 import MemberProfile from "./pages/MemberProfile";
+import AccountSettings from "./pages/AccountSettings";
 import NotFound from "./pages/NotFound";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -72,6 +73,7 @@ const App = () => (
               <Route path="/members/:memberId" element={<MemberProfile />} />
               <Route path="/messages" element={<Messages />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/settings" element={<AccountSettings />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/payments" element={<PaymentsPage />} />
               <Route path="*" element={<NotFound />} />
