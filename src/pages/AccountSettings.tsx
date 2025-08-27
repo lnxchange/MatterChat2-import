@@ -21,16 +21,13 @@ export default function AccountSettings() {
     let cancel = false
     async function load() {
       setLoading(true)
-      const {  { user } } = await supabase.auth.getUser()
+      const { data: { user } } = await supabase.auth.getUser()
       if (!cancel && user) {
         setEmail(user.email ?? '')
-        // Example profile fields from a possible table; safe no-op if absent
-        const { data } = await supabase.from('profiles').select('full_name,bio,twofa_enabled').eq('id', user.id).maybeSingle()
-        if (!cancel && data) {
-          setFullName(data.full_name ?? '')
-          setBio(data.bio ?? '')
-          setTwoFA(!!data.twofa_enabled)
-        }
+        // Load user metadata if available
+        const userMetadata = user.user_metadata || {}
+        setFullName(userMetadata.full_name || '')
+        setBio(userMetadata.bio || '')
       }
       if (!cancel) setLoading(false)
     }
@@ -40,9 +37,11 @@ export default function AccountSettings() {
 
   async function saveProfile() {
     setLoading(true)
-    const {  { user } } = await supabase.auth.getUser()
+    const { data: { user } } = await supabase.auth.getUser()
     if (user) {
-      await supabase.from('profiles').upsert({ id: user.id, full_name: fullName, bio, twofa_enabled: twoFA })
+      await supabase.auth.updateUser({ 
+        data: { full_name: fullName, bio: bio }
+      })
     }
     setLoading(false)
   }
