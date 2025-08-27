@@ -1,5 +1,5 @@
 import React from 'react'
-import { Button } from '@/shared/ui/atoms/Button'
+import { Button } from '@/components/ui/button'
 import type { DiagnosticsReport } from '@/shared/services/diagnostics'
 
 export type DiagnosticsBannerProps = {
@@ -35,24 +35,20 @@ export function DiagnosticsBanner({ report, onRunDiagnostics, onDismiss }: Diagn
 
   return (
     <div className="border border-amber-300 bg-amber-50 text-amber-900 rounded p-3 flex flex-col gap-2">
-      <div className="font-medium">Connectivity diagnostics</div>
+      <div className="text-sm font-medium">Connectivity diagnostics</div>
       {corsLikely ? (
-        <div>
-          Potential browser CORS/preflight block detected. Try an Incognito window, disable extensions, or test with the curl command below.
+        <div className="text-sm">
+          It looks like a browser preflight/CORS failure is preventing API calls. Try this curl from the terminal:
         </div>
       ) : (
-        <div>
-          Backend reached. {report.errorMessage ? `Error: ${report.errorMessage}` : 'No error reported.'}
-        </div>
+        <div className="text-sm">An API request failed. Retry with exponential backoff or check service status.</div>
       )}
-      <div className="flex gap-2">
-        {onRunDiagnostics && (
-          <Button variant="primary" onClick={onRunDiagnostics}>Run diagnostics</Button>
-        )}
-        <Button variant="secondary" onClick={copyCurl}>{copied ? 'Copied' : 'Copy curl'}</Button>
-        {onDismiss && (
-          <Button variant="secondary" onClick={onDismiss}>Dismiss</Button>
-        )}
+
+      <div className="flex items-center gap-2">
+        <Button size="sm" onClick={onRunDiagnostics}>Re-run</Button>
+        <Button size="sm" variant="secondary" onClick={copyCurl}>{copied ? 'Copied' : 'Copy curl'}</Button>
+        <div className="flex-1" />
+        <Button size="sm" variant="ghost" onClick={onDismiss}>Dismiss</Button>
       </div>
     </div>
   )
