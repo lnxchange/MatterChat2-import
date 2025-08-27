@@ -144,7 +144,7 @@ export function AppShell({ children }: AppShellProps) {
       <div className="min-h-screen flex w-full">
         <AppSidebar />
         <div className="flex-1 flex flex-col">
-          <header className="h-16 flex items-center border-b px-3">
+          <header className="h-20 flex items-center border-b px-3">
             <SidebarTrigger />
           </header>
           <main className="flex-1 overflow-hidden">
