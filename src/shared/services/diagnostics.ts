@@ -1,4 +1,4 @@
-import { supabase } from '@/shared/services/supabaseClient'
+import { supabase } from '@/integrations/supabase/client'
 
 export type DiagnosticsReport = {
   ok: boolean
