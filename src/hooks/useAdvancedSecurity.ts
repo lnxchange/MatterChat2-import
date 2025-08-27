@@ -1,0 +1,388 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+
+export interface ThreatPattern {
+  id: string;
+  pattern_name: string;
+  pattern_type: 'behavioral' | 'signature' | 'anomaly' | 'statistical';
+  pattern_config: any;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  detection_count: number;
+  last_detected_at?: string;
+  is_active: boolean;
+  created_by?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ThreatDetection {
+  id: string;
+  pattern_id: string;
+  detection_data: any;
+  source_ip?: string;
+  user_id?: string;
+  confidence_score: number;
+  risk_level: 'low' | 'medium' | 'high' | 'critical';
+  status: 'detected' | 'analyzed' | 'mitigated' | 'false_positive';
+  alert_id?: string;
+  detected_at: string;
+  processed_at?: string;
+  pattern?: ThreatPattern;
+}
+
+export interface AutomatedResponse {
+  id: string;
+  rule_id?: string;
+  rule_name: string;
+  trigger_conditions: any;
+  response_actions: any;
+  is_enabled: boolean;
+  created_by?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SecurityTrend {
+  metric_name: string;
+  current_value: number;
+  previous_value: number;
+  change_percentage: number;
+  trend_direction: 'increasing' | 'decreasing' | 'stable';
+}
+
+export function useAdvancedSecurity() {
+  const { user } = useAuth();
+  const [threatPatterns, setThreatPatterns] = useState<ThreatPattern[]>([]);
+  const [threatDetections, setThreatDetections] = useState<ThreatDetection[]>([]);
+  const [automatedResponses, setAutomatedResponses] = useState<AutomatedResponse[]>([]);
+  const [securityTrends, setSecurityTrends] = useState<SecurityTrend[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Load threat patterns
+  const loadThreatPatterns = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('threat_patterns')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error loading threat patterns:', error);
+        return;
+      }
+
+      setThreatPatterns((data || []) as ThreatPattern[]);
+    } catch (error) {
+      console.error('Error loading threat patterns:', error);
+    }
+  };
+
+  // Load threat detections with pattern details
+  const loadThreatDetections = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('threat_detections')
+        .select(`
+          *,
+          pattern:threat_patterns(*)
+        `)
+        .order('detected_at', { ascending: false })
+        .limit(100);
+
+      if (error) {
+        console.error('Error loading threat detections:', error);
+        return;
+      }
+
+      setThreatDetections((data || []) as ThreatDetection[]);
+    } catch (error) {
+      console.error('Error loading threat detections:', error);
+    }
+  };
+
+  // Load automated responses
+  const loadAutomatedResponses = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('automated_responses')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error loading automated responses:', error);
+        return;
+      }
+
+      setAutomatedResponses(data || []);
+    } catch (error) {
+      console.error('Error loading automated responses:', error);
+    }
+  };
+
+  // Load security trends
+  const loadSecurityTrends = async (periodHours: number = 24) => {
+    try {
+      const { data, error } = await supabase.rpc('analyze_security_trends', {
+        p_period_hours: periodHours
+      });
+
+      if (error) {
+        console.error('Error loading security trends:', error);
+        return;
+      }
+
+      setSecurityTrends((data || []) as SecurityTrend[]);
+    } catch (error) {
+      console.error('Error loading security trends:', error);
+    }
+  };
+
+  // Create threat pattern
+  const createThreatPattern = async (pattern: Omit<ThreatPattern, 'id' | 'created_at' | 'updated_at' | 'detection_count' | 'created_by'>) => {
+    try {
+      const { data, error } = await supabase
+        .from('threat_patterns')
+        .insert([{
+          ...pattern,
+          created_by: user?.id
+        }])
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error creating threat pattern:', error);
+        return null;
+      }
+
+      await loadThreatPatterns();
+      return data;
+    } catch (error) {
+      console.error('Error creating threat pattern:', error);
+      return null;
+    }
+  };
+
+  // Update threat pattern
+  const updateThreatPattern = async (id: string, updates: Partial<ThreatPattern>) => {
+    try {
+      const { error } = await supabase
+        .from('threat_patterns')
+        .update(updates)
+        .eq('id', id);
+
+      if (error) {
+        console.error('Error updating threat pattern:', error);
+        return false;
+      }
+
+      await loadThreatPatterns();
+      return true;
+    } catch (error) {
+      console.error('Error updating threat pattern:', error);
+      return false;
+    }
+  };
+
+  // Process threat detection
+  const processThreatDetection = async (
+    patternId: string,
+    detectionData: any,
+    sourceIp?: string,
+    userId?: string
+  ) => {
+    try {
+      const { data, error } = await supabase.rpc('process_threat_detection', {
+        p_pattern_id: patternId,
+        p_detection_data: detectionData,
+        p_source_ip: sourceIp,
+        p_user_id: userId
+      });
+
+      if (error) {
+        console.error('Error processing threat detection:', error);
+        return null;
+      }
+
+      await loadThreatDetections();
+      return data;
+    } catch (error) {
+      console.error('Error processing threat detection:', error);
+      return null;
+    }
+  };
+
+  // Update threat detection status
+  const updateThreatDetectionStatus = async (
+    id: string, 
+    status: ThreatDetection['status']
+  ) => {
+    try {
+      const { error } = await supabase
+        .from('threat_detections')
+        .update({ 
+          status,
+          processed_at: status !== 'detected' ? new Date().toISOString() : null
+        })
+        .eq('id', id);
+
+      if (error) {
+        console.error('Error updating threat detection status:', error);
+        return false;
+      }
+
+      await loadThreatDetections();
+      return true;
+    } catch (error) {
+      console.error('Error updating threat detection status:', error);
+      return false;
+    }
+  };
+
+  // Create automated response
+  const createAutomatedResponse = async (response: Omit<AutomatedResponse, 'id' | 'created_at' | 'updated_at' | 'created_by'>) => {
+    try {
+      const { data, error } = await supabase
+        .from('automated_responses')
+        .insert([{
+          ...response,
+          created_by: user?.id
+        }])
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error creating automated response:', error);
+        return null;
+      }
+
+      await loadAutomatedResponses();
+      return data;
+    } catch (error) {
+      console.error('Error creating automated response:', error);
+      return null;
+    }
+  };
+
+  // Update automated response
+  const updateAutomatedResponse = async (id: string, updates: Partial<AutomatedResponse>) => {
+    try {
+      const { error } = await supabase
+        .from('automated_responses')
+        .update(updates)
+        .eq('id', id);
+
+      if (error) {
+        console.error('Error updating automated response:', error);
+        return false;
+      }
+
+      await loadAutomatedResponses();
+      return true;
+    } catch (error) {
+      console.error('Error updating automated response:', error);
+      return false;
+    }
+  };
+
+  // Trigger automated response for alert
+  const triggerAutomatedResponse = async (alertId: string) => {
+    try {
+      const { data, error } = await supabase.rpc('trigger_automated_response', {
+        p_alert_id: alertId
+      });
+
+      if (error) {
+        console.error('Error triggering automated response:', error);
+        return false;
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Error triggering automated response:', error);
+      return false;
+    }
+  };
+
+  // Load all data
+  const loadAllData = async () => {
+    setIsLoading(true);
+    try {
+      await Promise.all([
+        loadThreatPatterns(),
+        loadThreatDetections(),
+        loadAutomatedResponses(),
+        loadSecurityTrends()
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      loadAllData();
+    }
+  }, [user]);
+
+  // Set up real-time subscriptions
+  useEffect(() => {
+    if (!user) return;
+
+    const threatPatternsChannel = supabase
+      .channel('threat_patterns_changes')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'threat_patterns'
+      }, () => {
+        loadThreatPatterns();
+      })
+      .subscribe();
+
+    const threatDetectionsChannel = supabase
+      .channel('threat_detections_changes')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'threat_detections'
+      }, () => {
+        loadThreatDetections();
+      })
+      .subscribe();
+
+    const automatedResponsesChannel = supabase
+      .channel('automated_responses_changes')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'automated_responses'
+      }, () => {
+        loadAutomatedResponses();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(threatPatternsChannel);
+      supabase.removeChannel(threatDetectionsChannel);
+      supabase.removeChannel(automatedResponsesChannel);
+    };
+  }, [user]);
+
+  return {
+    threatPatterns,
+    threatDetections,
+    automatedResponses,
+    securityTrends,
+    isLoading,
+    createThreatPattern,
+    updateThreatPattern,
+    processThreatDetection,
+    updateThreatDetectionStatus,
+    createAutomatedResponse,
+    updateAutomatedResponse,
+    triggerAutomatedResponse,
+    loadSecurityTrends,
+    refreshData: loadAllData
+  };
+}

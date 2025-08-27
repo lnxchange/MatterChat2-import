@@ -14,6 +14,9 @@ import { Link } from "react-router-dom";
 import { Users, Search, MessageSquare, Star, MapPin, Calendar, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
+import { ProfileImage } from "@/components/ProfileImage";
+import { ProfileImageDialog } from "@/components/ProfileImageDialog";
+import { CapacityIndicator } from "@/components/CapacityIndicator";
 
 interface Member {
   id: string;
@@ -31,6 +34,9 @@ interface Member {
   membership_since: string;
   specialization_tags: string[];
   profile_picture?: string;
+  original_profile_picture?: string;
+  current_capacity?: number | null;
+  capacity_last_updated?: string | null;
 }
 
 const Members = () => {
@@ -186,7 +192,7 @@ const Members = () => {
       {/* Navigation */}
       <Navigation />
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
@@ -264,21 +270,22 @@ const Members = () => {
               <Card key={member.id} className="hover:shadow-lg transition-shadow">
                  <CardHeader>
                    <div className="flex items-start justify-between">
-                     <div className="flex items-start space-x-3">
-                       <div className="h-12 w-12 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
-                         {member.profile_picture ? (
-                           <img 
-                             src={member.profile_picture} 
-                             alt={`${member.first_name} ${member.last_name}`}
-                             className="h-full w-full object-cover"
-                           />
-                         ) : (
-                           <User className="h-6 w-6 text-primary" />
-                         )}
-                       </div>
+                       <div className="flex items-start space-x-3">
+                         <ProfileImageDialog
+                           src={member.profile_picture}
+                           originalSrc={member.original_profile_picture}
+                           alt={`${member.first_name} ${member.last_name}`}
+                           fallbackText={`${member.first_name} ${member.last_name}`}
+                           size="sm"
+                         />
                        <div>
-                         <CardTitle className="text-lg">
+                         <CardTitle className="text-lg flex items-center gap-2 flex-wrap">
                            {member.first_name} {member.last_name}
+                           {/* Capacity indicator next to name */}
+                           <CapacityIndicator
+                             capacity={member.current_capacity}
+                             lastUpdated={member.capacity_last_updated}
+                           />
                          </CardTitle>
                          {member.practice_name && (
                            <CardDescription className="font-medium">

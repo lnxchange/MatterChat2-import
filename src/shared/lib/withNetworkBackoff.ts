@@ -1,26 +1,91 @@
-export type BackoffOptions = { retries?: number; baseMs?: number; jitter?: number }
+/**
+ * Network retry utility with exponential backoff
+ * Handles transient network failures like CORS blocks, DNS failures, etc.
+ */
 
-function sleep(ms: number) {
-  return new Promise((res) => setTimeout(res, ms))
+interface RetryOptions {
+  maxRetries?: number;
+  baseDelay?: number;
+  maxDelay?: number;
+  backoffFactor?: number;
+  jitter?: number;
 }
 
-export async function withNetworkBackoff<T>(fn: () => Promise<T>, opts: BackoffOptions = {}): Promise<T> {
-  const retries = opts.retries ?? 2
-  const baseMs = opts.baseMs ?? 300
-  const jitter = opts.jitter ?? 150
+const defaultOptions: Required<RetryOptions> = {
+  maxRetries: 3,
+  baseDelay: 1000,
+  maxDelay: 8000,
+  backoffFactor: 2,
+  jitter: 150,
+};
 
-  let attempt = 0
-  // eslint-disable-next-line no-constant-condition
-  while (true) {
+function isRetryableError(error: any): boolean {
+  // Network failures that might be temporary
+  if (error instanceof TypeError && error.message.includes('fetch')) {
+    return true;
+  }
+
+  // CORS or blocked requests
+  if (error.message?.includes('CORS') || error.message?.includes('blocked')) {
+    return true;
+  }
+
+  // Generic network errors
+  if (error.message?.includes('net::ERR_FAILED') || error.message?.includes('network')) {
+    return true;
+  }
+
+  // Additional network error patterns from main branch
+  const msg = error?.message || String(error);
+  if (/Failed to fetch|NetworkError|TypeError/.test(msg)) {
+    return true;
+  }
+
+  // Supabase connection errors (but not auth/business logic errors)
+  if (error.code && ['PGRST301', 'PGRST116'].includes(error.code)) {
+    return true;
+  }
+
+  return false;
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+export async function withNetworkBackoff<T>(
+  operation: () => Promise<T>,
+  options: RetryOptions = {}
+): Promise<T> {
+  const config = { ...defaultOptions, ...options };
+  let lastError: any;
+
+  for (let attempt = 0; attempt <= config.maxRetries; attempt++) {
     try {
-      return await fn()
-    } catch (e: any) {
-      const msg = e?.message || String(e)
-      const looksNetwork = /Failed to fetch|NetworkError|TypeError/.test(msg)
-      if (!looksNetwork || attempt >= retries) throw e
-      const delay = baseMs * Math.pow(2, attempt) + Math.random() * jitter
-      await sleep(delay)
-      attempt += 1
+      return await operation();
+    } catch (error) {
+      lastError = error;
+
+      // Don't retry if it's not a retryable error
+      if (!isRetryableError(error)) {
+        throw error;
+      }
+
+      // Don't retry on the last attempt
+      if (attempt === config.maxRetries) {
+        break;
+      }
+
+      // Calculate delay with exponential backoff and jitter
+      const baseDelayMs = config.baseDelay * Math.pow(config.backoffFactor, attempt);
+      const jitterMs = Math.random() * config.jitter;
+      const delayMs = Math.min(baseDelayMs + jitterMs, config.maxDelay);
+
+      console.log(`Network operation failed (attempt ${attempt + 1}/${config.maxRetries + 1}), retrying in ${Math.round(delayMs)}ms...`, error);
+
+      await delay(delayMs);
     }
   }
+
+  throw lastError;
 }

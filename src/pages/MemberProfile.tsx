@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { ArrowLeft, MessageSquare, Star, CheckCircle, MapPin, Calendar, User, Mail, Phone, Globe, Linkedin } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
+import { ProfileImage } from "@/components/ProfileImage";
+import { ProfileImageDialog } from "@/components/ProfileImageDialog";
 
 interface MemberProfile {
   id: string;
@@ -29,6 +31,7 @@ interface MemberProfile {
   membership_since: string;
   specialization_tags: string[];
   profile_picture?: string;
+  original_profile_picture?: string;
   email: string;
   phone?: string;
   website?: string;
@@ -61,16 +64,33 @@ const MemberProfile = () => {
   }, [user, userId, navigate]);
 
   const loadMemberProfile = async () => {
+    console.log('Loading member profile for userId:', userId);
     try {
-      const { data, error } = await supabase
+      // First try with user_id (for auth user links)
+      let { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
+
+      // If no result and no error, try with profile id (for legacy/direct profile links)
+      if (!data && !error) {
+        const { data: profileData, error: profileError } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', userId)
+          .maybeSingle();
+        
+        data = profileData;
+        error = profileError;
+      }
 
       if (error) throw error;
       if (data) {
         setMember(data);
+      } else {
+        // No profile found
+        throw new Error('Profile not found');
       }
     } catch (error) {
       console.error('Error loading member profile:', error);
@@ -143,7 +163,7 @@ const MemberProfile = () => {
     return (
       <div className="min-h-screen bg-background">
         <Navigation />
-        <div className="max-w-4xl mx-auto px-6 py-8 flex items-center justify-center">
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8 flex items-center justify-center">
           <p className="text-muted-foreground">Loading member profile...</p>
         </div>
       </div>
@@ -154,7 +174,7 @@ const MemberProfile = () => {
     return (
       <div className="min-h-screen bg-background">
         <Navigation />
-        <div className="max-w-4xl mx-auto px-6 py-8">
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8">
           <div className="text-center">
             <h1 className="text-2xl font-bold mb-4">Member Not Found</h1>
             <p className="text-muted-foreground mb-6">The member profile you're looking for doesn't exist.</p>
@@ -172,7 +192,7 @@ const MemberProfile = () => {
     <div className="min-h-screen bg-background">
       <Navigation />
       
-      <div className="max-w-4xl mx-auto px-6 py-8">
+      <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <Button variant="ghost" onClick={() => navigate("/members")}>
@@ -241,18 +261,14 @@ const MemberProfile = () => {
           <Card>
             <CardHeader>
               <div className="flex items-start justify-between">
-                <div className="flex items-start space-x-4">
-                  <div className="h-20 w-20 bg-primary/10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
-                    {member.profile_picture ? (
-                      <img 
-                        src={member.profile_picture} 
-                        alt={`${member.first_name} ${member.last_name}`}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <User className="h-10 w-10 text-primary" />
-                    )}
-                  </div>
+                 <div className="flex items-start space-x-4">
+                   <ProfileImageDialog
+                     src={member.profile_picture}
+                     originalSrc={member.original_profile_picture}
+                     alt={`${member.first_name} ${member.last_name}`}
+                     fallbackText={`${member.first_name} ${member.last_name}`}
+                     size="xl"
+                   />
                   <div>
                     <CardTitle className="text-2xl">
                       {member.first_name} {member.last_name}

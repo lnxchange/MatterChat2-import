@@ -1,38 +1,57 @@
-import { supabase } from '@/integrations/supabase/client'
+/**
+ * Supabase connectivity diagnostics
+ * Helps identify network, CORS, auth, and RLS issues
+ */
 
-export type DiagnosticsReport = {
-  ok: boolean
-  preflightOk: boolean
-  corsHeaderPresent: boolean
-  authHeadersPresent: boolean
-  errorMessage?: string
+import { supabase } from '@/integrations/supabase/client';
+
+export interface DiagnosticsReport {
+  timestamp: string;
+  status: 'success' | 'network_error' | 'auth_error' | 'rls_error' | 'unknown_error';
+  summary: string;
+  details: string;
+  suggestions: string[];
+  error?: any;
+  // Additional technical diagnostics from main branch
+  ok: boolean;
+  preflightOk: boolean;
+  corsHeaderPresent: boolean;
+  authHeadersPresent: boolean;
 }
 
 export async function runSupabaseDiagnostics(): Promise<DiagnosticsReport> {
+  const timestamp = new Date().toISOString();
+  
   try {
-    // Try a lightweight query via supabase-js (will do preflight in browser)
-    const { error } = await supabase.from('jobs').select('id').limit(1)
-    // If error exists with status, it reached backend; not a CORS block
+    // Test basic connectivity with a minimal query
+    const { data, error } = await supabase
+      .from('jobs')
+      .select('id')
+      .limit(1);
+    
     if (error) {
+      const analyzed = analyzeSupabaseError(error, timestamp);
       return {
+        ...analyzed,
         ok: false,
         preflightOk: true,
         corsHeaderPresent: true,
-        authHeadersPresent: true,
-        errorMessage: `${error.code ?? 'ERR'}: ${error.message}`,
-      }
+        authHeadersPresent: analyzed.status !== 'auth_error',
+      };
     }
-    return { ok: true, preflightOk: true, corsHeaderPresent: true, authHeadersPresent: true }
-  } catch (e: any) {
-    // Browser CORS/preflight/network errors usually throw TypeError without response
-    const msg = e?.message || String(e)
-    const looksLikeCors = /Failed to fetch|NetworkError|TypeError/.test(msg)
+    
     return {
-      ok: false,
-      preflightOk: !looksLikeCors ? true : false,
-      corsHeaderPresent: !looksLikeCors ? true : false,
-      authHeadersPresent: false,
-      errorMessage: msg,
-    }
-  }
-}
+      timestamp,
+      status: 'success',
+      summary: 'Connection successful',
+      details: 'Successfully connected to Supabase and retrieved data.',
+      suggestions: [],
+      ok: true,
+      preflightOk: true,
+      corsHeaderPresent: true,
+      authHeadersPresent: true,
+    };
+    
+  } catch (error: any) {
+    const analyzed = analyzeNetworkError(error, timestamp);
+    const msg = error?.message || String(error);

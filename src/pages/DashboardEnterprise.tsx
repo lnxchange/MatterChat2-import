@@ -1,158 +1,258 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
+import { FileText, AlertTriangle, Shield } from 'lucide-react'
 
-// Enterprise dashboard (content only). Shell is applied by ProtectedLayout in App.tsx
 export default function DashboardEnterprise() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const userId = user?.id
-  const [params] = useSearchParams()
-  const scope = (params.get('scope') || 'engagements') as 'engagements' | 'proposals' | 'matters' | 'finance'
+  const [searchParams] = useSearchParams()
+  const scope = searchParams.get('scope') || 'engagements'
 
-  const [kpi, setKpi] = useState({ openEngagements: null as number | null, awaitingResponses: null as number | null, netBalanceDisplay: '—', reconQueue: null as number | null })
-  const [jobs, setJobs] = useState<any[]>([])
-  const [responses, setResponses] = useState<any[]>([])
-  const [activity, setActivity] = useState<any[]>([])
-  const [audit, setAudit] = useState<any[]>([])
+  const [kpis, setKpis] = useState({
+    openEngagements: null as number | null,
+    awaitingResponses: null as number | null,
+    netBalance: null as number | null,
+    reconciliationQueue: null as number | null
+  })
+  const [worklist, setWorklist] = useState<any[]>([])
+  const [auditEntries, setAuditEntries] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!userId) return
-    let cancel = false
-    async function load() {
+    
+    let mounted = true
+
+    async function fetchData() {
       setLoading(true)
       try {
-        const [k1, k2, notif, jobsRes, respRes, auditRes] = await Promise.all([
-          (supabase as any).from('jobs').select('id', { count: 'exact', head: true }).or(`posted_by.eq.${userId},assigned_to.eq.${userId}`),
-          (supabase as any).from('job_responses').select('id', { count: 'exact', head: true }).eq('lawyer_id', userId),
-          (supabase as any).from('notifications').select('id,title,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(5),
-          (supabase as any).from('jobs').select('id,job_title,job_status,posted_date').or(`posted_by.eq.${userId},assigned_to.eq.${userId}`).order('posted_date', { ascending: false }).limit(20),
-          (supabase as any).from('job_responses').select('id,proposal_status,updated_at,job_id').eq('lawyer_id', userId).order('updated_at', { ascending: false }).limit(20),
-          (supabase as any).from('document_audit_log').select('id,action,created_at').order('created_at', { ascending: false }).limit(5),
+        // Load enterprise KPIs
+        const [
+          { count: engagements },
+          { count: responses },
+          { data: matters },
+          { data: auditData }
+        ] = await Promise.all([
+          supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('posted_by', userId),
+          supabase.from('job_responses').select('id', { count: 'exact', head: true }).eq('lawyer_id', userId),
+          supabase.from('matters').select('id').eq('instructing_lawyer_id', userId),
+          supabase.from('document_audit_log').select('id,action_type,performed_at,details').order('performed_at', { ascending: false }).limit(5)
         ])
-        if (!cancel) {
-          setKpi({
-            openEngagements: typeof k1.count === 'number' ? k1.count : 0,
-            awaitingResponses: typeof k2.count === 'number' ? k2.count : 0,
-            netBalanceDisplay: '—',
-            reconQueue: 0,
-          })
-          setJobs(jobsRes.data ?? [])
-          setResponses(respRes.data ?? [])
-          setActivity(notif.data ?? [])
-          setAudit(auditRes.data ?? [])
+
+        // Fetch scoped work items based on current scope
+        let scopedWorklist: any[] = []
+        
+        switch (scope) {
+          case 'engagements':
+            const { data: engagementJobs } = await supabase
+              .from('jobs')
+              .select('id,job_title,job_status,posted_date')
+              .eq('posted_by', userId)
+              .or('job_status.eq.open,job_status.eq.posted')
+              .limit(10)
+            scopedWorklist = (engagementJobs ?? []).map(j => ({
+              type: 'Engagement',
+              primary: j.job_title || 'Untitled',
+              status: j.job_status,
+              link: `/jobs/${j.id}`,
+              date: j.posted_date,
+            }))
+            break
+
+          case 'proposals':
+            const { data: proposalResponses } = await supabase
+              .from('job_responses')
+              .select('id,status,created_at,job_id,jobs(job_title)')
+              .eq('lawyer_id', userId)
+              .order('created_at', { ascending: false })
+              .limit(10)
+            scopedWorklist = (proposalResponses ?? []).map(r => ({
+              type: 'Proposal',
+              primary: r.jobs?.job_title || 'Proposal response',
+              status: r.status,
+              link: `/job-response/${r.id}`,
+              date: r.created_at,
+            }))
+            break
+
+          case 'matters':
+            const { data: matterData } = await supabase
+              .from('matters')
+              .select('id,created_at,job_id,jobs(job_title)')
+              .eq('instructing_lawyer_id', userId)
+              .order('created_at', { ascending: false })
+              .limit(10)
+            scopedWorklist = (matterData ?? []).map(m => ({
+              type: 'Matter',
+              primary: m.jobs?.job_title || 'Matter',
+              status: 'active',
+              link: `/matters/${m.id}`,
+              date: m.created_at,
+            }))
+            break
+
+          case 'finance':
+            // Mock finance data for now
+            scopedWorklist = [
+              { type: 'Invoice', primary: 'Invoice #INV-001', status: 'pending', link: '#', date: new Date().toISOString() },
+              { type: 'Payment', primary: 'Client payment received', status: 'completed', link: '#', date: new Date().toISOString() },
+            ]
+            break
         }
-      } catch {
-        if (!cancel) { setKpi({ openEngagements: 0, awaitingResponses: 0, netBalanceDisplay: '—', reconQueue: 0 }); setJobs([]); setResponses([]); setActivity([]); setAudit([]) }
-      } finally { if (!cancel) setLoading(false) }
+
+        if (mounted) {
+          setKpis({
+            openEngagements: typeof engagements === 'number' ? engagements : 0,
+            awaitingResponses: typeof responses === 'number' ? responses : 0,
+            netBalance: 15750.00, // Mock data
+            reconciliationQueue: 3, // Mock data
+          })
+          setWorklist(scopedWorklist)
+          setAuditEntries(auditData ?? [])
+        }
+      } catch (error) {
+        console.error('Error fetching dashboard data:', error)
+        if (mounted) {
+          setKpis({ openEngagements: 0, awaitingResponses: 0, netBalance: 0, reconciliationQueue: 0 })
+          setWorklist([])
+          setAuditEntries([])
+        }
+      } finally {
+        if (mounted) setLoading(false)
+      }
     }
-    load()
-    return () => { cancel = true }
-  }, [userId])
+    
+    fetchData()
+    return () => { mounted = false }
+  }, [userId, scope])
 
-  const matters = useMemo(() => jobs.filter(j => ['in_progress', 'confirmed', 'active'].includes((j.job_status || '').toLowerCase())), [jobs])
+  const scopeDisplayNames = {
+    engagements: 'Engagements',
+    proposals: 'Proposals',
+    matters: 'Matters',
+    finance: 'Finance'
+  }
+  
+  const currentScopeDisplay = scopeDisplayNames[scope as keyof typeof scopeDisplayNames] || 'Engagements'
 
-  const unified = useMemo(() => [
-    ...jobs.map((j: any) => ({ kind: 'engagement', id: j.id, title: j.job_title || 'Untitled', status: j.job_status, href: `/jobs/${j.id}`, date: j.posted_date })),
-    ...responses.map((r: any) => ({ kind: 'proposal', id: r.id, title: 'Response to job', status: r.proposal_status, href: `/jobs/${r.job_id}`, date: r.updated_at })),
-    ...matters.map((m: any) => ({ kind: 'matter', id: m.id, title: m.job_title || 'Matter', status: m.job_status, href: `/jobs/${m.id}`, date: m.posted_date })),
-  ], [jobs, responses, matters])
+  if (authLoading) {
+    return <div>Loading...</div>;
+  }
 
-  const scoped = useMemo(() => {
-    switch (scope) {
-      case 'proposals': return unified.filter(i => i.kind === 'proposal')
-      case 'matters': return unified.filter(i => i.kind === 'matter')
-      case 'finance': return []
-      default: return unified.filter(i => i.kind === 'engagement')
-    }
-  }, [scope, unified])
-
-  const scopeLabel = { engagements: 'Engagements', proposals: 'Proposals', matters: 'Matters', finance: 'Finance' }[scope]
-  const recentlyPosted = useMemo(() => (scope === 'engagements' ? jobs.slice(0, 5) : []), [scope, jobs])
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
 
   return (
-    <section className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <KpiCard title="Open engagements" value={formatCount(kpi.openEngagements, loading)} caption="Active matters" />
-        <KpiCard title="Awaiting responses" value={formatCount(kpi.awaitingResponses, loading)} caption="Counteroffers / proposals" />
-        <KpiCard title="Net balance" value={kpi.netBalanceDisplay} caption="Owed – Due (auto‑netting)" />
-        <KpiCard title="Reconciliation queue" value={formatCount(kpi.reconQueue, loading)} caption="Payments to settle" />
+    <div className="p-6 space-y-6">
+      {/* Enterprise KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard 
+          title="Open engagements" 
+          value={formatCount(kpis.openEngagements, loading)} 
+          caption="Active job postings" 
+        />
+        <KpiCard 
+          title="Awaiting responses" 
+          value={formatCount(kpis.awaitingResponses, loading)} 
+          caption="Proposals pending review" 
+        />
+        <KpiCard 
+          title="Net balance" 
+          value={loading ? '—' : `$${kpis.netBalance?.toLocaleString() || '0'}`} 
+          caption="Available funds" 
+        />
+        <KpiCard 
+          title="Reconciliation queue" 
+          value={formatCount(kpis.reconciliationQueue, loading)} 
+          caption="Items requiring review" 
+        />
       </div>
 
+      {/* My Work - Scoped by sidebar selection */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle>My work — {scopeLabel}</CardTitle>
-            <p className="text-sm text-muted-foreground">Actionable items filtered by {scopeLabel.toLowerCase()}</p>
+            <CardTitle>My work — {currentScopeDisplay}</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {scope === 'finance' ? 'Financial transactions and billing' : `${currentScopeDisplay} requiring your attention`}
+            </p>
           </div>
-          <Button asChild><Link to="/post-job">Post job</Link></Button>
+          <Button asChild>
+            <Link to="/post-job">Post job</Link>
+          </Button>
         </CardHeader>
         <CardContent>
           {loading ? (
             <div className="text-sm text-muted-foreground">Loading…</div>
-          ) : scoped.length ? (
-            <ul className="divide-y">
-              {scoped.map((w) => (
-                <li key={`${w.kind}-${w.id}`} className="py-2 flex items-center justify-between">
-                  <Link to={w.href} className="font-medium hover:underline truncate mr-3">{w.title}</Link>
-                  <span className="text-xs text-muted-foreground">{w.status ?? ''}</span>
-                </li>
+          ) : worklist.length ? (
+            <div className="space-y-3">
+              {worklist.map((item, i) => (
+                <div key={i} className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent/50 transition-colors">
+                  <div className="flex items-center space-x-3">
+                    <Badge variant="outline" className="text-xs">
+                      {item.type}
+                    </Badge>
+                    <Link to={item.link} className="font-medium hover:underline">
+                      {item.primary}
+                    </Link>
+                  </div>
+                  <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                    <span className="capitalize">{item.status}</span>
+                    <span>•</span>
+                    <span>{new Date(item.date).toLocaleDateString()}</span>
+                  </div>
+                </div>
               ))}
-            </ul>
+            </div>
           ) : (
-            <div className="text-sm text-muted-foreground">No items in {scopeLabel.toLowerCase()}.</div>
+            <div className="text-sm text-muted-foreground text-center py-8">
+              All caught up. No {currentScopeDisplay.toLowerCase()} need your attention right now.
+            </div>
           )}
         </CardContent>
       </Card>
 
-      {recentlyPosted.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Recently posted</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y">
-              {recentlyPosted.map((j) => (
-                <li key={`recent-${j.id}`} className="py-2 flex items-center justify-between">
-                  <Link to={`/jobs/${j.id}`} className="hover:underline truncate mr-3">{j.job_title || 'Untitled'}</Link>
-                  <span className="text-xs text-muted-foreground">{j.job_status ?? ''}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
-
+      {/* Compliance & Audit */}
       <Card>
-        <CardHeader><CardTitle>Compliance & audit</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <Shield className="h-5 w-5" />
+            <span>Compliance & audit</span>
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">Recent audit activity and compliance monitoring</p>
+        </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <div className="text-sm font-medium mb-2">Compliance prompts</div>
-              <div className="text-sm text-muted-foreground">No outstanding prompts.</div>
+          {auditEntries.length ? (
+            <div className="space-y-2">
+              {auditEntries.map((entry: any) => (
+                <div key={entry.id} className="flex items-center justify-between py-2 border-b last:border-0">
+                  <div className="flex items-center space-x-2">
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium capitalize">
+                      {entry.action_type?.replace('_', ' ') || 'System action'}
+                    </span>
+                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(entry.performed_at).toLocaleString()}
+                  </span>
+                </div>
+              ))}
             </div>
-            <div>
-              <div className="text-sm font-medium mb-2">Recent audit log</div>
-              {audit?.length ? (
-                <ul className="text-sm space-y-2">
-                  {audit.map(a => (
-                    <li key={a.id} className="flex items-center justify-between">
-                      <span className="truncate mr-3">{a.action}</span>
-                      <span className="text-xs text-muted-foreground">{a.created_at && new Date(a.created_at).toLocaleString()}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="text-sm text-muted-foreground">No recent audit events.</div>
-              )}
+          ) : (
+            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+              <AlertTriangle className="h-4 w-4" />
+              <span>No recent audit activity</span>
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
-    </section>
+    </div>
   )
 }
 

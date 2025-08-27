@@ -1,82 +1,253 @@
 @import url('https://fonts.googleapis.com/css2?family=Climate+Crisis&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Aptos:wght@400;600&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* LNXchange Legal Collaboration Platform Theme */
-    --background: 28 25% 74%; /* #d2baa7 */
-    --foreground: 220 25% 20%; /* #2c3244 */
-    --card: 28 25% 78%;
-    --card-foreground: 220 25% 20%;
-    --popover: 28 25% 78%;
-    --popover-foreground: 220 25% 20%;
-    --primary: 37 52% 52%; /* #c0914c accent/link color */
-    --primary-foreground: 28 25% 98%;
-    --secondary: 28 20% 68%;
-    --secondary-foreground: 220 25% 20%;
-    --muted: 28 15% 82%;
-    --muted-foreground: 220 15% 45%;
-    --accent: 37 52% 52%; /* #c0914c */
-    --accent-foreground: 28 25% 98%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 28 25% 98%;
-    --border: 28 15% 65%;
-    --input: 28 15% 65%;
-    --ring: 37 52% 52%;
+    /* Official Lex Nova Brand Colors - Optimized for Contrast & Legibility */
+    
+    /* Core Brand Colors */
+    --pristine: 23 34% 75%;     /* #d6b7ab - Warm beige/pink */
+    --parlour: 194 42% 32%;     /* #2f6373 - Professional teal */
+    --deco: 226 18% 26%;        /* #363c50 - Sophisticated navy */
+    --gatsby: 38 48% 52%;       /* #bf924d - Elegant gold */
+    --champagne: 37 32% 73%;    /* #cebea4 - Soft champagne */
+    
+    /* Light Mode Theme */
+    --background: var(--pristine);              /* Warm pristine background */
+    --foreground: var(--deco);                  /* Navy text for excellent contrast */
+    --card: 23 40% 85%;                         /* Lighter pristine variant */
+    --card-foreground: var(--deco);
+    --popover: 23 40% 85%;
+    --popover-foreground: var(--deco);
+    --primary: var(--parlour);                  /* Professional teal primary */
+    --primary-foreground: 0 0% 100%;           /* Pure white for contrast */
+    --secondary: var(--champagne);              /* Soft champagne secondary */
+    --secondary-foreground: var(--deco);
+    --muted: 37 25% 82%;                        /* Muted champagne variant */
+    --muted-foreground: var(--parlour);         /* Teal muted text */
+    --accent: var(--gatsby);                    /* Gold accent */
+    --accent-foreground: 0 0% 100%;            /* White on gold */
+    --destructive: 0 84% 60%;                   /* Error red */
+    --destructive-foreground: 0 0% 100%;
+    --border: 194 25% 45%;                      /* Parlour variant for borders */
+    --input: 0 0% 100%;                         /* Pure white inputs for clarity */
+    --input-border: 0 0% 85%;                   /* Light gray input borders */
+    --ring: var(--gatsby);                      /* Gold focus rings */
     --radius: 0.5rem;
+    
+    /* Document surface tokens (force a white page surface) */
+    --document: 0 0% 100%;
+    --document-foreground: var(--deco);
+    
+    /* Brand-specific variants for enhanced visual interest */
+    --primary-light: 194 42% 45%;               /* Lighter parlour */
+    --primary-dark: 194 42% 25%;                /* Darker parlour */
+    --accent-light: 38 48% 65%;                 /* Lighter gatsby */
+    --accent-dark: 38 48% 42%;                  /* Darker gatsby */
+    --success: 142 69% 45%;                     /* Professional green */
+    --warning: var(--gatsby);                   /* Use brand gold for warnings */
+    --info: var(--parlour);                     /* Use brand teal for info */
   }
 
   .dark {
-    --background: 220 25% 15%;
-    --foreground: 210 20% 90%;
-    --card: 220 25% 18%;
-    --card-foreground: 210 20% 90%;
-    --popover: 220 25% 18%;
-    --popover-foreground: 210 20% 90%;
-    --primary: 37 52% 60%;
-    --primary-foreground: 220 25% 15%;
-    --secondary: 220 20% 25%;
-    --secondary-foreground: 210 20% 85%;
-    --muted: 220 20% 22%;
-    --muted-foreground: 210 15% 60%;
-    --accent: 37 52% 60%;
-    --accent-foreground: 220 25% 15%;
-    --destructive: 0 62% 50%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 220 20% 25%;
-    --input: 220 20% 25%;
-    --ring: 37 52% 60%;
+    /* Dark Mode - Inverted with brand colors */
+    --background: var(--deco);                  /* Navy background */
+    --foreground: var(--pristine);              /* Warm text */
+    --card: 226 18% 22%;                        /* Darker deco variant */
+    --card-foreground: var(--pristine);
+    --popover: 226 18% 22%;
+    --popover-foreground: var(--pristine);
+    --primary: var(--gatsby);                   /* Gold primary in dark mode */
+    --primary-foreground: var(--deco);          /* Navy on gold */
+    --secondary: 226 18% 35%;                   /* Lighter deco variant */
+    --secondary-foreground: var(--champagne);
+    --muted: 226 18% 30%;                       /* Muted deco variant */
+    --muted-foreground: var(--champagne);
+    --accent: var(--parlour);                   /* Teal accent in dark */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62% 50%;                   /* Darker error red */
+    --destructive-foreground: 0 0% 100%;
+    --border: 226 18% 40%;                      /* Lighter deco for borders */
+    --input: 0 0% 100%;                         /* Pure white inputs in dark mode too */
+    --input-border: 226 18% 50%;                /* Lighter borders for dark mode inputs */
+    --ring: var(--gatsby);                      /* Gold focus rings */
+    
+    /* Dark mode brand variants */
+    --primary-light: 38 48% 65%;
+    --primary-dark: 38 48% 42%;
+    --accent-light: 194 42% 50%;
+    --accent-dark: 194 42% 30%;
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    border-color: hsl(var(--border));
   }
   body {
-    @apply bg-background text-foreground font-sans;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
     font-family: 'Helvetica Neue', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  
+  /* Email content styling */
+  .email-content {
+    font-family: 'Aptos', 'Segoe UI', 'Calibri', sans-serif;
+    font-size: 11pt;
+    line-height: 1.5;
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--document));
+    padding: 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid hsl(var(--border));
+  }
+  
+  .email-content p {
+    margin: 0 0 0.75rem 0;
+  }
+  
+  .email-content table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  
+  .email-content td, .email-content th {
+    border: 1px solid hsl(var(--border));
+    padding: 0.5rem;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Climate Crisis', serif;
     letter-spacing: 0.05em !important;
-    @apply text-foreground;
+    color: hsl(var(--foreground));
   }
   
-  /* Apply letter-spacing to any element using Climate Crisis font */
-  * {
-    &[style*="Climate Crisis"], 
-    &[class*="font-climate"] {
-      letter-spacing: 0.05em !important;
-    }
-  }
-  
-  /* Global Climate Crisis font family rule */
-  [style*="font-family: 'Climate Crisis'"],
-  [style*="font-family:Climate Crisis"] {
-    letter-spacing: 0.05em !important;
-  }
+  /* Removed complex attribute selectors to avoid PostCSS parsing issues */
 }
 
+@layer components {
+  /* Enhanced button variants using brand colors */
+  .btn-parlour {
+    color: hsl(var(--primary-foreground));
+    transition: all 200ms ease-in-out;
+    background-color: hsl(var(--parlour));
+  }
+  .btn-parlour:hover { background-color: hsl(var(--parlour)); }
+  
+  .btn-gatsby {
+    color: hsl(var(--primary-foreground));
+    transition: all 200ms ease-in-out;
+    background-color: hsl(var(--gatsby));
+  }
+  .btn-gatsby:hover { background-color: hsl(var(--gatsby)); }
+  
+  .btn-pristine {
+    color: hsl(var(--deco));
+    transition: all 200ms ease-in-out;
+    background-color: hsl(var(--pristine));
+  }
+  .btn-pristine:hover { background-color: hsl(var(--pristine)); }
+
+  /* Interactive link styles with brand colors (no @apply to avoid parsing issues) */
+  .link-elegant {
+    position: relative;
+    color: hsl(var(--parlour));
+    transition: color 0.2s ease-in-out;
+  }
+  .link-elegant::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    transform: scaleX(0);
+    height: 2px;
+    bottom: 0;
+    left: 0;
+    background: hsl(var(--gatsby));
+    transform-origin: bottom right;
+    transition: transform 0.3s ease;
+  }
+  .link-elegant:hover { color: hsl(var(--gatsby)); }
+  .link-elegant:hover::after { transform: scaleX(1); transform-origin: bottom left; }
+
+  /* Card variations with brand colors */
+  .card-elegant {
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    transition: all 300ms ease-in-out;
+    border-color: hsl(var(--border));
+  }
+  .card-elegant:hover {
+    /* hover shadow removed */
+    border-color: hsl(var(--gatsby));
+  }
+  
+  .card-featured {
+    background-image: linear-gradient(to bottom right, hsl(var(--pristine)), hsl(var(--champagne)));
+    border: 2px solid hsl(var(--gatsby));
+    transition: all 300ms ease-in-out;
+    border-color: hsl(var(--gatsby));
+  }
+  .card-featured:hover {
+    /* hover shadow removed */
+    border-color: hsl(var(--gatsby));
+  }
+
+  /* Status indicators using brand palette */
+  .status-success {
+    background-color: hsl(var(--document));
+    color: hsl(var(--success));
+    border: 1px solid hsl(var(--success));
+  }
+  
+  .status-warning {
+    background-color: hsl(var(--document));
+    color: hsl(var(--gatsby));
+    border: 1px solid hsl(var(--gatsby));
+  }
+  
+  .status-info {
+    background-color: hsl(var(--document));
+    color: hsl(var(--parlour));
+    border: 1px solid hsl(var(--parlour));
+  }
+
+  /* Enhanced form controls with pure white backgrounds */
+  .input-elegant {
+    border-width: 2px;
+    transition: all 200ms ease-in-out;
+    background-color: #fff;
+    color: hsl(var(--foreground));
+    border-color: hsl(var(--input-border));
+  }
+  .input-elegant:focus {
+    border-color: hsl(var(--gatsby));
+    /* Tailwind ring replacement to avoid slash opacity in @apply */
+    box-shadow: 0 0 0 2px hsl(var(--gatsby));
+  }
+  
+  /* Force white backgrounds on all input types */
+  input, textarea, select {
+    background-color: #fff;
+    border-color: hsl(var(--input-border));
+  }
+  
+  input:focus, textarea:focus, select:focus {
+    border-color: hsl(var(--gatsby));
+    box-shadow: 0 0 0 2px hsl(var(--gatsby));
+  }
+
+  /* Navigation enhancements */
+  .nav-item-active {
+    background-color: hsl(var(--document));
+    color: hsl(var(--gatsby));
+    border-right: 2px solid hsl(var(--gatsby));
+  }
+  
+  .nav-item-hover { @apply transition-all duration-200; }
+  .nav-item-hover:hover {
+    background-color: transparent;
+    color: hsl(var(--parlour));
+  }
+}

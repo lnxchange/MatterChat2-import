@@ -1,92 +1,82 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useParams } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, MapPin, Clock, DollarSign, Calendar, Users, FileText, Shield } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import Navigation from "@/components/Navigation";
-
-interface Job {
-  id: string;
-  job_title: string;
-  job_description: string;
-  practice_area_required: string;
-  urgency_level: string;
-  job_status: string;
-  budget_range_min?: number;
-  budget_range_max?: number;
-  posted_date: string;
-  location_requirements?: string;
-  confidentiality_level: string;
-  estimated_hours?: number;
-  matter_complexity: string;
-  client_industry?: string;
-  client_name_coded?: string;
-  timeline_deadline?: string;
-  preferred_start_date?: string;
-  document_requirements?: string;
-  special_requirements?: string;
-  required_skills?: string[];
-  communication_preferences?: string;
-}
+import JobDistributionStatus from "@/components/JobDistributionStatus";
+import MessageDialog from "@/components/MessageDialog";
+import { JobDetailsHeader } from "@/components/job-details/JobDetailsHeader";
+import { JobKeyDetails } from "@/components/job-details/JobKeyDetails";
+import { JobTimelineLocation } from "@/components/job-details/JobTimelineLocation";
+import { JobActionsCard } from "@/components/job-details/JobActionsCard";
+import { useJobDetails } from "@/hooks/useJobDetails";
+import { MessageService } from "@/services/messageService";
+import { FeeSplitRulesCard } from "@/components/job-details/FeeSplitRulesCard";
+import { ClientBillingCard } from "@/components/job-details/ClientBillingCard";
+import { RetainerAgreementCard } from "@/components/job-details/RetainerAgreementCard";
+import { BillingApprovalsPanel } from "@/components/job-details/BillingApprovalsPanel";
+import { ContingentReleasePanel } from "@/components/job-details/ContingentReleasePanel";
 
 const JobDetails = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { jobId } = useParams();
-  const [job, setJob] = useState<Job | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [showMessageDialog, setShowMessageDialog] = useState(false);
+  const [sendingMessage, setSendingMessage] = useState(false);
 
-  useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
-    }
-    if (!jobId) {
-      navigate("/jobs");
-      return;
-    }
-    loadJob();
-  }, [user, jobId, navigate]);
+  const {
+    job,
+    responseCount,
+    userHasResponded,
+    loading,
+    cancellingJob,
+    handleCancelJob,
+    getUrgencyColor,
+    getConfidentialityColor
+  } = useJobDetails(jobId, user);
 
-  const loadJob = async () => {
+
+  const handleSendMessage = async (messageContent: string, subject: string) => {
+    if (!messageContent.trim() || !user?.id || !job?.posted_by) return;
+
+    setSendingMessage(true);
     try {
-      const { data, error } = await supabase
-        .from('jobs')
-        .select('*')
-        .eq('id', jobId)
-        .single();
-
-      if (error) throw error;
-      if (data) {
-        setJob(data);
-      }
+      await MessageService.sendMessage(user.id, job.posted_by, subject, messageContent);
+      setShowMessageDialog(false);
     } catch (error) {
-      console.error('Error loading job:', error);
-      navigate("/jobs");
+      console.error('Error sending message:', error);
     } finally {
-      setLoading(false);
+      setSendingMessage(false);
     }
   };
 
-  const getUrgencyColor = (urgency: string) => {
-    switch (urgency) {
-      case 'urgent': return 'destructive';
-      case 'high': return 'secondary';
-      case 'medium': return 'outline';
-      default: return 'outline';
-    }
-  };
+  const handleSendMessageWithAttachments = async (
+    messageContent: string,
+    subject: string,
+    files: File[]
+  ) => {
+    if ((!messageContent.trim() && files.length === 0) || !user?.id || !job?.posted_by) return;
 
-  const getConfidentialityColor = (level: string) => {
-    switch (level) {
-      case 'strict': return 'destructive';
-      case 'high': return 'secondary';
-      case 'medium': return 'outline';
-      default: return 'outline';
+    setSendingMessage(true);
+    try {
+      const created = await MessageService.sendMessageReturning(
+        user.id,
+        job.posted_by,
+        subject,
+        messageContent
+      );
+
+      if (files.length) {
+        await MessageService.uploadMessageAttachments(created.id, files, null);
+      }
+      setShowMessageDialog(false);
+    } catch (error) {
+      console.error('Error sending message with attachments:', error);
+    } finally {
+      setSendingMessage(false);
     }
   };
 
@@ -94,7 +84,7 @@ const JobDetails = () => {
     return (
       <div className="min-h-screen bg-background">
         <Navigation />
-        <div className="max-w-4xl mx-auto px-6 py-8">
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8">
           <p className="text-center text-muted-foreground">Loading job details...</p>
         </div>
       </div>
@@ -105,126 +95,51 @@ const JobDetails = () => {
     return (
       <div className="min-h-screen bg-background">
         <Navigation />
-        <div className="max-w-4xl mx-auto px-6 py-8">
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8">
           <p className="text-center text-muted-foreground">Job not found.</p>
         </div>
       </div>
     );
   }
 
+  const isJobAccepted = job.matter_id || job.job_status === 'completed';
+  const canCancelJob = job.job_status === 'posted' && job.posted_by === user?.id;
+
+
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
       
-      <div className="max-w-4xl mx-auto px-6 py-8">
+      <div className="max-w-4xl mx-auto px-3 sm:px-6 py-8">
         {/* Back button */}
         <Button variant="ghost" onClick={() => navigate("/jobs")} className="mb-6">
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back to Jobs
         </Button>
 
-        {/* Job Header */}
-        <Card className="mb-6">
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <CardTitle className="text-2xl mb-2">{job.job_title}</CardTitle>
-                <CardDescription className="text-base">
-                  {job.client_name_coded && `${job.client_name_coded} • `}
-                  {job.client_industry}
-                </CardDescription>
-              </div>
-              <div className="flex flex-col space-y-2 ml-4">
-                <Badge variant={getUrgencyColor(job.urgency_level)}>
-                  {job.urgency_level} urgency
-                </Badge>
-                <Badge variant={getConfidentialityColor(job.confidentiality_level)}>
-                  <Shield className="h-3 w-3 mr-1" />
-                  {job.confidentiality_level} confidentiality
-                </Badge>
-              </div>
-            </div>
-          </CardHeader>
-        </Card>
+        <JobDetailsHeader 
+          job={job} 
+          isJobAccepted={isJobAccepted}
+          getUrgencyColor={getUrgencyColor}
+          getConfidentialityColor={getConfidentialityColor}
+        />
 
         {/* Job Details Grid */}
         <div className="grid md:grid-cols-3 gap-6 mb-6">
-          {/* Key Details */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Key Details</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center">
-                <Badge variant="outline" className="mr-2">{job.practice_area_required}</Badge>
-              </div>
-              <div className="flex items-center">
-                <Badge variant="outline">{job.matter_complexity} complexity</Badge>
-              </div>
-              {job.budget_range_min && (
-                <div className="flex items-center">
-                  <DollarSign className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <span>
-                    ${job.budget_range_min.toLocaleString()}
-                    {job.budget_range_max && ` - $${job.budget_range_max.toLocaleString()}`}
-                  </span>
-                </div>
-              )}
-              {job.estimated_hours && (
-                <div className="flex items-center">
-                  <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <span>{job.estimated_hours} hours estimated</span>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Timeline & Location */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Timeline & Location</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center">
-                <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
-                <span>Posted {new Date(job.posted_date).toLocaleDateString()}</span>
-              </div>
-              {job.preferred_start_date && (
-                <div className="flex items-center">
-                  <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <span>Start: {new Date(job.preferred_start_date).toLocaleDateString()}</span>
-                </div>
-              )}
-              {job.timeline_deadline && (
-                <div className="flex items-center">
-                  <Clock className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <span>Deadline: {new Date(job.timeline_deadline).toLocaleDateString()}</span>
-                </div>
-              )}
-              {job.location_requirements && (
-                <div className="flex items-center">
-                  <MapPin className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <span>{job.location_requirements}</span>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Apply Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Apply Now</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Button className="w-full mb-4">
-                Submit Proposal
-              </Button>
-              <Button variant="outline" className="w-full">
-                <Users className="h-4 w-4 mr-2" />
-                Contact Client
-              </Button>
-            </CardContent>
-          </Card>
+          <JobKeyDetails job={job} />
+          <JobTimelineLocation job={job} />
+          <JobActionsCard 
+            job={job}
+            user={user}
+            isJobAccepted={isJobAccepted}
+            responseCount={responseCount}
+            userHasResponded={userHasResponded}
+            cancellingJob={cancellingJob}
+            onCancelJob={handleCancelJob}
+            onShowMessage={() => setShowMessageDialog(true)}
+            onNavigateToResponses={() => navigate(`/jobs/${jobId}/responses`)}
+            onNavigateToResponse={() => navigate(`/jobs/${jobId}/respond`)}
+          />
         </div>
 
         {/* Description */}
@@ -280,6 +195,34 @@ const JobDetails = () => {
               )}
             </CardContent>
           </Card>
+        )}
+
+        {/* Distribution Status - Only show for job poster */}
+        {job.posted_by === user?.id && (
+          <>
+            <JobDistributionStatus jobId={job.id} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+              <ContingentReleasePanel jobId={job.id} />
+              <BillingApprovalsPanel jobId={job.id} />
+              <ClientBillingCard jobId={job.id} />
+              <FeeSplitRulesCard jobId={job.id} enabled={job.fee_split_enabled} />
+              <RetainerAgreementCard jobId={job.id} />
+            </div>
+          </>
+        )}
+
+        {/* Message Dialog */}
+        {showMessageDialog && (
+          <MessageDialog
+            isOpen={showMessageDialog}
+            onClose={() => setShowMessageDialog(false)}
+            onSend={handleSendMessage}
+            onSendWithAttachments={handleSendMessageWithAttachments}
+            recipientName="Job Poster"
+            defaultSubject={job.job_title}
+            allowCustomSubject={false}
+            isSending={sendingMessage}
+          />
         )}
       </div>
     </div>

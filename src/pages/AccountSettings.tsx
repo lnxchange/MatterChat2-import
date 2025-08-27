@@ -1,105 +1,389 @@
-import React, { useEffect, useState } from 'react'
-import { supabase } from '@/integrations/supabase/client'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { Switch } from '@/components/ui/switch'
+import { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { ImageCropModal } from "@/components/ImageCropModal";
+import { ProfileImage } from "@/components/ProfileImage";
+import { ArrowLeft, Save, Trash2, Eye, Camera, User } from "lucide-react";
+import { SecurityOverview } from "@/components/security/SecurityOverview";
+import { SessionsPanel } from "@/components/security/SessionsPanel";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
-// Consolidated Account Settings for AppShell (no legacy Navigation).
-// This brings core profile + security controls into Main while preserving enterprise layout.
-export default function AccountSettings() {
-  const [loading, setLoading] = useState(false)
-  const [fullName, setFullName] = useState('')
-  const [bio, setBio] = useState('')
-  const [email, setEmail] = useState('')
-  const [twoFA, setTwoFA] = useState(false)
-  const [newPassword, setNewPassword] = useState('')
+interface Profile {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string;
+  phone: string | null;
+  practice_name: string | null;
+  practice_areas: string[] | null;
+  about_me: string | null;
+  linkedin: string | null;
+  website: string | null;
+  address: string | null;
+  preferred_communication: string | null;
+  practice_description: string | null;
+  collaboration_interest: 'instructing' | 'picking_up_work' | 'both' | null;
+  abn: string | null;
+  work_specialties: string | null;
+  education: string | null;
+  interests: string | null;
+  achievements: string | null;
+  profile_picture: string | null;
+  specialization_tags: string[] | null;
+}
+
+const AccountSettings = () => {
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  
+  // Form states - expanded to include all profile fields
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [practiceName, setPracticeName] = useState("");
+  const [practiceAreas, setPracticeAreas] = useState("");
+  const [aboutMe, setAboutMe] = useState("");
+  const [linkedin, setLinkedin] = useState("");
+  const [website, setWebsite] = useState("");
+  const [address, setAddress] = useState("");
+  const [preferredCommunication, setPreferredCommunication] = useState("");
+  const [practiceDescription, setPracticeDescription] = useState("");
+  const [collaborationInterest, setCollaborationInterest] = useState<'instructing' | 'picking_up_work' | 'both'>('both');
+  const [abn, setAbn] = useState("");
+  const [workSpecialties, setWorkSpecialties] = useState("");
+  const [education, setEducation] = useState("");
+  const [interests, setInterests] = useState("");
+  const [achievements, setAchievements] = useState("");
+  const [profilePicture, setProfilePicture] = useState("");
+  const [specializationTags, setSpecializationTags] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [cropModalOpen, setCropModalOpen] = useState(false);
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+  
+  // Password change
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  
+  // Notification settings
+  const [emailNotifications, setEmailNotifications] = useState(true);
+  const [jobAlerts, setJobAlerts] = useState(true);
+  const [messageNotifications, setMessageNotifications] = useState(true);
+  const [marketingEmails, setMarketingEmails] = useState(false);
 
   useEffect(() => {
-    let cancel = false
-    async function load() {
-      setLoading(true)
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!cancel && user) {
-        setEmail(user.email ?? '')
-        // Load user metadata if available
-        const userMetadata = user.user_metadata || {}
-        setFullName(userMetadata.full_name || '')
-        setBio(userMetadata.bio || '')
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    loadProfile();
+  }, [user, navigate]);
+
+  const loadProfile = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', user?.id)
+        .single();
+
+      if (error) {
+        toast({
+          title: "Error loading profile",
+          description: error.message,
+          variant: "destructive",
+        });
+        return;
       }
-      if (!cancel) setLoading(false)
+
+      if (data) {
+        setProfile(data);
+        setFirstName(data.first_name || "");
+        setLastName(data.last_name || "");
+        setEmail(data.email || "");
+        setPhone(data.phone || "");
+        setPracticeName(data.practice_name || "");
+        setPracticeAreas(data.practice_areas?.join(", ") || "");
+        setAboutMe(data.about_me || "");
+        setLinkedin(data.linkedin || "");
+        setWebsite(data.website || "");
+        setAddress(data.address || "");
+        setPreferredCommunication(data.preferred_communication || "");
+        setPracticeDescription(data.practice_description || "");
+        setCollaborationInterest(data.collaboration_interest || 'both');
+        setAbn(data.abn || "");
+        setWorkSpecialties(data.work_specialties || "");
+        setEducation(data.education || "");
+        setInterests(data.interests || "");
+        setAchievements(data.achievements || "");
+        setProfilePicture(data.profile_picture || "");
+        setSpecializationTags(data.specialization_tags?.join(", ") || "");
+      }
+
+      // Load notification settings
+      await loadNotificationSettings();
+    } catch (error) {
+      console.error('Error loading profile:', error);
+    } finally {
+      setLoading(false);
     }
-    load()
-    return () => { cancel = true }
-  }, [])
+  };
 
-  async function saveProfile() {
-    setLoading(true)
-    const { data: { user } } = await supabase.auth.getUser()
-    if (user) {
-      await supabase.auth.updateUser({ 
-        data: { full_name: fullName, bio: bio }
-      })
+  const loadNotificationSettings = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('user_notification_settings')
+        .select('*')
+        .eq('user_id', user?.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error loading notification settings:', error);
+        return;
+      }
+
+      if (data) {
+        // Update state with database values
+        setEmailNotifications(data.email_notifications);
+        setJobAlerts(data.job_alerts);
+        setMessageNotifications(data.message_notifications);
+        setMarketingEmails(data.marketing_emails);
+      } else {
+        // Create default settings for new users
+        await createDefaultNotificationSettings();
+      }
+    } catch (error) {
+      console.error('Error loading notification settings:', error);
     }
-    setLoading(false)
-  }
+  };
 
-  async function changePassword() {
-    if (!newPassword) return
-    setLoading(true)
-    await supabase.auth.updateUser({ password: newPassword })
-    setNewPassword('')
-    setLoading(false)
-  }
+  const createDefaultNotificationSettings = async () => {
+    try {
+      const { error } = await supabase
+        .from('user_notification_settings')
+        .insert({
+          user_id: user?.id,
+          email_notifications: true,
+          job_alerts: true,
+          message_notifications: true,
+          marketing_emails: false
+        });
 
-  return (
-    <section className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Profile</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="full_name">Full name</Label>
-            <Input id="full_name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Your name" />
-          </div>
-          <div>
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" value={email} disabled />
-          </div>
-          <div className="md:col-span-2">
-            <Label htmlFor="bio">Bio</Label>
-            <Textarea id="bio" value={bio} onChange={e => setBio(e.target.value)} placeholder="Short professional bio" />
-          </div>
-          <div className="md:col-span-2 flex items-center gap-3">
-            <Switch id="twofa" checked={twoFA} onCheckedChange={setTwoFA} />
-            <Label htmlFor="twofa">Enable two‑factor (saved in profile; integrate provider later)</Label>
-          </div>
-          <div className="md:col-span-2">
-            <Button onClick={saveProfile} disabled={loading}>Save profile</Button>
-          </div>
-        </CardContent>
-      </Card>
+      if (error) {
+        console.error('Error creating default notification settings:', error);
+      }
+    } catch (error) {
+      console.error('Error creating default notification settings:', error);
+    }
+  };
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Security</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="new_password">New password</Label>
-            <Input id="new_password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="••••••••" />
-          </div>
-          <div className="flex items-end">
-            <Button onClick={changePassword} disabled={loading || !newPassword}>Change password</Button>
-          </div>
-          <div className="md:col-span-2 text-sm text-muted-foreground">
-            Sessions and device management from Dev branch can be integrated here (SessionsPanel), and a security overview (SecurityOverview) can be mounted without affecting layout once copied.
-          </div>
-        </CardContent>
-      </Card>
-    </section>
-  )
-}
+  const updateNotificationSettings = async () => {
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from('user_notification_settings')
+        .upsert({
+          user_id: user?.id,
+          email_notifications: emailNotifications,
+          job_alerts: jobAlerts,
+          message_notifications: messageNotifications,
+          marketing_emails: marketingEmails,
+          updated_at: new Date().toISOString()
+        });
+
+      if (error) {
+        toast({
+          title: "Error updating notification settings",
+          description: error.message,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({
+        title: "Notification settings updated",
+        description: "Your notification preferences have been saved.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateProfile = async () => {
+    setSaving(true);
+    try {
+      const updates = {
+        first_name: firstName,
+        last_name: lastName,
+        phone,
+        practice_name: practiceName,
+        practice_areas: practiceAreas ? practiceAreas.split(",").map(area => area.trim()) : null,
+        about_me: aboutMe,
+        linkedin,
+        website,
+        address,
+        preferred_communication: preferredCommunication,
+        practice_description: practiceDescription,
+        collaboration_interest: collaborationInterest,
+        abn,
+        work_specialties: workSpecialties,
+        education,
+        interests,
+        achievements,
+        profile_picture: profilePicture,
+        specialization_tags: specializationTags ? specializationTags.split(",").map(tag => tag.trim()) : null,
+        updated_at: new Date().toISOString(),
+      };
+
+      const { error } = await supabase
+        .from('profiles')
+        .update(updates)
+        .eq('user_id', user?.id);
+
+      if (error) {
+        toast({
+          title: "Error updating profile",
+          description: error.message,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Update email if changed
+      if (email !== profile?.email) {
+        const { error: emailError } = await supabase.auth.updateUser({
+          email: email
+        });
+
+        if (emailError) {
+          toast({
+            title: "Error updating email",
+            description: emailError.message,
+            variant: "destructive",
+          });
+          return;
+        }
+
+        toast({
+          title: "Email update initiated",
+          description: "Please check both your old and new email addresses to confirm the change.",
+        });
+      }
+
+      toast({
+        title: "Profile updated",
+        description: "Your profile has been successfully updated.",
+      });
+      
+      loadProfile(); // Reload to get latest data
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (newPassword !== confirmPassword) {
+      toast({
+        title: "Password mismatch",
+        description: "New passwords do not match.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      toast({
+        title: "Password too short",
+        description: "Password must be at least 6 characters long.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // First verify current password by attempting to sign in
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: user?.email || "",
+        password: currentPassword,
+      });
+
+      if (signInError) {
+        toast({
+          title: "Current password incorrect",
+          description: "Please check your current password and try again.",
+          variant: "destructive",
+        });
+        setSaving(false);
+        return;
+      }
+
+      // Update to new password
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
+
+      if (error) {
+        toast({
+          title: "Error updating password",
+          description: error.message,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Password updated",
+          description: "Your password has been successfully updated.",
+        });
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteAccount = async () => {
+    try {
+      // Note: In a production app, you'd want to implement proper account deletion
+      // This would typically involve an edge function to handle cleanup
+      await signOut();
+      toast({
+        title: "Account deletion requested",
+        description: "Please contact support to complete account deletion.",
+      

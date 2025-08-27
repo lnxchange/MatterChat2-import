@@ -3,10 +3,13 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Outlet, Navigate } from "react-router-dom";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import { AppShell } from "@/shared/ui/layout/AppShell";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import ResetPassword from "./pages/ResetPassword";
+import AccountSettings from "./pages/AccountSettings";
 import Dashboard from "./pages/Dashboard";
 import DashboardEnterprise from "./pages/DashboardEnterprise";
 import Jobs from "./pages/Jobs";
@@ -16,17 +19,37 @@ import Members from "./pages/Members";
 import Messages from "./pages/Messages";
 import Profile from "./pages/Profile";
 import MemberProfile from "./pages/MemberProfile";
-import AccountSettings from "./pages/AccountSettings";
+import JobResponse from "./pages/JobResponse";
+import JobResponses from "./pages/JobResponses";
+import JobNegotiation from "./pages/JobNegotiation";
+import JobPosterNegotiation from "./pages/JobPosterNegotiation";
+import MatterDetails from "./pages/MatterDetails";
+import Matters from "./pages/Matters";
+import MatterAddTeamMember from "./pages/MatterAddTeamMember";
+import SecuritySettings from "./pages/SecuritySettings";
 import NotFound from "./pages/NotFound";
-import { useAuth } from "@/contexts/AuthContext";
-import { JobResponse, JobResponses, JobNegotiation, JobPosterNegotiation } from "./pages/JobNegotiationsPlaceholder";
-import { MattersPage, MatterDetailsPage } from "./pages/MattersPlaceholder";
+import RedirectToCorrectNegotiation from "./components/RedirectToCorrectNegotiation";
+import AdminDashboard from "./pages/AdminDashboard";
+import Terms from "./pages/legal/Terms";
+import Privacy from "./pages/legal/Privacy";
+import AdminLegalDocuments from "./pages/AdminLegalDocuments";
+import LegalAcceptanceGate from "./components/legal/LegalAcceptanceGate";
+import MatterDocuments from "./pages/MatterDocuments";
 
 const queryClient = new QueryClient();
 
+// Protected layout that wraps authenticated routes with AppShell
 function ProtectedLayout() {
-  const { user } = useAuth();
-  if (!user) return <Navigate to="/auth" replace />;
+  const { user, loading } = useAuth();
+  
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+  
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+  
   return (
     <AppShell>
       <Outlet />
@@ -34,66 +57,60 @@ function ProtectedLayout() {
   );
 }
 
-function NotificationsPage() {
+function App() {
   return (
-    <div className="p-4">
-      <h1 className="text-xl font-semibold mb-2">Notifications</h1>
-      <p className="text-sm text-muted-foreground">This area will surface alerts, reviews, and system messages.</p>
-    </div>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <ErrorBoundary>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter>
+              <Routes>
+                {/* Public routes */}
+                <Route path="/" element={<Index />} />
+                <Route path="/auth" element={<Auth />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/legal/terms" element={<Terms />} />
+                <Route path="/legal/privacy" element={<Privacy />} />
+                
+                {/* Protected routes with AppShell */}
+                <Route element={<ProtectedLayout />}>
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/dashboard-enterprise" element={<DashboardEnterprise />} />
+                  <Route path="/jobs" element={<Jobs />} />
+                  <Route path="/jobs/:jobId" element={<JobDetails />} />
+                  <Route path="/jobs/:jobId/respond" element={<JobResponse />} />
+                  <Route path="/jobs/:jobId/responses" element={<JobResponses />} />
+                  <Route path="/jobs/:jobId/negotiate/:responseId" element={<JobNegotiation />} />
+                  <Route path="/jobs/:jobId/poster/negotiate/:responseId" element={<JobPosterNegotiation />} />
+                  <Route path="/post-job" element={<PostJob />} />
+                  <Route path="/members" element={<Members />} />
+                  <Route path="/members/:memberId" element={<MemberProfile />} />
+                  <Route path="/messages" element={<Messages />} />
+                  <Route path="/profile" element={<Profile />} />
+                  <Route path="/settings" element={<AccountSettings />} />
+                  <Route path="/security" element={<SecuritySettings />} />
+                  <Route path="/matters" element={<Matters />} />
+                  <Route path="/matters/:matterId" element={<MatterDetails />} />
+                  <Route path="/matters/:matterId/add-team-member" element={<MatterAddTeamMember />} />
+                  <Route path="/matters/:matterId/documents" element={<MatterDocuments />} />
+                  <Route path="/admin" element={<AdminDashboard />} />
+                  <Route path="/admin/legal" element={<AdminLegalDocuments />} />
+                  
+                  {/* Legacy redirect for old job-negotiation URLs */}
+                  <Route path="/job-negotiation/:jobId" element={<RedirectToCorrectNegotiation />} />
+                  
+                  {/* Catch-all route */}
+                  <Route path="*" element={<NotFound />} />
+                </Route>
+              </Routes>
+            </BrowserRouter>
+          </TooltipProvider>
+        </ErrorBoundary>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }
-
-function PaymentsPage() {
-  return (
-    <div className="p-4">
-      <h1 className="text-xl font-semibold mb-2">Payments</h1>
-      <p className="text-sm text-muted-foreground">Reconciliation and settlements will appear here (placeholder).</p>
-    </div>
-  );
-}
-
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            {/* Public routes */}
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-
-            {/* Protected routes with single AppShell */}
-            <Route element={<ProtectedLayout />}> 
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/dashboard-enterprise" element={<DashboardEnterprise />} />
-              <Route path="/jobs" element={<Jobs />} />
-              <Route path="/jobs/:jobId" element={<JobDetails />} />
-              <Route path="/jobs/:jobId/respond" element={<JobResponse />} />
-              <Route path="/jobs/:jobId/responses" element={<JobResponses />} />
-              <Route path="/jobs/:jobId/negotiate/:responseId" element={<JobNegotiation />} />
-              <Route path="/jobs/:jobId/poster/negotiate/:responseId" element={<JobPosterNegotiation />} />
-              <Route path="/post-job" element={<PostJob />} />
-              <Route path="/members" element={<Members />} />
-              <Route path="/members/:memberId" element={<MemberProfile />} />
-              <Route path="/messages" element={<Messages />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/settings" element={<AccountSettings />} />
-              <Route path="/notifications" element={<NotificationsPage />} />
-              <Route path="/payments" element={<PaymentsPage />} />
-              <Route path="/matters" element={<MattersPage />} />
-              <Route path="/matters/:matterId" element={<MatterDetailsPage />} />
-              <Route path="*" element={<NotFound />} />
-            </Route>
-
-            {/* Fallback for anything else */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-    </AuthProvider>
-  </QueryClientProvider>
-);
 
 export default App;
