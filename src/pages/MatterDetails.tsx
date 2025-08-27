@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useNavigate, useParams, Link, useSearchParams } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -105,7 +105,11 @@ const MatterDetails = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { matterId } = useParams();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
+  
+  // Check if we should highlight the documents section
+  const highlightDocuments = searchParams.get('tab') === 'documents';
   const [matter, setMatter] = useState<MatterData | null>(null);
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,6 +140,18 @@ const MatterDetails = () => {
     loadMatterDetails();
     loadDocuments();
   }, [user, matterId, navigate]);
+
+  // Scroll to documents section if highlighted
+  useEffect(() => {
+    if (highlightDocuments && matter) {
+      setTimeout(() => {
+        const documentsSection = document.querySelector('[data-section="documents"]');
+        if (documentsSection) {
+          documentsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+    }
+  }, [highlightDocuments, matter]);
 
   const loadMatterDetails = async () => {
     try {
@@ -507,12 +523,17 @@ const MatterDetails = () => {
             </Card>
 
             {/* Documents Section */}
-            <Card>
+            <Card className={highlightDocuments ? "ring-2 ring-primary/20 border-primary/40" : ""} data-section="documents">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center">
                     <FileText className="h-5 w-5 mr-2" />
                     Documents
+                    {highlightDocuments && (
+                      <Badge variant="outline" className="ml-2 text-xs">
+                        Highlighted
+                      </Badge>
+                    )}
                   </CardTitle>
                 </div>
               </CardHeader>

@@ -10,6 +10,8 @@ import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { MyJobPostingsSection } from '@/components/dashboard/MyJobPostingsSection'
 import { ActiveNegotiationsSection } from '@/components/dashboard/ActiveNegotiationsSection'
 import { FinancialOverview } from '@/components/dashboard/FinancialOverview'
+import { MyMattersSection } from '@/components/dashboard/MyMattersSection'
+import { PendingChangeRequestsWidget } from '@/components/dashboard/PendingChangeRequestsWidget'
 import { useDashboardStats } from './enterprise/useDashboardStats'
 
 // Feature toggle for parity mode - can quickly revert if issues found
@@ -206,10 +208,17 @@ export default function DashboardEnterprise() {
         return (
           <div className="space-y-4">
             <div className="border rounded-lg p-4">
-              <h3 className="text-lg font-medium mb-4">My Matters</h3>
-              <div className="text-sm text-muted-foreground text-center py-8">
-                Matter management interface will be integrated here
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-medium">My Matters</h3>
+                <Badge variant="outline" className="text-xs">
+                  {dashboardStats.totalMatters} total
+                </Badge>
               </div>
+              <MyMattersSection />
+            </div>
+            <div className="border rounded-lg p-4">
+              <h3 className="text-lg font-medium mb-4">Pending Change Requests</h3>
+              <PendingChangeRequestsWidget hideWhenEmpty={false} />
             </div>
           </div>
         )
