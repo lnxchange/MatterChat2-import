@@ -26,12 +26,12 @@ export default function DashboardEnterprise() {
       setLoading(true)
       try {
         const [k1, k2, notif, jobsRes, respRes, auditRes] = await Promise.all([
-          supabase.from('jobs').select('id', { count: 'exact', head: true }).or(`posted_by.eq.${userId},assigned_to.eq.${userId}`),
-          supabase.from('job_responses').select('id', { count: 'exact', head: true }).eq('lawyer_id', userId),
-          supabase.from('notifications').select('id,title,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(5),
-          supabase.from('jobs').select('id,job_title,job_status,posted_date').or(`posted_by.eq.${userId},assigned_to.eq.${userId}`).order('posted_date', { ascending: false }).limit(20),
-          supabase.from('job_responses').select('id,proposal_status,updated_at,job_id').eq('lawyer_id', userId).order('updated_at', { ascending: false }).limit(20),
-          supabase.from('document_audit_log').select('id,action,created_at').order('created_at', { ascending: false }).limit(5),
+          (supabase as any).from('jobs').select('id', { count: 'exact', head: true }).or(`posted_by.eq.${userId},assigned_to.eq.${userId}`),
+          (supabase as any).from('job_responses').select('id', { count: 'exact', head: true }).eq('lawyer_id', userId),
+          (supabase as any).from('notifications').select('id,title,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(5),
+          (supabase as any).from('jobs').select('id,job_title,job_status,posted_date').or(`posted_by.eq.${userId},assigned_to.eq.${userId}`).order('posted_date', { ascending: false }).limit(20),
+          (supabase as any).from('job_responses').select('id,proposal_status,updated_at,job_id').eq('lawyer_id', userId).order('updated_at', { ascending: false }).limit(20),
+          (supabase as any).from('document_audit_log').select('id,action,created_at').order('created_at', { ascending: false }).limit(5),
         ])
         if (!cancel) {
           setKpi({

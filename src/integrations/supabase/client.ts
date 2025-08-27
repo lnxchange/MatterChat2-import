@@ -3,16 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { withNetworkBackoff } from '@/shared/lib/withNetworkBackoff';
 
-// Environment configuration
-const isDev = window.location.hostname.includes('dev') || localStorage.getItem('environment') === 'dev';
-
-const SUPABASE_URL = isDev 
-  ? "YOUR_DEV_SUPABASE_URL" // Replace with your dev branch URL
-  : "https://xvhaehhwlahpohirsgfx.supabase.co";
-
-const SUPABASE_PUBLISHABLE_KEY = isDev
-  ? "YOUR_DEV_SUPABASE_KEY" // Replace with your dev branch key  
-  : "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2aGFlaGh3bGFocG9oaXJzZ2Z4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE4Njc0NjIsImV4cCI6MjA2NzQ0MzQ2Mn0.fwT8YuFN__O8FVznuBEI1B_8ZUk4gljdYYVQo-34q7c";
+const SUPABASE_URL = "https://xvhaehhwlahpohirsgfx.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2aGFlaGh3bGFocG9oaXJzZ2Z4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE4Njc0NjIsImV4cCI6MjA2NzQ0MzQ2Mn0.fwT8YuFN__O8FVznuBEI1B_8ZUk4gljdYYVQo-34q7c";
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
