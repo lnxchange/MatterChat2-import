@@ -531,10 +531,12 @@ const [filteredThreads, setFilteredThreads] = useState<Thread[]>([]);
                 </CardTitle>
                 <Button
                   size="sm"
+                  variant="outline"
                   onClick={() => setShowNewMessageDialog(true)}
+                  className="h-8 px-3"
                 >
-                  <Plus className="h-4 w-4 mr-2" />
-                  New
+                  <Plus className="h-4 w-4" />
+                  <span className="hidden sm:ml-2 sm:inline">New</span>
                 </Button>
               </div>
               
