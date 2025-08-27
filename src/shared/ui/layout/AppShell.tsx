@@ -1,34 +1,44 @@
 import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { BUILD_STAMP } from '@/shared/lib/buildInfo'
+import { Button } from '@/components/ui/button'
+import { Bell, User, PanelLeftOpen, PanelLeftClose } from 'lucide-react'
 
 // Enterprise app shell with persistent left sidebar and compact top bar.
-// Now includes a Dashboard group with sub-links that replace on-page tabs.
+// Includes: fixed sidebar (does not scroll off), hide/show toggle, logo header,
+// primary and contextual actions, and data markers for verification.
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const [collapsed, setCollapsed] = React.useState<boolean>(() => localStorage.getItem('sidebarCollapsed') === '1')
+  React.useEffect(() => {
+    localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0')
+  }, [collapsed])
+
+  const pad = collapsed ? 'pl-16' : 'pl-64'
+
   return (
-    <div className="min-h-screen flex bg-background text-foreground" data-shell="enterprise">
-      <SidebarNav />
+    <div className={["min-h-screen flex bg-background text-foreground", pad].join(' ')} data-shell="enterprise">
+      <SidebarNav collapsed={collapsed} />
       <div className="flex-1 flex flex-col min-w-0">
-        <TopAppBar />
-        <main className="p-6 max-w-7xl w-full mx-auto">{children}</main>
+        <TopAppBar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
+        <main className="p-6 max-w-7xl w-full mx-auto overflow-x-auto">{children}</main>
       </div>
     </div>
   )
 }
 
-function SidebarNav() {
+function SidebarNav({ collapsed }: { collapsed: boolean }) {
   const location = useLocation()
 
+  // Primary sections (brief-aligned)
   const primary = [
-    { to: '/', label: 'Home' },
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/jobs', label: 'Jobs Board' },
     { to: '/members', label: 'Member Directory' },
-    { to: '/settings', label: 'Account Settings' },
+    // Notifications intentionally removed to avoid duplication with header
     { to: '/payments', label: 'Payments' },
-    { to: '/notifications', label: 'Notifications' },
   ]
 
+  // Dashboard scopes (former tabs) as contextual links
   const scopes = [
     { to: '/dashboard-enterprise?scope=engagements', label: 'Engagements' },
     { to: '/dashboard-enterprise?scope=proposals', label: 'Proposals' },
@@ -41,47 +51,127 @@ function SidebarNav() {
     return location.pathname === to || (to === '/dashboard' && location.pathname === '/')
   }
 
+  const asideWidth = collapsed ? 'w-16' : 'w-64'
+
   return (
-    <aside className="w-64 border-r bg-card/40 backdrop-blur-sm flex flex-col" data-shell="sidebar">
-      <div className="h-14 px-4 border-b flex items-center justify-between font-semibold">
-        <span>Lex Nova Guild</span>
-        <span className="text-[10px] text-muted-foreground" title="Build timestamp">{BUILD_STAMP}</span>
+    <aside
+      className={[
+        'fixed inset-y-0 left-0 border-r bg-card/40 backdrop-blur-sm z-40 flex flex-col',
+        asideWidth,
+      ].join(' ')}
+      data-shell="sidebar"
+    >
+      {/* Header with LexNova logo and build stamp */}
+      <div className="h-14 px-3 border-b flex items-center justify-between">
+        <Link to="/dashboard" className="flex items-center gap-2 overflow-hidden">
+          <img
+            src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png"
+            alt="Lex Nova Guild"
+            className={collapsed ? 'h-7 w-7 object-contain' : 'h-7 object-contain'}
+          />
+          {!collapsed && <span className="text-xs text-muted-foreground truncate">{BUILD_STAMP}</span>}
+        </Link>
       </div>
-      <nav className="flex-1 p-3 space-y-4">
+
+      {/* Primary nav */}
+      <nav className="flex-1 p-2 space-y-3 overflow-y-auto">
         <div className="space-y-1">
           {primary.map((item) => (
-            <Link key={item.to} to={item.to} className={[ 'block px-3 py-2 rounded text-sm', isActive(item.to) ? 'bg-primary/10 text-primary' : 'hover:bg-muted', ].join(' ')}>
-              {item.label}
+            <Link
+              key={item.to}
+              to={item.to}
+              className={[
+                'block rounded text-sm',
+                collapsed ? 'px-2 py-2 text-center' : 'px-3 py-2',
+                isActive(item.to) ? 'bg-primary/10 text-primary' : 'hover:bg-muted',
+              ].join(' ')}
+              title={collapsed ? item.label : undefined}
+            >
+              {collapsed ? item.label.charAt(0) : item.label}
             </Link>
           ))}
         </div>
+
+        {/* Dashboard group */}
         <div>
-          <div className="px-3 pb-1 text-xs uppercase tracking-wide text-muted-foreground">Dashboard</div>
+          {!collapsed && (
+            <div className="px-3 pb-1 text-xs uppercase tracking-wide text-muted-foreground">Dashboard</div>
+          )}
           <div className="space-y-1">
             {scopes.map((s) => (
-              <Link key={s.to} to={s.to} className={[ 'block px-6 py-1.5 rounded text-sm', isActive(s.to) ? 'bg-primary/10 text-primary' : 'hover:bg-muted', ].join(' ')}>
-                {s.label}
+              <Link
+                key={s.to}
+                to={s.to}
+                className={[
+                  'block rounded text-sm',
+                  collapsed ? 'px-2 py-1.5 text-center' : 'px-6 py-1.5',
+                  isActive(s.to) ? 'bg-primary/10 text-primary' : 'hover:bg-muted',
+                ].join(' ')}
+                title={collapsed ? s.label : undefined}
+              >
+                {collapsed ? s.label.charAt(0) : s.label}
               </Link>
             ))}
           </div>
         </div>
+
+        {/* Contextual actions: Post job, Messages, My Profile */}
+        <div className="pt-2 border-t">
+          <div className="flex flex-col gap-2">
+            <Button asChild size={collapsed ? 'sm' : 'default'}>
+              <Link to="/post-job">Post job</Link>
+            </Button>
+            <Button asChild variant="secondary" size={collapsed ? 'sm' : 'default'}>
+              <Link to="/messages">Messages</Link>
+            </Button>
+            <Button asChild variant="secondary" size={collapsed ? 'sm' : 'default'}>
+              <Link to="/profile">My profile</Link>
+            </Button>
+          </div>
+        </div>
       </nav>
+
+      {/* Footer: Account settings at bottom */}
+      <div className="p-3 border-t mt-auto">
+        <Link
+          to="/settings"
+          className={[
+            'block rounded text-sm',
+            collapsed ? 'px-2 py-2 text-center hover:bg-muted' : 'px-3 py-2 hover:bg-muted',
+          ].join(' ')}
+          title={collapsed ? 'Account Settings' : undefined}
+        >
+          {collapsed ? 'AS' : 'Account Settings'}
+        </Link>
+      </div>
     </aside>
   )
 }
 
-function TopAppBar() {
+function TopAppBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   return (
     <header className="h-14 border-b bg-card/60 backdrop-blur-sm flex items-center justify-between px-4" data-shell="topbar">
       <div className="flex items-center gap-3 w-full">
-        <div className="flex md:hidden font-semibold">Lex Nova Guild</div>
+        <button
+          onClick={onToggle}
+          className="p-2 rounded hover:bg-muted"
+          aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+          title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+        >
+          {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+        </button>
         <div className="flex-1 max-w-md">
           <input aria-label="Search" placeholder="Search" className="w-full px-3 py-2 rounded border bg-background" />
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Link to="/notifications" className="px-3 py-1.5 text-sm rounded hover:bg-muted">Notifications</Link>
-        <Link to="/profile" className="px-3 py-1.5 text-sm rounded hover:bg-muted">Account</Link>
+        {/* Keep notifications bell and avatar in header */}
+        <Link to="/notifications" className="p-2 rounded hover:bg-muted" aria-label="Notifications">
+          <Bell className="h-4 w-4" />
+        </Link>
+        <Link to="/profile" className="p-1.5 rounded-full hover:bg-muted" aria-label="Account">
+          <User className="h-5 w-5" />
+        </Link>
       </div>
     </header>
   )
