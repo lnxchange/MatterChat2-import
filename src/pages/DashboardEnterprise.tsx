@@ -6,130 +6,55 @@ import { Badge } from '@/components/ui/badge'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import { FileText, AlertTriangle, Shield } from 'lucide-react'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { MyJobPostingsSection } from '@/components/dashboard/MyJobPostingsSection'
+import { ActiveNegotiationsSection } from '@/components/dashboard/ActiveNegotiationsSection'
+import { FinancialOverview } from '@/components/dashboard/FinancialOverview'
+import { useDashboardStats } from './enterprise/useDashboardStats'
+
+// Feature toggle for parity mode - can quickly revert if issues found
+const ENTERPRISE_PARITY_MODE = true
 
 export default function DashboardEnterprise() {
   const { user, loading: authLoading } = useAuth()
-  const userId = user?.id
   const [searchParams] = useSearchParams()
   const scope = searchParams.get('scope') || 'engagements'
-
-  const [kpis, setKpis] = useState({
-    openEngagements: null as number | null,
-    awaitingResponses: null as number | null,
-    netBalance: null as number | null,
-    reconciliationQueue: null as number | null
-  })
-  const [worklist, setWorklist] = useState<any[]>([])
+  
+  // Use the parity hook for normalized stats
+  const dashboardStats = useDashboardStats()
   const [auditEntries, setAuditEntries] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  const [auditLoading, setAuditLoading] = useState(true)
 
+  // Load audit data (not covered by dashboard stats)
   useEffect(() => {
-    if (!userId) return
+    if (!user) return
     
     let mounted = true
 
-    async function fetchData() {
-      setLoading(true)
+    async function fetchAuditData() {
       try {
-        // Load enterprise KPIs
-        const [
-          { count: engagements },
-          { count: responses },
-          { data: matters },
-          { data: auditData }
-        ] = await Promise.all([
-          supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('posted_by', userId),
-          supabase.from('job_responses').select('id', { count: 'exact', head: true }).eq('lawyer_id', userId),
-          supabase.from('matters').select('id').eq('instructing_lawyer_id', userId),
-          supabase.from('document_audit_log').select('id,action_type,performed_at,details').order('performed_at', { ascending: false }).limit(5)
-        ])
-
-        // Fetch scoped work items based on current scope
-        let scopedWorklist: any[] = []
-        
-        switch (scope) {
-          case 'engagements':
-            const { data: engagementJobs } = await supabase
-              .from('jobs')
-              .select('id,job_title,job_status,posted_date')
-              .eq('posted_by', userId)
-              .or('job_status.eq.open,job_status.eq.posted')
-              .limit(10)
-            scopedWorklist = (engagementJobs ?? []).map(j => ({
-              type: 'Engagement',
-              primary: j.job_title || 'Untitled',
-              status: j.job_status,
-              link: `/jobs/${j.id}`,
-              date: j.posted_date,
-            }))
-            break
-
-          case 'proposals':
-            const { data: proposalResponses } = await supabase
-              .from('job_responses')
-              .select('id,status,created_at,job_id,jobs(job_title)')
-              .eq('lawyer_id', userId)
-              .order('created_at', { ascending: false })
-              .limit(10)
-            scopedWorklist = (proposalResponses ?? []).map(r => ({
-              type: 'Proposal',
-              primary: r.jobs?.job_title || 'Proposal response',
-              status: r.status,
-              link: `/job-response/${r.id}`,
-              date: r.created_at,
-            }))
-            break
-
-          case 'matters':
-            const { data: matterData } = await supabase
-              .from('matters')
-              .select('id,created_at,job_id,jobs(job_title)')
-              .eq('instructing_lawyer_id', userId)
-              .order('created_at', { ascending: false })
-              .limit(10)
-            scopedWorklist = (matterData ?? []).map(m => ({
-              type: 'Matter',
-              primary: m.jobs?.job_title || 'Matter',
-              status: 'active',
-              link: `/matters/${m.id}`,
-              date: m.created_at,
-            }))
-            break
-
-          case 'finance':
-            // Mock finance data for now
-            scopedWorklist = [
-              { type: 'Invoice', primary: 'Invoice #INV-001', status: 'pending', link: '#', date: new Date().toISOString() },
-              { type: 'Payment', primary: 'Client payment received', status: 'completed', link: '#', date: new Date().toISOString() },
-            ]
-            break
-        }
+        const { data: auditData } = await supabase
+          .from('document_audit_log')
+          .select('id,action_type,performed_at,details')
+          .order('performed_at', { ascending: false })
+          .limit(5)
 
         if (mounted) {
-          setKpis({
-            openEngagements: typeof engagements === 'number' ? engagements : 0,
-            awaitingResponses: typeof responses === 'number' ? responses : 0,
-            netBalance: 15750.00, // Mock data
-            reconciliationQueue: 3, // Mock data
-          })
-          setWorklist(scopedWorklist)
           setAuditEntries(auditData ?? [])
         }
       } catch (error) {
-        console.error('Error fetching dashboard data:', error)
+        console.error('Error fetching audit data:', error)
         if (mounted) {
-          setKpis({ openEngagements: 0, awaitingResponses: 0, netBalance: 0, reconciliationQueue: 0 })
-          setWorklist([])
           setAuditEntries([])
         }
       } finally {
-        if (mounted) setLoading(false)
+        if (mounted) setAuditLoading(false)
       }
     }
     
-    fetchData()
+    fetchAuditData()
     return () => { mounted = false }
-  }, [userId, scope])
+  }, [user])
 
   const scopeDisplayNames = {
     engagements: 'Engagements',
@@ -140,7 +65,7 @@ export default function DashboardEnterprise() {
   
   const currentScopeDisplay = scopeDisplayNames[scope as keyof typeof scopeDisplayNames] || 'Engagements'
 
-  if (authLoading) {
+  if (authLoading || (ENTERPRISE_PARITY_MODE && dashboardStats.loading)) {
     return <div>Loading...</div>;
   }
 
@@ -148,112 +73,165 @@ export default function DashboardEnterprise() {
     return <Navigate to="/auth" replace />;
   }
 
+  // Use parity stats when enabled, fallback to legacy for quick revert
+  const kpis = ENTERPRISE_PARITY_MODE ? {
+    openEngagements: dashboardStats.openEngagements,
+    awaitingResponses: dashboardStats.awaitingResponses,
+    netBalance: 15750.00, // Finance placeholder until later phase
+    reconciliationQueue: 3, // Finance placeholder until later phase
+  } : {
+    openEngagements: 0,
+    awaitingResponses: 0,
+    netBalance: 0,
+    reconciliationQueue: 0
+  }
+
   return (
-    <div className="p-6 space-y-6">
-      {/* Enterprise KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard 
-          title="Open engagements" 
-          value={formatCount(kpis.openEngagements, loading)} 
-          caption="Active job postings" 
-        />
-        <KpiCard 
-          title="Awaiting responses" 
-          value={formatCount(kpis.awaitingResponses, loading)} 
-          caption="Proposals pending review" 
-        />
-        <KpiCard 
-          title="Net balance" 
-          value={loading ? '—' : `$${kpis.netBalance?.toLocaleString() || '0'}`} 
-          caption="Available funds" 
-        />
-        <KpiCard 
-          title="Reconciliation queue" 
-          value={formatCount(kpis.reconciliationQueue, loading)} 
-          caption="Items requiring review" 
-        />
-      </div>
+    <ErrorBoundary>
+      <div className="p-6 space-y-6">
+        {/* Enterprise KPIs */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <KpiCard 
+            title="Open engagements" 
+            value={formatCount(kpis.openEngagements, dashboardStats.loading)} 
+            caption="Active job postings" 
+          />
+          <KpiCard 
+            title="Awaiting responses" 
+            value={formatCount(kpis.awaitingResponses, dashboardStats.loading)} 
+            caption="Proposals pending review" 
+          />
+          <KpiCard 
+            title="Net balance" 
+            value={dashboardStats.loading ? '—' : `$${kpis.netBalance?.toLocaleString() || '0'}`} 
+            caption="Available funds" 
+          />
+          <KpiCard 
+            title="Reconciliation queue" 
+            value={formatCount(kpis.reconciliationQueue, dashboardStats.loading)} 
+            caption="Items requiring review" 
+          />
+        </div>
 
-      {/* My Work - Scoped by sidebar selection */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>My work — {currentScopeDisplay}</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              {scope === 'finance' ? 'Financial transactions and billing' : `${currentScopeDisplay} requiring your attention`}
-            </p>
-          </div>
-          <Button asChild>
-            <Link to="/post-job">Post job</Link>
-          </Button>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="text-sm text-muted-foreground">Loading…</div>
-          ) : worklist.length ? (
-            <div className="space-y-3">
-              {worklist.map((item, i) => (
-                <div key={i} className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent/50 transition-colors">
-                  <div className="flex items-center space-x-3">
-                    <Badge variant="outline" className="text-xs">
-                      {item.type}
-                    </Badge>
-                    <Link to={item.link} className="font-medium hover:underline">
-                      {item.primary}
-                    </Link>
-                  </div>
-                  <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                    <span className="capitalize">{item.status}</span>
-                    <span>•</span>
-                    <span>{new Date(item.date).toLocaleDateString()}</span>
-                  </div>
-                </div>
-              ))}
+        {/* My Work - Scoped by sidebar selection */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>My work — {currentScopeDisplay}</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                {scope === 'finance' ? 'Financial transactions and billing' : `${currentScopeDisplay} requiring your attention`}
+              </p>
             </div>
-          ) : (
-            <div className="text-sm text-muted-foreground text-center py-8">
-              All caught up. No {currentScopeDisplay.toLowerCase()} need your attention right now.
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            <Button asChild>
+              <Link to="/post-job">Post job</Link>
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {renderScopedContent(scope)}
+          </CardContent>
+        </Card>
 
-      {/* Compliance & Audit */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Shield className="h-5 w-5" />
-            <span>Compliance & audit</span>
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">Recent audit activity and compliance monitoring</p>
-        </CardHeader>
-        <CardContent>
-          {auditEntries.length ? (
-            <div className="space-y-2">
-              {auditEntries.map((entry: any) => (
-                <div key={entry.id} className="flex items-center justify-between py-2 border-b last:border-0">
-                  <div className="flex items-center space-x-2">
-                    <FileText className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium capitalize">
-                      {entry.action_type?.replace('_', ' ') || 'System action'}
+        {/* Compliance & Audit */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Shield className="h-5 w-5" />
+              <span>Compliance & audit</span>
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">Recent audit activity and compliance monitoring</p>
+          </CardHeader>
+          <CardContent>
+            {auditLoading ? (
+              <div className="text-sm text-muted-foreground">Loading audit data...</div>
+            ) : auditEntries.length ? (
+              <div className="space-y-2">
+                {auditEntries.map((entry: any) => (
+                  <div key={entry.id} className="flex items-center justify-between py-2 border-b last:border-0">
+                    <div className="flex items-center space-x-2">
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm font-medium capitalize">
+                        {entry.action_type?.replace('_', ' ') || 'System action'}
+                      </span>
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                      {new Date(entry.performed_at).toLocaleString()}
                     </span>
                   </div>
-                  <span className="text-xs text-muted-foreground">
-                    {new Date(entry.performed_at).toLocaleString()}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-              <AlertTriangle className="h-4 w-4" />
-              <span>No recent audit activity</span>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                <AlertTriangle className="h-4 w-4" />
+                <span>No recent audit activity</span>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </ErrorBoundary>
   )
+
+  // Render scoped content using existing Dashboard components
+  function renderScopedContent(scope: string) {
+    if (!ENTERPRISE_PARITY_MODE) {
+      return (
+        <div className="text-sm text-muted-foreground text-center py-8">
+          Legacy mode - scoped content disabled
+        </div>
+      )
+    }
+
+    switch (scope) {
+      case 'engagements':
+        return (
+          <div className="space-y-4">
+            <div className="border rounded-lg p-4">
+              <h3 className="text-lg font-medium mb-4">My Job Postings</h3>
+              <MyJobPostingsSection />
+            </div>
+          </div>
+        )
+      
+      case 'proposals': 
+        return (
+          <div className="space-y-4">
+            <div className="border rounded-lg p-4">
+              <h3 className="text-lg font-medium mb-4">Active Negotiations</h3>
+              <ActiveNegotiationsSection />
+            </div>
+          </div>
+        )
+      
+      case 'matters':
+        return (
+          <div className="space-y-4">
+            <div className="border rounded-lg p-4">
+              <h3 className="text-lg font-medium mb-4">My Matters</h3>
+              <div className="text-sm text-muted-foreground text-center py-8">
+                Matter management interface will be integrated here
+              </div>
+            </div>
+          </div>
+        )
+      
+      case 'finance':
+        return (
+          <div className="space-y-4">
+            <div className="border rounded-lg p-4">
+              <h3 className="text-lg font-medium mb-4">Financial Overview</h3>
+              <FinancialOverview />
+            </div>
+          </div>
+        )
+      
+      default:
+        return (
+          <div className="text-sm text-muted-foreground text-center py-8">
+            All caught up. No {currentScopeDisplay.toLowerCase()} need your attention right now.
+          </div>
+        )
+    }
+  }
 }
 
 function KpiCard({ title, value, caption }: { title: string; value: string; caption?: string }) {
