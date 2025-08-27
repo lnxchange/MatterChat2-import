@@ -1,8 +1,10 @@
 import React from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { BUILD_STAMP } from '@/shared/lib/buildInfo'
 import { Button } from '@/components/ui/button'
 import { Bell, User, PanelLeftOpen, PanelLeftClose } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useAuth } from '@/contexts/AuthContext'
 
 // Enterprise app shell with persistent left sidebar and compact top bar.
 // Includes: fixed sidebar (does not scroll off), hide/show toggle, logo header,
@@ -34,11 +36,10 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/jobs', label: 'Jobs Board' },
     { to: '/members', label: 'Member Directory' },
-    // Notifications intentionally removed to avoid duplication with header
     { to: '/payments', label: 'Payments' },
   ]
 
-  // Dashboard scopes (former tabs) as contextual links
+  // Dashboard scopes
   const scopes = [
     { to: '/dashboard-enterprise?scope=engagements', label: 'Engagements' },
     { to: '/dashboard-enterprise?scope=proposals', label: 'Proposals' },
@@ -149,6 +150,8 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
 }
 
 function TopAppBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const { signOut, user } = useAuth()
+  const navigate = useNavigate()
   return (
     <header className="h-14 border-b bg-card/60 backdrop-blur-sm flex items-center justify-between px-4" data-shell="topbar">
       <div className="flex items-center gap-3 w-full">
@@ -165,13 +168,24 @@ function TopAppBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () =
         </div>
       </div>
       <div className="flex items-center gap-2">
-        {/* Keep notifications bell and avatar in header */}
         <Link to="/notifications" className="p-2 rounded hover:bg-muted" aria-label="Notifications">
           <Bell className="h-4 w-4" />
         </Link>
-        <Link to="/profile" className="p-1.5 rounded-full hover:bg-muted" aria-label="Account">
-          <User className="h-5 w-5" />
-        </Link>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="p-1.5 rounded-full hover:bg-muted" aria-label="Account">
+              <User className="h-5 w-5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>{user?.email || 'Account'}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => navigate('/profile')}>My profile</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate('/settings')}>Account settings</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => signOut()}>Sign out</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   )
