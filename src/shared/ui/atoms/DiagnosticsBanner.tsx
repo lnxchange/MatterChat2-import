@@ -1,3 +1,38 @@
+import React, { useState } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Copy, RefreshCw, X } from 'lucide-react';
+
+interface DiagnosticsBannerProps {
+  report: {
+    details: string;
+    suggestions: string[];
+  };
+  onDismiss: () => void;
+  onRetry?: () => void;
+  onRunDiagnostics: () => void;
+  corsLikely?: boolean;
+}
+
+export const DiagnosticsBanner: React.FC<DiagnosticsBannerProps> = ({
+  report,
+  onDismiss,
+  onRetry,
+  onRunDiagnostics,
+  corsLikely = false
+}) => {
+  const [copied, setCopied] = useState(false);
+
+  const copyCurl = async () => {
+    const curlCommand = `curl -X GET "${window.location.origin}/api/health" -H "Content-Type: application/json" -v`;
+    await navigator.clipboard.writeText(curlCommand);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <Alert className="border-amber-200 bg-amber-50 text-amber-900">
+      <div className="flex items-start justify-between">
         <AlertDescription className="space-y-3">
           <p className="text-sm">{report.details}</p>
 
@@ -49,13 +84,16 @@
             )}
           </div>
         </AlertDescription>
-      </div>
       
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={onDismiss}
-        className="h-6 w-6 p-0"
-      >
-        <X className="h-4 w-4" />
-      </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onDismiss}
+          className="h-6 w-6 p-0"
+        >
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
+    </Alert>
+  );
+};

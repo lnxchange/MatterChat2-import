@@ -30,13 +30,17 @@ export async function runSupabaseDiagnostics(): Promise<DiagnosticsReport> {
       .limit(1);
     
     if (error) {
-      const analyzed = analyzeSupabaseError(error, timestamp);
       return {
-        ...analyzed,
+        timestamp,
+        status: 'auth_error',
+        summary: 'Authentication or permission error',
+        details: error.message,
+        suggestions: ['Check authentication status', 'Verify table permissions'],
+        error,
         ok: false,
         preflightOk: true,
         corsHeaderPresent: true,
-        authHeadersPresent: analyzed.status !== 'auth_error',
+        authHeadersPresent: false,
       };
     }
     
@@ -53,5 +57,19 @@ export async function runSupabaseDiagnostics(): Promise<DiagnosticsReport> {
     };
     
   } catch (error: any) {
-    const analyzed = analyzeNetworkError(error, timestamp);
     const msg = error?.message || String(error);
+    
+    return {
+      timestamp,
+      status: 'network_error',
+      summary: 'Network connection failed',
+      error: msg,
+      details: msg,
+      suggestions: ['Check network connection', 'Verify server status'],
+      ok: false,
+      preflightOk: false,
+      corsHeaderPresent: false,
+      authHeadersPresent: false,
+    };
+  }
+}

@@ -386,4 +386,154 @@ const AccountSettings = () => {
       toast({
         title: "Account deletion requested",
         description: "Please contact support to complete account deletion.",
-      
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="max-w-4xl mx-auto p-6">
+        <div className="flex items-center gap-4 mb-8">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/")}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold">Account Settings</h1>
+            <p className="text-muted-foreground">
+              Manage your account preferences and security settings
+            </p>
+          </div>
+        </div>
+
+        <Tabs defaultValue="profile" className="w-full">
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="profile">Profile</TabsTrigger>
+            <TabsTrigger value="password">Password</TabsTrigger>
+            <TabsTrigger value="notifications">Notifications</TabsTrigger>
+            <TabsTrigger value="security">Security</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="profile" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <User className="h-5 w-5" />
+                  Profile Information
+                </CardTitle>
+                <CardDescription>
+                  Update your basic information and professional details.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center space-x-4">
+                  <ProfileImage 
+                    src={profilePicture} 
+                    alt="Profile" 
+                    size="lg"
+                  />
+                  <Button
+                    variant="outline"
+                    onClick={() => document.getElementById('profile-image-input')?.click()}
+                    disabled={uploading}
+                  >
+                    <Camera className="h-4 w-4 mr-2" />
+                    {uploading ? 'Uploading...' : 'Change Photo'}
+                  </Button>
+                  <input
+                    id="profile-image-input"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setSelectedImageFile(file);
+                        setCropModalOpen(true);
+                      }
+                    }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="firstName">First Name</Label>
+                    <Input
+                      id="firstName"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="lastName">Last Name</Label>
+                    <Input
+                      id="lastName"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="aboutMe">About Me</Label>
+                  <Textarea
+                    id="aboutMe"
+                    value={aboutMe}
+                    onChange={(e) => setAboutMe(e.target.value)}
+                    placeholder="Tell us about yourself..."
+                  />
+                </div>
+
+                <Button onClick={updateProfile} disabled={saving}>
+                  <Save className="h-4 w-4 mr-2" />
+                  {saving ? 'Saving...' : 'Save Changes'}
+                </Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="security" className="space-y-6">
+            <SecurityOverview />
+            <SessionsPanel />
+          </TabsContent>
+        </Tabs>
+
+        <ImageCropModal
+          open={cropModalOpen}
+          onClose={() => setCropModalOpen(false)}
+          imageFile={selectedImageFile}
+          onCropComplete={(croppedImageUrl) => {
+            setProfilePicture(URL.createObjectURL(croppedImageUrl));
+            setCropModalOpen(false);
+          }}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default AccountSettings;
