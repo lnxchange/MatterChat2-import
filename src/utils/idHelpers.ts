@@ -1,52 +1,19 @@
-import { supabase } from "@/integrations/supabase/client";
-
-export interface UserIdentity {
-  authUserId: string;
-  profileId?: string;
-}
+import { supabase } from '@/integrations/supabase/client';
 
 /**
- * Gets the current user's identity with both auth and profile IDs
+ * Converts a profile ID to auth user ID by looking it up in the profiles table
  */
-export async function getCurrentUserIdentity(): Promise<UserIdentity> {
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) {
-    throw new Error('No authenticated user');
-  }
-  
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('user_id', user.id)
-    .maybeSingle();
-  
-  return {
-    authUserId: user.id,
-    profileId: profile?.id
-  };
-}
-
-/**
- * Converts any user ID (auth or profile) to auth user ID
- */
-export async function ensureAuthUserId(id: string): Promise<string> {
-  // First check if it's already an auth ID
-  const { data: authUser } = await supabase.auth.admin.getUserById(id);
-  if (authUser.user) {
-    return id;
-  }
-  
-  // If not, look it up in profiles
+export async function getAuthUserIdFromProfileId(id: string): Promise<string> {
   const { data: profile } = await supabase
     .from('profiles')
     .select('user_id')
     .eq('id', id)
     .maybeSingle();
-    
+
   if (profile?.user_id) {
     return profile.user_id;
   }
-  
+
   throw new Error(`Cannot resolve user ID: ${id}`);
 }
 
@@ -77,7 +44,7 @@ export async function getProfileIdFromAuthId(authUserId: string): Promise<string
     .select('id')
     .eq('user_id', authUserId)
     .maybeSingle();
-    
+
   return profile?.id || null;
 }
 
@@ -93,11 +60,21 @@ export async function detectIdType(id: string): Promise<'auth' | 'profile' | 'un
     .select('id, user_id')
     .or(`id.eq.${id},user_id.eq.${id}`)
     .maybeSingle();
-    
+
   if (!profile) return 'unknown';
-  
+
   if (profile.user_id === id) return 'auth';
   if (profile.id === id) return 'profile';
-  
+
   return 'unknown';
+}
+
+/**
+ * Gets current authenticated user ID from Supabase auth
+ */
+export async function getCurrentAuthUserId(): Promise<string> {
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  if (!user) throw new Error('No authenticated user');
+  return user.id;
 }

@@ -13,11 +13,11 @@ export default function DashboardEnterprise() {
   const [searchParams] = useSearchParams()
   const scope = searchParams.get('scope') || 'engagements'
 
-  const [kpis, setKpis] = useState({ 
-    openEngagements: null as number | null, 
-    awaitingResponses: null as number | null, 
-    netBalance: null as number | null, 
-    reconciliationQueue: null as number | null 
+  const [kpis, setKpis] = useState({
+    openEngagements: null as number | null,
+    awaitingResponses: null as number | null,
+    netBalance: null as number | null,
+    reconciliationQueue: null as number | null
   })
   const [worklist, setWorklist] = useState<any[]>([])
   const [auditEntries, setAuditEntries] = useState<any[]>([])
@@ -25,6 +25,7 @@ export default function DashboardEnterprise() {
 
   useEffect(() => {
     if (!userId) return
+    
     let mounted = true
 
     async function fetchData() {
@@ -62,7 +63,7 @@ export default function DashboardEnterprise() {
               date: j.posted_date,
             }))
             break
-            
+
           case 'proposals':
             const { data: proposalResponses } = await supabase
               .from('job_responses')
@@ -78,7 +79,7 @@ export default function DashboardEnterprise() {
               date: r.created_at,
             }))
             break
-            
+
           case 'matters':
             const { data: matterData } = await supabase
               .from('matters')
@@ -94,7 +95,7 @@ export default function DashboardEnterprise() {
               date: m.created_at,
             }))
             break
-            
+
           case 'finance':
             // Mock finance data for now
             scopedWorklist = [
@@ -125,13 +126,14 @@ export default function DashboardEnterprise() {
         if (mounted) setLoading(false)
       }
     }
+    
     fetchData()
     return () => { mounted = false }
   }, [userId, scope])
 
   const scopeDisplayNames = {
     engagements: 'Engagements',
-    proposals: 'Proposals', 
+    proposals: 'Proposals',
     matters: 'Matters',
     finance: 'Finance'
   }
@@ -273,4 +275,3 @@ function formatCount(v: number | null, loading: boolean): string {
   if (v == null) return '0'
   return String(v)
 }
-

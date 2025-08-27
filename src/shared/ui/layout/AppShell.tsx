@@ -1,166 +1,178 @@
-import React, { useMemo } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
-import { 
-  Home, 
-  LayoutDashboard, 
-  Briefcase, 
-  Users, 
-  Settings, 
-  CreditCard, 
-  Bell,
-  ChevronDown,
-  ChevronRight
-} from 'lucide-react'
-import { useAuth } from '@/contexts/AuthContext'
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-  SidebarProvider,
-  SidebarTrigger,
-  useSidebar,
-} from '@/components/ui/sidebar'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { cn } from '@/lib/utils'
+import React from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { BUILD_STAMP } from '@/shared/lib/buildInfo'
+import { Button } from '@/components/ui/button'
+import { Bell, User, PanelLeftOpen, PanelLeftClose } from 'lucide-react'
 
-const BUILD_STAMP = "2025.01.28.1"
+// Enterprise app shell with persistent left sidebar and compact top bar.
+// Includes: fixed sidebar (does not scroll off), hide/show toggle, logo header,
+// primary and contextual actions, and data markers for verification.
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const [collapsed, setCollapsed] = React.useState<boolean>(() => localStorage.getItem('sidebarCollapsed') === '1')
+  React.useEffect(() => {
+    localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0')
+  }, [collapsed])
 
-const baseNavItems = [
-  { title: "Home", url: "/", icon: Home },
-  { title: "Jobs Board", url: "/jobs", icon: Briefcase },
-  { title: "Member Directory", url: "/members", icon: Users },
-  { title: "Account Settings", url: "/account-settings", icon: Settings },
-  { title: "Payments", url: "/payments", icon: CreditCard },
-  { title: "Notifications", url: "/notifications", icon: Bell },
-]
-
-const dashboardItems = [
-  { title: "Engagements", url: "/dashboard-enterprise?scope=engagements" },
-  { title: "Proposals", url: "/dashboard-enterprise?scope=proposals" },
-  { title: "Matters", url: "/dashboard-enterprise?scope=matters" },
-  { title: "Finance", url: "/dashboard-enterprise?scope=finance" },
-]
-
-function AppSidebar() {
-  const { user } = useAuth()
-  const location = useLocation()
-  const currentPath = location.pathname
-  const searchParams = new URLSearchParams(location.search)
-  const currentScope = searchParams.get('scope')
-  
-  const isDashboardActive = currentPath === '/dashboard-enterprise'
-  const isDashboardGroupExpanded = isDashboardActive
-
-  const mainNavItems = useMemo(() => {
-    return baseNavItems.filter(item => {
-      // Hide Home for signed-in users
-      if (item.title === "Home" && user) return false
-      return true
-    })
-  }, [user])
-
-  const getNavClassName = (isActive: boolean) =>
-    isActive ? "bg-accent text-accent-foreground font-medium" : "hover:bg-accent/50"
+  const pad = collapsed ? 'pl-16' : 'pl-64'
 
   return (
-    <Sidebar className="w-64" data-shell="sidebar">
-      <div className="flex items-center justify-center p-4 border-b h-14">
-        <img 
-          src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png" 
-          alt="Guild Logo" 
-          className="h-8"
-        />
-        <span className="text-xs text-muted-foreground ml-2">{BUILD_STAMP}</span>
+    <div className={["min-h-screen flex bg-background text-foreground", pad].join(' ')} data-shell="enterprise">
+      <SidebarNav collapsed={collapsed} />
+      <div className="flex-1 flex flex-col min-w-0">
+        <TopAppBar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
+        <main className="p-6 max-w-7xl w-full mx-auto overflow-x-auto">{children}</main>
       </div>
-      
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarMenu>
-            <Collapsible defaultOpen={isDashboardGroupExpanded}>
-              <SidebarMenuItem>
-                <CollapsibleTrigger asChild>
-                  <SidebarMenuButton className={getNavClassName(isDashboardActive)}>
-                    <LayoutDashboard className="h-4 w-4" />
-                    <span>Dashboard</span>
-                    <ChevronRight className="ml-auto h-4 w-4 transition-transform group-data-[state=open]:rotate-90" />
-                  </SidebarMenuButton>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <SidebarMenuSub>
-                    {dashboardItems.map((item) => {
-                      const scope = new URLSearchParams(item.url.split('?')[1] || '').get('scope')
-                      const isActive = isDashboardActive && currentScope === scope
-                      
-                      return (
-                        <SidebarMenuSubItem key={item.title}>
-                          <SidebarMenuSubButton asChild>
-                            <NavLink 
-                              to={item.url}
-                              className={getNavClassName(isActive)}
-                            >
-                              <span>{item.title}</span>
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                      )
-                    })}
-                  </SidebarMenuSub>
-                </CollapsibleContent>
-              </SidebarMenuItem>
-            </Collapsible>
-          </SidebarMenu>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarMenu>
-            {mainNavItems.map((item) => (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton asChild>
-                  <NavLink 
-                    to={item.url} 
-                    className={({ isActive }) => getNavClassName(isActive)}
-                  >
-                    <item.icon className="h-4 w-4" />
-                    <span>{item.title}</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
-      </SidebarContent>
-    </Sidebar>
+    </div>
   )
 }
 
-interface AppShellProps {
-  children: React.ReactNode
+function SidebarNav({ collapsed }: { collapsed: boolean }) {
+  const location = useLocation()
+
+  // Primary sections (brief-aligned)
+  const primary = [
+    { to: '/dashboard', label: 'Dashboard' },
+    { to: '/jobs', label: 'Jobs Board' },
+    { to: '/members', label: 'Member Directory' },
+    // Notifications intentionally removed to avoid duplication with header
+    { to: '/payments', label: 'Payments' },
+  ]
+
+  // Dashboard scopes (former tabs) as contextual links
+  const scopes = [
+    { to: '/dashboard-enterprise?scope=engagements', label: 'Engagements' },
+    { to: '/dashboard-enterprise?scope=proposals', label: 'Proposals' },
+    { to: '/dashboard-enterprise?scope=matters', label: 'Matters' },
+    { to: '/dashboard-enterprise?scope=finance', label: 'Finance' },
+  ]
+
+  const isActive = (to: string) => {
+    if (to.includes('?')) return location.pathname + location.search === to
+    return location.pathname === to || (to === '/dashboard' && location.pathname === '/')
+  }
+
+  const asideWidth = collapsed ? 'w-16' : 'w-64'
+
+  return (
+    <aside
+      className={[
+        'fixed inset-y-0 left-0 border-r bg-card/40 backdrop-blur-sm z-40 flex flex-col',
+        asideWidth,
+      ].join(' ')}
+      data-shell="sidebar"
+    >
+      {/* Header with LexNova logo and build stamp */}
+      <div className="h-14 px-3 border-b flex items-center justify-between">
+        <Link to="/dashboard" className="flex items-center gap-2 overflow-hidden">
+          <img
+            src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png"
+            alt="Lex Nova Guild"
+            className={collapsed ? 'h-7 w-7 object-contain' : 'h-7 object-contain'}
+          />
+          {!collapsed && <span className="text-xs text-muted-foreground truncate">{BUILD_STAMP}</span>}
+        </Link>
+      </div>
+
+      {/* Primary nav */}
+      <nav className="flex-1 p-2 space-y-3 overflow-y-auto">
+        <div className="space-y-1">
+          {primary.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={[
+                'block rounded text-sm',
+                collapsed ? 'px-2 py-2 text-center' : 'px-3 py-2',
+                isActive(item.to) ? 'bg-primary/10 text-primary' : 'hover:bg-muted',
+              ].join(' ')}
+              title={collapsed ? item.label : undefined}
+            >
+              {collapsed ? item.label.charAt(0) : item.label}
+            </Link>
+          ))}
+        </div>
+
+        {/* Dashboard group */}
+        <div>
+          {!collapsed && (
+            <div className="px-3 pb-1 text-xs uppercase tracking-wide text-muted-foreground">Dashboard</div>
+          )}
+          <div className="space-y-1">
+            {scopes.map((s) => (
+              <Link
+                key={s.to}
+                to={s.to}
+                className={[
+                  'block rounded text-sm',
+                  collapsed ? 'px-2 py-1.5 text-center' : 'px-6 py-1.5',
+                  isActive(s.to) ? 'bg-primary/10 text-primary' : 'hover:bg-muted',
+                ].join(' ')}
+                title={collapsed ? s.label : undefined}
+              >
+                {collapsed ? s.label.charAt(0) : s.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Contextual actions: Post job, Messages, My Profile */}
+        <div className="pt-2 border-t">
+          <div className="flex flex-col gap-2">
+            <Button asChild size={collapsed ? 'sm' : 'default'}>
+              <Link to="/post-job">Post job</Link>
+            </Button>
+            <Button asChild variant="secondary" size={collapsed ? 'sm' : 'default'}>
+              <Link to="/messages">Messages</Link>
+            </Button>
+            <Button asChild variant="secondary" size={collapsed ? 'sm' : 'default'}>
+              <Link to="/profile">My profile</Link>
+            </Button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Footer: Account settings at bottom */}
+      <div className="p-3 border-t mt-auto">
+        <Link
+          to="/settings"
+          className={[
+            'block rounded text-sm',
+            collapsed ? 'px-2 py-2 text-center hover:bg-muted' : 'px-3 py-2 hover:bg-muted',
+          ].join(' ')}
+          title={collapsed ? 'Account Settings' : undefined}
+        >
+          {collapsed ? 'AS' : 'Account Settings'}
+        </Link>
+      </div>
+    </aside>
+  )
 }
 
-export function AppShell({ children }: AppShellProps) {
+function TopAppBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full" data-shell="enterprise">
-        <AppSidebar />
-        <div className="flex-1 flex flex-col">
-          <header className="h-14 flex items-center border-b px-3" data-shell="topbar">
-            <SidebarTrigger />
-          </header>
-          <main className="flex-1 overflow-hidden">
-            <div className="h-full overflow-auto">
-              {children}
-            </div>
-          </main>
+    <header className="h-14 border-b bg-card/60 backdrop-blur-sm flex items-center justify-between px-4" data-shell="topbar">
+      <div className="flex items-center gap-3 w-full">
+        <button
+          onClick={onToggle}
+          className="p-2 rounded hover:bg-muted"
+          aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+          title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+        >
+          {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+        </button>
+        <div className="flex-1 max-w-md">
+          <input aria-label="Search" placeholder="Search" className="w-full px-3 py-2 rounded border bg-background" />
         </div>
       </div>
-    </SidebarProvider>
+      <div className="flex items-center gap-2">
+        {/* Keep notifications bell and avatar in header */}
+        <Link to="/notifications" className="p-2 rounded hover:bg-muted" aria-label="Notifications">
+          <Bell className="h-4 w-4" />
+        </Link>
+        <Link to="/profile" className="p-1.5 rounded-full hover:bg-muted" aria-label="Account">
+          <User className="h-5 w-5" />
+        </Link>
+      </div>
+    </header>
   )
 }

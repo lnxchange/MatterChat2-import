@@ -5,17 +5,19 @@
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { 
-  AlertTriangle, 
-  CheckCircle, 
-  XCircle, 
-  RefreshCw, 
+import {
+  AlertTriangle,
+  CheckCircle,
+  XCircle,
+  RefreshCw,
   X,
   Wifi,
   Shield,
-  Database
+  Database,
+  Copy
 } from 'lucide-react';
 import { DiagnosticsReport } from '@/shared/services/diagnostics';
+import { useState } from 'react';
 
 interface DiagnosticsBannerProps {
   report: DiagnosticsReport;
@@ -58,12 +60,36 @@ const getAlertVariant = (status: DiagnosticsReport['status']) => {
   return status === 'success' ? 'default' : 'destructive';
 };
 
-export function DiagnosticsBanner({ 
-  report, 
-  onRunDiagnostics, 
-  onDismiss, 
-  onRetry 
+function buildCurl(): string {
+  const url = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '') + '/rest/v1/jobs?select=id&limit=1';
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY ?? '';
+  const origin = window.location.origin;
+  return [
+    'curl',
+    `-H "Origin: ${origin}"`,
+    `-H "apikey: ${key}"`,
+    `-H "Authorization: Bearer ${key}"`,
+    `'" + url + "'`
+  ].join(' ');
+}
+
+export function DiagnosticsBanner({
+  report,
+  onRunDiagnostics,
+  onDismiss,
+  onRetry
 }: DiagnosticsBannerProps) {
+  const [copied, setCopied] = useState(false);
+  const corsLikely = report.status === 'network_error' && (!report.preflightOk || !report.corsHeaderPresent);
+  
+  async function copyCurl() {
+    try {
+      await navigator.clipboard.writeText(buildCurl());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  }
+  
   return (
     <Alert variant={getAlertVariant(report.status)} className="mb-6">
       <div className="flex items-start justify-between">
@@ -79,6 +105,13 @@ export function DiagnosticsBanner({
             <AlertDescription className="space-y-3">
               <p className="text-sm">{report.details}</p>
               
+              {corsLikely && (
+                <div className="bg-amber-50 border border-amber-200 rounded p-3 text-amber-900">
+                  <p className="text-sm font-medium mb-1">CORS/Preflight Issue Detected</p>
+                  <p className="text-xs">Try incognito mode, disable extensions, or test with curl command.</p>
+                </div>
+              )}
+              
               {report.suggestions.length > 0 && (
                 <div>
                   <p className="text-sm font-medium mb-2">Suggested fixes:</p>
@@ -92,22 +125,32 @@ export function DiagnosticsBanner({
               
               <div className="flex items-center space-x-2 pt-2">
                 {onRetry && (
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     size="sm"
                     onClick={onRetry}
                   >
                     Try Again
                   </Button>
                 )}
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   size="sm"
                   onClick={onRunDiagnostics}
                 >
                   <RefreshCw className="h-3 w-3 mr-1" />
                   Run Diagnostics
                 </Button>
+                {corsLikely && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={copyCurl}
+                  >
+                    <Copy className="h-3 w-3 mr-1" />
+                    {copied ? 'Copied!' : 'Copy cURL'}
+                  </Button>
+                )}
               </div>
             </AlertDescription>
           </div>

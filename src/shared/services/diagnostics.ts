@@ -12,6 +12,11 @@ export interface DiagnosticsReport {
   details: string;
   suggestions: string[];
   error?: any;
+  // Additional technical diagnostics from main branch
+  ok: boolean;
+  preflightOk: boolean;
+  corsHeaderPresent: boolean;
+  authHeadersPresent: boolean;
 }
 
 export async function runSupabaseDiagnostics(): Promise<DiagnosticsReport> {
@@ -25,7 +30,14 @@ export async function runSupabaseDiagnostics(): Promise<DiagnosticsReport> {
       .limit(1);
     
     if (error) {
-      return analyzeSupabaseError(error, timestamp);
+      const analyzed = analyzeSupabaseError(error, timestamp);
+      return {
+        ...analyzed,
+        ok: false,
+        preflightOk: true,
+        corsHeaderPresent: true,
+        authHeadersPresent: analyzed.status !== 'auth_error',
+      };
     }
     
     return {
@@ -33,15 +45,29 @@ export async function runSupabaseDiagnostics(): Promise<DiagnosticsReport> {
       status: 'success',
       summary: 'Connection successful',
       details: 'Successfully connected to Supabase and retrieved data.',
-      suggestions: []
+      suggestions: [],
+      ok: true,
+      preflightOk: true,
+      corsHeaderPresent: true,
+      authHeadersPresent: true,
     };
     
   } catch (error: any) {
-    return analyzeNetworkError(error, timestamp);
+    const analyzed = analyzeNetworkError(error, timestamp);
+    const msg = error?.message || String(error);
+    const looksLikeCors = /Failed to fetch|NetworkError|TypeError/.test(msg);
+    
+    return {
+      ...analyzed,
+      ok: false,
+      preflightOk: !looksLikeCors,
+      corsHeaderPresent: !looksLikeCors,
+      authHeadersPresent: false,
+    };
   }
 }
 
-function analyzeSupabaseError(error: any, timestamp: string): DiagnosticsReport {
+function analyzeSupabaseError(error: any, timestamp: string): Omit<DiagnosticsReport, 'ok' | 'preflightOk' | 'corsHeaderPresent' | 'authHeadersPresent'> {
   const { code, message, details } = error;
   
   // Authentication errors
@@ -104,7 +130,7 @@ function analyzeSupabaseError(error: any, timestamp: string): DiagnosticsReport 
   };
 }
 
-function analyzeNetworkError(error: any, timestamp: string): DiagnosticsReport {
+function analyzeNetworkError(error: any, timestamp: string): Omit<DiagnosticsReport, 'ok' | 'preflightOk' | 'corsHeaderPresent' | 'authHeadersPresent'> {
   const message = error.message || error.toString();
   
   // CORS errors

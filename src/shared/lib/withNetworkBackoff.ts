@@ -8,6 +8,7 @@ interface RetryOptions {
   baseDelay?: number;
   maxDelay?: number;
   backoffFactor?: number;
+  jitter?: number;
 }
 
 const defaultOptions: Required<RetryOptions> = {
@@ -15,6 +16,7 @@ const defaultOptions: Required<RetryOptions> = {
   baseDelay: 1000,
   maxDelay: 8000,
   backoffFactor: 2,
+  jitter: 150,
 };
 
 function isRetryableError(error: any): boolean {
@@ -22,22 +24,28 @@ function isRetryableError(error: any): boolean {
   if (error instanceof TypeError && error.message.includes('fetch')) {
     return true;
   }
-  
+
   // CORS or blocked requests
   if (error.message?.includes('CORS') || error.message?.includes('blocked')) {
     return true;
   }
-  
+
   // Generic network errors
   if (error.message?.includes('net::ERR_FAILED') || error.message?.includes('network')) {
     return true;
   }
-  
+
+  // Additional network error patterns from main branch
+  const msg = error?.message || String(error);
+  if (/Failed to fetch|NetworkError|TypeError/.test(msg)) {
+    return true;
+  }
+
   // Supabase connection errors (but not auth/business logic errors)
   if (error.code && ['PGRST301', 'PGRST116'].includes(error.code)) {
     return true;
   }
-  
+
   return false;
 }
 
@@ -51,34 +59,33 @@ export async function withNetworkBackoff<T>(
 ): Promise<T> {
   const config = { ...defaultOptions, ...options };
   let lastError: any;
-  
+
   for (let attempt = 0; attempt <= config.maxRetries; attempt++) {
     try {
       return await operation();
     } catch (error) {
       lastError = error;
-      
+
       // Don't retry if it's not a retryable error
       if (!isRetryableError(error)) {
         throw error;
       }
-      
+
       // Don't retry on the last attempt
       if (attempt === config.maxRetries) {
         break;
       }
-      
-      // Calculate delay with exponential backoff
-      const delayMs = Math.min(
-        config.baseDelay * Math.pow(config.backoffFactor, attempt),
-        config.maxDelay
-      );
-      
-      console.log(`Network operation failed (attempt ${attempt + 1}/${config.maxRetries + 1}), retrying in ${delayMs}ms...`, error);
-      
+
+      // Calculate delay with exponential backoff and jitter
+      const baseDelayMs = config.baseDelay * Math.pow(config.backoffFactor, attempt);
+      const jitterMs = Math.random() * config.jitter;
+      const delayMs = Math.min(baseDelayMs + jitterMs, config.maxDelay);
+
+      console.log(`Network operation failed (attempt ${attempt + 1}/${config.maxRetries + 1}), retrying in ${Math.round(delayMs)}ms...`, error);
+
       await delay(delayMs);
     }
   }
-  
+
   throw lastError;
 }
