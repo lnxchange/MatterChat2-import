@@ -141,16 +141,18 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   return (
     <SidebarProvider>
-      <header className="h-12 flex items-center border-b px-3">
-        <SidebarTrigger />
-      </header>
       <div className="min-h-screen flex w-full">
         <AppSidebar />
-        <main className="flex-1 overflow-hidden">
-          <div className="h-full overflow-auto">
-            {children}
-          </div>
-        </main>
+        <div className="flex-1 flex flex-col">
+          <header className="h-12 flex items-center border-b px-3">
+            <SidebarTrigger />
+          </header>
+          <main className="flex-1 overflow-hidden">
+            <div className="h-full overflow-auto">
+              {children}
+            </div>
+          </main>
+        </div>
       </div>
     </SidebarProvider>
   )
