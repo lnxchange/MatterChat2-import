@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { 
   Home, 
@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight
 } from 'lucide-react'
+import { useAuth } from '@/contexts/AuthContext'
 import {
   Sidebar,
   SidebarContent,
@@ -30,7 +31,7 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { cn } from '@/lib/utils'
 
-const mainNavItems = [
+const baseNavItems = [
   { title: "Home", url: "/", icon: Home },
   { title: "Jobs Board", url: "/jobs", icon: Briefcase },
   { title: "Member Directory", url: "/members", icon: Users },
@@ -47,6 +48,7 @@ const dashboardItems = [
 ]
 
 function AppSidebar() {
+  const { user } = useAuth()
   const location = useLocation()
   const currentPath = location.pathname
   const searchParams = new URLSearchParams(location.search)
@@ -55,35 +57,24 @@ function AppSidebar() {
   const isDashboardActive = currentPath === '/dashboard-enterprise'
   const isDashboardGroupExpanded = isDashboardActive
 
+  const mainNavItems = useMemo(() => {
+    return baseNavItems.filter(item => {
+      // Hide Home for signed-in users
+      if (item.title === "Home" && user) return false
+      return true
+    })
+  }, [user])
+
   const getNavClassName = (isActive: boolean) =>
     isActive ? "bg-accent text-accent-foreground font-medium" : "hover:bg-accent/50"
 
   return (
     <Sidebar className="w-64">
-      <div className="flex items-center justify-between p-4 border-b">
+      <div className="flex items-center justify-center p-4 border-b">
         <h2 className="text-lg font-semibold">Guild</h2>
-        <SidebarTrigger />
       </div>
       
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarMenu>
-            {mainNavItems.map((item) => (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton asChild>
-                  <NavLink 
-                    to={item.url} 
-                    className={({ isActive }) => getNavClassName(isActive)}
-                  >
-                    <item.icon className="h-4 w-4" />
-                    <span>{item.title}</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
-
         <SidebarGroup>
           <SidebarMenu>
             <Collapsible defaultOpen={isDashboardGroupExpanded}>
@@ -120,6 +111,24 @@ function AppSidebar() {
             </Collapsible>
           </SidebarMenu>
         </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarMenu>
+            {mainNavItems.map((item) => (
+              <SidebarMenuItem key={item.title}>
+                <SidebarMenuButton asChild>
+                  <NavLink 
+                    to={item.url} 
+                    className={({ isActive }) => getNavClassName(isActive)}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    <span>{item.title}</span>
+                  </NavLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
       </SidebarContent>
     </Sidebar>
   )
@@ -132,6 +141,9 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   return (
     <SidebarProvider>
+      <header className="h-12 flex items-center border-b px-3">
+        <SidebarTrigger />
+      </header>
       <div className="min-h-screen flex w-full">
         <AppSidebar />
         <main className="flex-1 overflow-hidden">
