@@ -73,7 +73,11 @@ function AppSidebar() {
   return (
     <Sidebar className="w-64" data-shell="sidebar">
       <div className="flex items-center justify-center p-4 border-b h-14">
-        <h2 className="text-lg font-semibold">Guild</h2>
+        <img 
+          src="/lovable-uploads/9e84e7bc-7528-482c-948d-bfbf0da4268d.png" 
+          alt="Guild Logo" 
+          className="h-8"
+        />
         <span className="text-xs text-muted-foreground ml-2">{BUILD_STAMP}</span>
       </div>
       
