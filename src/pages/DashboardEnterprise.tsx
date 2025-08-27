@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { AppShell } from '@/shared/ui/layout/AppShell'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -148,112 +147,110 @@ export default function DashboardEnterprise() {
   }
 
   return (
-    <AppShell>
-      <div className="p-6 space-y-6">
-        {/* Enterprise KPIs */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard 
-            title="Open engagements" 
-            value={formatCount(kpis.openEngagements, loading)} 
-            caption="Active job postings" 
-          />
-          <KpiCard 
-            title="Awaiting responses" 
-            value={formatCount(kpis.awaitingResponses, loading)} 
-            caption="Proposals pending review" 
-          />
-          <KpiCard 
-            title="Net balance" 
-            value={loading ? '—' : `$${kpis.netBalance?.toLocaleString() || '0'}`} 
-            caption="Available funds" 
-          />
-          <KpiCard 
-            title="Reconciliation queue" 
-            value={formatCount(kpis.reconciliationQueue, loading)} 
-            caption="Items requiring review" 
-          />
-        </div>
+    <div className="p-6 space-y-6">
+      {/* Enterprise KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard 
+          title="Open engagements" 
+          value={formatCount(kpis.openEngagements, loading)} 
+          caption="Active job postings" 
+        />
+        <KpiCard 
+          title="Awaiting responses" 
+          value={formatCount(kpis.awaitingResponses, loading)} 
+          caption="Proposals pending review" 
+        />
+        <KpiCard 
+          title="Net balance" 
+          value={loading ? '—' : `$${kpis.netBalance?.toLocaleString() || '0'}`} 
+          caption="Available funds" 
+        />
+        <KpiCard 
+          title="Reconciliation queue" 
+          value={formatCount(kpis.reconciliationQueue, loading)} 
+          caption="Items requiring review" 
+        />
+      </div>
 
-        {/* My Work - Scoped by sidebar selection */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle>My work — {currentScopeDisplay}</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                {scope === 'finance' ? 'Financial transactions and billing' : `${currentScopeDisplay} requiring your attention`}
-              </p>
-            </div>
-            <Button asChild>
-              <Link to="/post-job">Post job</Link>
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <div className="text-sm text-muted-foreground">Loading…</div>
-            ) : worklist.length ? (
-              <div className="space-y-3">
-                {worklist.map((item, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent/50 transition-colors">
-                    <div className="flex items-center space-x-3">
-                      <Badge variant="outline" className="text-xs">
-                        {item.type}
-                      </Badge>
-                      <Link to={item.link} className="font-medium hover:underline">
-                        {item.primary}
-                      </Link>
-                    </div>
-                    <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                      <span className="capitalize">{item.status}</span>
-                      <span>•</span>
-                      <span>{new Date(item.date).toLocaleDateString()}</span>
-                    </div>
+      {/* My Work - Scoped by sidebar selection */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>My work — {currentScopeDisplay}</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {scope === 'finance' ? 'Financial transactions and billing' : `${currentScopeDisplay} requiring your attention`}
+            </p>
+          </div>
+          <Button asChild>
+            <Link to="/post-job">Post job</Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="text-sm text-muted-foreground">Loading…</div>
+          ) : worklist.length ? (
+            <div className="space-y-3">
+              {worklist.map((item, i) => (
+                <div key={i} className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent/50 transition-colors">
+                  <div className="flex items-center space-x-3">
+                    <Badge variant="outline" className="text-xs">
+                      {item.type}
+                    </Badge>
+                    <Link to={item.link} className="font-medium hover:underline">
+                      {item.primary}
+                    </Link>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-sm text-muted-foreground text-center py-8">
-                All caught up. No {currentScopeDisplay.toLowerCase()} need your attention right now.
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                    <span className="capitalize">{item.status}</span>
+                    <span>•</span>
+                    <span>{new Date(item.date).toLocaleDateString()}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-sm text-muted-foreground text-center py-8">
+              All caught up. No {currentScopeDisplay.toLowerCase()} need your attention right now.
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
-        {/* Compliance & Audit */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Shield className="h-5 w-5" />
-              <span>Compliance & audit</span>
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">Recent audit activity and compliance monitoring</p>
-          </CardHeader>
-          <CardContent>
-            {auditEntries.length ? (
-              <div className="space-y-2">
-                {auditEntries.map((entry: any) => (
-                  <div key={entry.id} className="flex items-center justify-between py-2 border-b last:border-0">
-                    <div className="flex items-center space-x-2">
-                      <FileText className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm font-medium capitalize">
-                        {entry.action_type?.replace('_', ' ') || 'System action'}
-                      </span>
-                    </div>
-                    <span className="text-xs text-muted-foreground">
-                      {new Date(entry.performed_at).toLocaleString()}
+      {/* Compliance & Audit */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <Shield className="h-5 w-5" />
+            <span>Compliance & audit</span>
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">Recent audit activity and compliance monitoring</p>
+        </CardHeader>
+        <CardContent>
+          {auditEntries.length ? (
+            <div className="space-y-2">
+              {auditEntries.map((entry: any) => (
+                <div key={entry.id} className="flex items-center justify-between py-2 border-b last:border-0">
+                  <div className="flex items-center space-x-2">
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium capitalize">
+                      {entry.action_type?.replace('_', ' ') || 'System action'}
                     </span>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                <AlertTriangle className="h-4 w-4" />
-                <span>No recent audit activity</span>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </AppShell>
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(entry.performed_at).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+              <AlertTriangle className="h-4 w-4" />
+              <span>No recent audit activity</span>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   )
 }
 

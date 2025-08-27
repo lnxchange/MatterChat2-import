@@ -31,6 +31,8 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { cn } from '@/lib/utils'
 
+const BUILD_STAMP = "2025.01.28.1"
+
 const baseNavItems = [
   { title: "Home", url: "/", icon: Home },
   { title: "Jobs Board", url: "/jobs", icon: Briefcase },
@@ -69,9 +71,10 @@ function AppSidebar() {
     isActive ? "bg-accent text-accent-foreground font-medium" : "hover:bg-accent/50"
 
   return (
-    <Sidebar className="w-64">
-      <div className="flex items-center justify-center p-4 border-b">
+    <Sidebar className="w-64" data-shell="sidebar">
+      <div className="flex items-center justify-center p-4 border-b h-14">
         <h2 className="text-lg font-semibold">Guild</h2>
+        <span className="text-xs text-muted-foreground ml-2">{BUILD_STAMP}</span>
       </div>
       
       <SidebarContent>
@@ -141,10 +144,10 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full">
+      <div className="min-h-screen flex w-full" data-shell="enterprise">
         <AppSidebar />
         <div className="flex-1 flex flex-col">
-          <header className="h-14 flex items-center border-b px-3">
+          <header className="h-14 flex items-center border-b px-3" data-shell="topbar">
             <SidebarTrigger />
           </header>
           <main className="flex-1 overflow-hidden">

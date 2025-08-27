@@ -12,10 +12,8 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Navigation */}
-      {user ? (
-        <Navigation />
-      ) : (
+      {/* Navigation - only show for non-authenticated users */}
+      {!user && (
         <nav className="bg-card border-b px-3 sm:px-6 py-4">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div className="flex items-center space-x-2">
