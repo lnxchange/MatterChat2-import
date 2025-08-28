@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Bell, User, PanelLeftOpen, PanelLeftClose } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/contexts/AuthContext'
+import DashboardSearch from '@/components/dashboard/DashboardSearch'
+import { DashboardSearchResult } from '@/types/dashboard-search.types'
 
 // Enterprise app shell with persistent left sidebar and compact top bar.
 // Includes: fixed sidebar (does not scroll off), hide/show toggle, logo header,
@@ -154,6 +156,11 @@ function TopAppBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () =
   const { signOut, user } = useAuth()
   const navigate = useNavigate()
   const leftOffset = collapsed ? 'left-16' : 'left-64'
+
+  const handleSearchResultSelect = (result: DashboardSearchResult) => {
+    navigate(result.navigateTo)
+  }
+
   return (
     <header className={`fixed top-0 right-0 h-14 border-b bg-card/60 backdrop-blur-sm flex items-center justify-between px-4 z-30 ${leftOffset}`} data-shell="topbar">
       <div className="flex items-center gap-3 w-full">
@@ -166,7 +173,7 @@ function TopAppBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () =
           {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
         </button>
         <div className="flex-1 max-w-md">
-          <input aria-label="Search" placeholder="Search" className="w-full px-3 py-2 rounded border bg-background" />
+          <DashboardSearch onResultSelect={handleSearchResultSelect} />
         </div>
       </div>
       <div className="flex items-center gap-2">
