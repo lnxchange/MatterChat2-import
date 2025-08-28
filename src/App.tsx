@@ -1,114 +1,87 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
+
+import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Outlet, Navigate } from "react-router-dom";
-import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import ErrorBoundary from "@/components/ErrorBoundary";
-import { AppShell } from "@/shared/ui/layout/AppShell";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { Navigation } from "@/components/Navigation";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
-import ResetPassword from "./pages/ResetPassword";
-import AccountSettings from "./pages/AccountSettings";
 import Dashboard from "./pages/Dashboard";
 import DashboardEnterprise from "./pages/DashboardEnterprise";
+import DashboardInvitations from "./pages/DashboardInvitations";
 import Jobs from "./pages/Jobs";
 import JobDetails from "./pages/JobDetails";
-import PostJob from "./pages/PostJob";
-import Members from "./pages/Members";
-import Messages from "./pages/Messages";
-import Profile from "./pages/Profile";
-import MemberProfile from "./pages/MemberProfile";
 import JobResponse from "./pages/JobResponse";
 import JobResponses from "./pages/JobResponses";
 import JobNegotiation from "./pages/JobNegotiation";
 import JobPosterNegotiation from "./pages/JobPosterNegotiation";
-import MatterDetails from "./pages/MatterDetails";
-import Matters from "./pages/Matters";
-import MatterAddTeamMember from "./pages/MatterAddTeamMember";
+import PostJob from "./pages/PostJob";
+import Profile from "./pages/Profile";
+import MemberProfile from "./pages/MemberProfile";
+import Members from "./pages/Members";
+import AccountSettings from "./pages/AccountSettings";
 import SecuritySettings from "./pages/SecuritySettings";
-import NotFound from "./pages/NotFound";
-import RedirectToCorrectNegotiation from "./components/RedirectToCorrectNegotiation";
-import AdminDashboard from "./pages/AdminDashboard";
-import Terms from "./pages/legal/Terms";
-import Privacy from "./pages/legal/Privacy";
-import AdminLegalDocuments from "./pages/AdminLegalDocuments";
-import LegalAcceptanceGate from "./components/legal/LegalAcceptanceGate";
+import Messages from "./pages/Messages";
+import Matters from "./pages/Matters";
+import MatterDetails from "./pages/MatterDetails";
 import MatterDocuments from "./pages/MatterDocuments";
+import MatterAddTeamMember from "./pages/MatterAddTeamMember";
+import Emails from "./pages/Emails";
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminLegalDocuments from "./pages/AdminLegalDocuments";
+import ResetPassword from "./pages/ResetPassword";
+import NotFound from "./pages/NotFound";
+import Privacy from "./pages/legal/Privacy";
+import Terms from "./pages/legal/Terms";
+import "./App.css";
 
 const queryClient = new QueryClient();
-
-// Protected layout that wraps authenticated routes with AppShell
-function ProtectedLayout() {
-  const { user, loading } = useAuth();
-  
-  if (loading) {
-    return <div>Loading...</div>;
-  }
-  
-  if (!user) {
-    return <Navigate to="/auth" replace />;
-  }
-  
-  return (
-    <AppShell>
-      <Outlet />
-    </AppShell>
-  );
-}
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <ErrorBoundary>
-          <TooltipProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
+      <TooltipProvider>
+        <Toaster />
+        <BrowserRouter>
+          <AuthProvider>
+            <div className="min-h-screen bg-background">
+              <Navigation />
               <Routes>
-                {/* Public routes */}
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/dashboard-enterprise" element={<DashboardEnterprise />} />
+                <Route path="/dashboard-invitations" element={<DashboardInvitations />} />
+                <Route path="/jobs" element={<Jobs />} />
+                <Route path="/jobs/:id" element={<JobDetails />} />
+                <Route path="/jobs/:id/response" element={<JobResponse />} />
+                <Route path="/jobs/:id/responses" element={<JobResponses />} />
+                <Route path="/jobs/:jobId/negotiation/:responseId" element={<JobNegotiation />} />
+                <Route path="/jobs/:jobId/poster-negotiation/:responseId" element={<JobPosterNegotiation />} />
+                <Route path="/post-job" element={<PostJob />} />
+                <Route path="/profile" element={<Profile />} />
+                <Route path="/members/:id" element={<MemberProfile />} />
+                <Route path="/members" element={<Members />} />
+                <Route path="/account-settings" element={<AccountSettings />} />
+                <Route path="/security-settings" element={<SecuritySettings />} />
+                <Route path="/messages" element={<Messages />} />
+                <Route path="/matters" element={<Matters />} />
+                <Route path="/matters/:id" element={<MatterDetails />} />
+                <Route path="/matters/:id/documents" element={<MatterDocuments />} />
+                <Route path="/matters/:id/add-team-member" element={<MatterAddTeamMember />} />
+                <Route path="/emails" element={<Emails />} />
+                <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/admin/legal-documents" element={<AdminLegalDocuments />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
-                <Route path="/legal/terms" element={<Terms />} />
-                <Route path="/legal/privacy" element={<Privacy />} />
-                
-                {/* Protected routes with AppShell */}
-                <Route element={<ProtectedLayout />}>
-                  <Route path="/dashboard" element={<Dashboard />} />
-                  <Route path="/dashboard-enterprise" element={<DashboardEnterprise />} />
-                  <Route path="/jobs" element={<Jobs />} />
-                  <Route path="/jobs/:jobId" element={<JobDetails />} />
-                  <Route path="/jobs/:jobId/respond" element={<JobResponse />} />
-                  <Route path="/jobs/:jobId/responses" element={<JobResponses />} />
-                  <Route path="/jobs/:jobId/negotiate/:responseId" element={<JobNegotiation />} />
-                  <Route path="/jobs/:jobId/poster/negotiate/:responseId" element={<JobPosterNegotiation />} />
-                  <Route path="/post-job" element={<PostJob />} />
-                  <Route path="/members" element={<Members />} />
-                  <Route path="/members/:memberId" element={<MemberProfile />} />
-                  <Route path="/messages" element={<Messages />} />
-                  <Route path="/profile" element={<Profile />} />
-                  <Route path="/settings" element={<AccountSettings />} />
-                  <Route path="/security" element={<SecuritySettings />} />
-                  <Route path="/matters" element={<Matters />} />
-                  <Route path="/matters/:matterId" element={<MatterDetails />} />
-                  <Route path="/matters/:matterId/add-team-member" element={<MatterAddTeamMember />} />
-                  <Route path="/matters/:matterId/documents" element={<MatterDocuments />} />
-                  <Route path="/admin" element={<AdminDashboard />} />
-                  <Route path="/admin/legal" element={<AdminLegalDocuments />} />
-                  
-                  {/* Legacy redirect for old job-negotiation URLs */}
-                  <Route path="/job-negotiation/:jobId" element={<RedirectToCorrectNegotiation />} />
-                  
-                  {/* Catch-all route */}
-                  <Route path="*" element={<NotFound />} />
-                </Route>
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/terms" element={<Terms />} />
+                <Route path="*" element={<NotFound />} />
               </Routes>
-            </BrowserRouter>
-          </TooltipProvider>
-        </ErrorBoundary>
-      </AuthProvider>
+            </div>
+          </AuthProvider>
+        </BrowserRouter>
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }

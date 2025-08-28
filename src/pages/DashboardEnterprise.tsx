@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -5,11 +6,10 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
-import { FileText, AlertTriangle, Shield } from 'lucide-react'
+import { FileText, AlertTriangle, Shield, Mail } from 'lucide-react'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { MyJobPostingsSection } from '@/components/dashboard/MyJobPostingsSection'
 import { ActiveNegotiationsSection } from '@/components/dashboard/ActiveNegotiationsSection'
-import { JobInvitationsSection } from '@/components/dashboard/JobInvitationsSection'
 import { FinancialOverview } from '@/components/dashboard/FinancialOverview'
 import { MyMattersSection } from '@/components/dashboard/MyMattersSection'
 import { PendingChangeRequestsWidget } from '@/components/dashboard/PendingChangeRequestsWidget'
@@ -76,6 +76,26 @@ export default function DashboardEnterprise() {
   return (
     <ErrorBoundary>
       <div className="p-6 space-y-6">
+        {/* Quick Access to Job Invitations */}
+        {scope !== 'invitations' && (
+          <Card className="border-amber-200 bg-amber-50">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <Mail className="h-5 w-5 text-amber-600" />
+                  <div>
+                    <h3 className="font-medium text-amber-900">Job Invitations</h3>
+                    <p className="text-sm text-amber-700">Check your pending job invitations</p>
+                  </div>
+                </div>
+                <Button asChild variant="outline" size="sm" className="border-amber-300 text-amber-700 hover:bg-amber-100">
+                  <Link to="/dashboard-invitations">View Invitations</Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* My Work - Scoped by sidebar selection */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
@@ -149,15 +169,7 @@ export default function DashboardEnterprise() {
         return <MyJobPostingsSection />
       
       case 'proposals': 
-        return (
-          <div className="space-y-6">
-            <ActiveNegotiationsSection />
-            <div className="border-t pt-6">
-              <h3 className="text-sm font-medium mb-4 text-muted-foreground">Job Invitations</h3>
-              <JobInvitationsSection />
-            </div>
-          </div>
-        )
+        return <ActiveNegotiationsSection />
       
       case 'matters':
         return (
