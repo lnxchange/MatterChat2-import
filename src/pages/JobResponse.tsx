@@ -137,15 +137,20 @@ const JobResponse = () => {
       console.log("Accepting job with:", { jobId, profileId: profile.id });
       
       // Use the imported function directly
-      await acceptJobAsIs(jobId, profile.id);
+      const result = await acceptJobAsIs(jobId, profile.id);
 
       toast({
         title: "Job Accepted",
         description: "You have accepted this job with the original terms. A matter has been created."
       });
 
-      // Navigate to the job details which will redirect to matter if needed
-      navigate(`/jobs/${jobId}`);
+      // Navigate directly to the matter if we have a matter ID
+      if (result.matterId) {
+        navigate(`/matters/${result.matterId}`);
+      } else {
+        // Fallback to job details
+        navigate(`/jobs/${jobId}`);
+      }
     } catch (error) {
       console.error("Error accepting job:", error);
       toast({

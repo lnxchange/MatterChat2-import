@@ -21,7 +21,8 @@ export const acceptJobAsIs = async (jobId: string, lawyerId: string, responseId?
       .single();
 
     if (lawyerError || !lawyerProfile) {
-      throw new Error('Lawyer profile not found');
+      console.error('Lawyer profile fetch error:', lawyerError);
+      throw new Error(`Lawyer profile not found: ${lawyerError?.message || 'Unknown error'}`);
     }
 
     const { data: job, error: jobError } = await supabase
@@ -31,13 +32,44 @@ export const acceptJobAsIs = async (jobId: string, lawyerId: string, responseId?
       .single();
 
     if (jobError || !job) {
-      throw new Error('Job not found');
+      console.error('Job fetch error:', jobError);
+      throw new Error(`Job not found: ${jobError?.message || 'Unknown error'}`);
     }
 
     let acceptanceResponseId = responseId;
 
-    // If no responseId provided, create a new acceptance response
+    // If no responseId provided, check for existing active response first
     if (!acceptanceResponseId) {
+      console.log('No responseId provided, checking for existing active response...');
+      
+      // Check for existing active response for this job+lawyer
+      const { data: existingResponse, error: existingError } = await supabase
+        .from('job_responses')
+        .select('id, status, is_active')
+        .eq('job_id', jobId)
+        .eq('lawyer_id', lawyerId)
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (existingError) {
+        console.error('Error checking existing responses:', existingError);
+      } else if (existingResponse && existingResponse.length > 0) {
+        console.log('Found existing active response:', existingResponse[0]);
+        acceptanceResponseId = existingResponse[0].id;
+      }
+    }
+
+    // If still no responseId, create a new acceptance response
+    if (!acceptanceResponseId) {
+      console.log('Creating new acceptance response...');
+      
+      // Normalize payment type - handle "open_to_offer" and null cases
+      let normalizedPaymentType = job.payment_type;
+      if (!normalizedPaymentType || normalizedPaymentType === 'open_to_offer') {
+        normalizedPaymentType = 'hourly'; // Default to hourly for compatibility
+      }
+
       // Prepare acceptance data based on payment type
       const acceptanceData = {
         job_id: jobId,
@@ -48,11 +80,11 @@ export const acceptJobAsIs = async (jobId: string, lawyerId: string, responseId?
         negotiation_round: 1,
         parent_response_id: null,
         is_active: true,
-        payment_type: job.payment_type || 'hourly',
-        ...(job.payment_type === 'hourly' && job.hourly_rate && {
+        payment_type: normalizedPaymentType,
+        ...(normalizedPaymentType === 'hourly' && job.hourly_rate && {
           proposed_rate: job.hourly_rate
         }),
-        ...(job.payment_type === 'fixed_price' && job.fixed_budget && {
+        ...(normalizedPaymentType === 'fixed_price' && job.fixed_budget && {
           fixed_price_amount: job.fixed_budget
         }),
         ...(job.estimated_hours && {
@@ -80,7 +112,13 @@ export const acceptJobAsIs = async (jobId: string, lawyerId: string, responseId?
 
       if (responseError) {
         console.error('Error creating job response:', responseError);
-        throw responseError;
+        console.error('Response error details:', {
+          message: responseError.message,
+          details: responseError.details,
+          hint: responseError.hint,
+          code: responseError.code
+        });
+        throw new Error(`Failed to create job response: ${responseError.message}`);
       }
 
       console.log('Job response created successfully:', responseData);
@@ -88,12 +126,19 @@ export const acceptJobAsIs = async (jobId: string, lawyerId: string, responseId?
     }
 
     // Use the new atomic function to finalize acceptance
+    console.log('Finalizing job acceptance with response ID:', acceptanceResponseId);
     const { data: matterId, error: finalizeError } = await supabase
       .rpc('finalize_job_acceptance', { p_response_id: acceptanceResponseId });
 
     if (finalizeError) {
       console.error('Error finalizing job acceptance:', finalizeError);
-      throw finalizeError;
+      console.error('Finalize error details:', {
+        message: finalizeError.message,
+        details: finalizeError.details,
+        hint: finalizeError.hint,
+        code: finalizeError.code
+      });
+      throw new Error(`Failed to finalize job acceptance: ${finalizeError.message}`);
     }
 
     console.log('Job acceptance finalized successfully, matter ID:', matterId);
