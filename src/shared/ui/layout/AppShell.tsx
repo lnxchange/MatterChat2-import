@@ -41,8 +41,8 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
 
   // Dashboard scopes
   const scopes = [
-    { to: '/dashboard-enterprise?scope=engagements', label: 'Engagements' },
-    { to: '/dashboard-enterprise?scope=proposals', label: 'Proposals' },
+    { to: '/dashboard-enterprise?scope=engagements', label: 'My Job Postings' },
+    { to: '/dashboard-enterprise?scope=proposals', label: 'Negotiations' },
     { to: '/dashboard-enterprise?scope=matters', label: 'Matters' },
     { to: '/dashboard-enterprise?scope=finance', label: 'Finance' },
   ]

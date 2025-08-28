@@ -60,8 +60,8 @@ export default function DashboardEnterprise() {
   }, [user])
 
   const scopeDisplayNames = {
-    engagements: 'Engagements',
-    proposals: 'Proposals',
+    engagements: 'My Job Postings',
+    proposals: 'Negotiations',
     matters: 'Matters',
     finance: 'Finance'
   }
@@ -95,14 +95,14 @@ export default function DashboardEnterprise() {
         {/* Enterprise KPIs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <KpiCard 
-            title="Open engagements" 
+            title="Open job postings" 
             value={formatCount(kpis.openEngagements, dashboardStats.loading)} 
             caption="Active job postings" 
           />
           <KpiCard 
             title="Awaiting responses" 
             value={formatCount(kpis.awaitingResponses, dashboardStats.loading)} 
-            caption="Proposals pending review" 
+            caption="Responses pending review" 
           />
           <KpiCard 
             title="Net balance" 
