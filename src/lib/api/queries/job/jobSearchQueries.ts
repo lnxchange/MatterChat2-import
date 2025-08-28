@@ -53,6 +53,11 @@ export class JobSearchQueries {
       query = query.or(`job_title.ilike.%${criteria.query}%,job_description.ilike.%${criteria.query}%`);
     }
 
+    // Exclude jobs posted by specific user
+    if (criteria?.exclude_posted_by) {
+      query = query.neq('posted_by', criteria.exclude_posted_by);
+    }
+
     // Sorting
     const sortBy = criteria?.sort_by || 'posted_date';
     const sortOrder = criteria?.sort_order || 'desc';

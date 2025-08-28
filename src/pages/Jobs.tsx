@@ -68,7 +68,13 @@ const Jobs = () => {
       setLoading(true);
       setDiag(null); // Clear any previous diagnostics
       
-      const result = await withNetworkBackoff(() => JobQueries.getJobs(criteria));
+      // Add exclude filter to hide user's own jobs
+      const criteriaWithExclude = {
+        ...criteria,
+        exclude_posted_by: user?.id
+      };
+      
+      const result = await withNetworkBackoff(() => JobQueries.getJobs(criteriaWithExclude));
       setJobs(result.data);
     } catch (error: any) {
       console.error('Jobs Fetch/network error', {

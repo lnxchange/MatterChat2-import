@@ -136,6 +136,7 @@ export interface JobFilters {
   posted_after?: string;
   posted_before?: string;
   status?: JobStatus[];
+  exclude_posted_by?: string;
 }
 
 export interface JobSearchCriteria extends JobFilters {
