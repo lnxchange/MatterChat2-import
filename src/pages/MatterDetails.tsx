@@ -129,12 +129,11 @@ const MatterDetails = () => {
   const implementChangeRequest = useImplementChangeRequest();
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
-    }
     if (!matterId) {
       navigate("/dashboard");
+      return;
+    }
+    if (!user) {
       return;
     }
     loadMatterDetails();

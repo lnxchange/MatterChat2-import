@@ -74,10 +74,6 @@ const [filteredThreads, setFilteredThreads] = useState<Thread[]>([]);
     // Don't redirect during loading state
     if (loading) return;
     
-    if (user === null) {
-      navigate("/auth");
-      return;
-    }
     if (user) {
       getUserProfile();
     }

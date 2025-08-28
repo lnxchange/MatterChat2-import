@@ -49,12 +49,10 @@ const Profile = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
+    if (user) {
+      loadProfile();
     }
-    loadProfile();
-  }, [user, navigate]);
+  }, [user]);
 
   const loadProfile = async () => {
     try {

@@ -69,10 +69,6 @@ export default function DashboardEnterprise() {
     return <div>Loading...</div>;
   }
 
-  if (!user) {
-    return <Navigate to="/auth" replace />;
-  }
-
   return (
     <ErrorBoundary>
       <div className="p-6 space-y-6">

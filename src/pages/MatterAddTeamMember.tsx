@@ -34,10 +34,6 @@ const MatterAddTeamMember = () => {
     if (metaDesc) metaDesc.setAttribute('content', 'Add a team member to your matter via a targeted job post and negotiation.');
   }, [user, matterId, updateField]);
 
-  useEffect(() => {
-    if (!user) navigate('/auth');
-  }, [user, navigate]);
-
   if (!user) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {

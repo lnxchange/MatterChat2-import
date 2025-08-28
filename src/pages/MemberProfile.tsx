@@ -56,12 +56,10 @@ const MemberProfile = () => {
   const [sendingMessage, setSendingMessage] = useState(false);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
+    if (user && userId) {
+      loadMemberProfile();
     }
-    loadMemberProfile();
-  }, [user, userId, navigate]);
+  }, [user, userId]);
 
   const loadMemberProfile = async () => {
     console.log('Loading member profile for userId:', userId);

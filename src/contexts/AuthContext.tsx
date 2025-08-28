@@ -36,7 +36,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Set up the subscription
         const { data } = supabase.auth.onAuthStateChange(
           (event, session) => {
-            console.log('Auth state change:', event, session?.user?.email);
+            console.log('Auth state change:', event, session?.user?.email, 'loading:', loading);
             if (mounted) {
               setSession(session);
               setUser(session?.user ?? null);
@@ -49,6 +49,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setLastActivity(now);
                 lastActivityRef.current = now;
                 console.log('User signed in, activity tracking started');
+              }
+              
+              // Log potential logout causes
+              if (!session && event === 'SIGNED_OUT') {
+                console.log('User signed out, clearing state');
+              }
+              if (!session && event === 'TOKEN_REFRESHED') {
+                console.warn('Token refresh resulted in null session - potential issue');
               }
             }
           }
@@ -248,11 +256,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .eq('id', id)
           .eq('is_active', true);
           
-        // Also refresh the auth session to prevent token expiry
-        const { error } = await supabase.auth.refreshSession();
-        if (error) {
-          console.warn('Session refresh failed:', error);
-        }
+        // Note: Removed manual refresh to avoid auth state conflicts
       } catch (e) {
         console.warn('Heartbeat failed', e);
       }

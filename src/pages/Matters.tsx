@@ -32,12 +32,10 @@ const Matters = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
+    if (user) {
+      loadMatters();
     }
-    loadMatters();
-  }, [user, navigate]);
+  }, [user]);
 
   const loadMatters = async () => {
     try {

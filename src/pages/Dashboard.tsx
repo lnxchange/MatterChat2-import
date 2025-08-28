@@ -70,13 +70,11 @@ const Dashboard = () => {
     matters: 'Matters',
   };
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
+    if (user) {
+      loadCurrentMatters();
+      loadDashboardStats();
     }
-    loadCurrentMatters();
-    loadDashboardStats();
-  }, [user, navigate]);
+  }, [user]);
 
   const handleSearchResultSelect = (result: DashboardSearchResult) => {
     if (result.navigateTo.startsWith('/dashboard?tab=')) {

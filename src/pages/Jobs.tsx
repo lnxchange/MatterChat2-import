@@ -46,12 +46,10 @@ const Jobs = () => {
   const isNegotiationsView = new URLSearchParams(location.search).get('filter') === 'negotiations';
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
+    if (user) {
+      loadJobs();
     }
-    loadJobs();
-  }, [user, navigate]);
+  }, [user]);
 
   useEffect(() => {
     loadJobs();

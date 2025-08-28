@@ -181,12 +181,6 @@ const PostJob = () => {
     }
   };
 
-  useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-    }
-  }, [user, navigate]);
-  
   if (!user) {
     return null;
   }

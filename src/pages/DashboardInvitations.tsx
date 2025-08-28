@@ -12,10 +12,6 @@ export default function DashboardInvitations() {
     return <div>Loading...</div>;
   }
 
-  if (!user) {
-    return <Navigate to="/auth" replace />;
-  }
-
   return (
     <ErrorBoundary>
       <div className="h-full flex flex-col">
