@@ -65,6 +65,7 @@ export default function DashboardEnterprise() {
   
   const currentScopeDisplay = scopeDisplayNames[scope as keyof typeof scopeDisplayNames] || 'Engagements'
 
+  // Early return moved after all hooks are declared
   if (authLoading) {
     return <div>Loading...</div>;
   }
