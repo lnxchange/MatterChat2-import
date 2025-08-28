@@ -4,7 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
-import Navigation from "@/components/Navigation";
+import { ProtectedLayout } from "@/components/ProtectedLayout";
+// import Navigation from "@/components/Navigation"; // Commented out - replaced with AppShell
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -44,42 +45,42 @@ function App() {
       <TooltipProvider>
         <Toaster />
         <BrowserRouter>
-          <AuthProvider>
-            <div className="min-h-screen bg-background">
-              <Navigation />
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/auth" element={<Auth />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/dashboard-enterprise" element={<DashboardEnterprise />} />
-                <Route path="/dashboard-invitations" element={<DashboardInvitations />} />
-                <Route path="/jobs" element={<Jobs />} />
-                <Route path="/jobs/:id" element={<JobDetails />} />
-                <Route path="/jobs/:id/response" element={<JobResponse />} />
-                <Route path="/jobs/:id/responses" element={<JobResponses />} />
-                <Route path="/jobs/:jobId/negotiation/:responseId" element={<JobNegotiation />} />
-                <Route path="/jobs/:jobId/poster-negotiation/:responseId" element={<JobPosterNegotiation />} />
-                <Route path="/post-job" element={<PostJob />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/members/:id" element={<MemberProfile />} />
-                <Route path="/members" element={<Members />} />
-                <Route path="/account-settings" element={<AccountSettings />} />
-                <Route path="/security-settings" element={<SecuritySettings />} />
-                <Route path="/messages" element={<Messages />} />
-                <Route path="/matters" element={<Matters />} />
-                <Route path="/matters/:id" element={<MatterDetails />} />
-                <Route path="/matters/:id/documents" element={<MatterDocuments />} />
-                <Route path="/matters/:id/add-team-member" element={<MatterAddTeamMember />} />
-                <Route path="/emails" element={<Emails />} />
-                <Route path="/admin" element={<AdminDashboard />} />
-                <Route path="/admin/legal-documents" element={<AdminLegalDocuments />} />
-                <Route path="/reset-password" element={<ResetPassword />} />
-                <Route path="/privacy" element={<Privacy />} />
-                <Route path="/terms" element={<Terms />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </div>
-          </AuthProvider>
+        <AuthProvider>
+          <Routes>
+            {/* Public routes (no AppShell) */}
+            <Route path="/" element={<Index />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
+            
+            {/* Protected routes (wrapped in AppShell) */}
+            <Route path="/dashboard" element={<ProtectedLayout><Dashboard /></ProtectedLayout>} />
+            <Route path="/dashboard-enterprise" element={<ProtectedLayout><DashboardEnterprise /></ProtectedLayout>} />
+            <Route path="/dashboard-invitations" element={<ProtectedLayout><DashboardInvitations /></ProtectedLayout>} />
+            <Route path="/jobs" element={<ProtectedLayout><Jobs /></ProtectedLayout>} />
+            <Route path="/post-job" element={<ProtectedLayout><PostJob /></ProtectedLayout>} />
+            <Route path="/jobs/:id" element={<ProtectedLayout><JobDetails /></ProtectedLayout>} />
+            <Route path="/jobs/:id/responses" element={<ProtectedLayout><JobResponses /></ProtectedLayout>} />
+            <Route path="/jobs/:id/response" element={<ProtectedLayout><JobResponse /></ProtectedLayout>} />
+            <Route path="/jobs/:jobId/negotiation/:responseId" element={<ProtectedLayout><JobNegotiation /></ProtectedLayout>} />
+            <Route path="/jobs/:jobId/poster-negotiation/:responseId" element={<ProtectedLayout><JobPosterNegotiation /></ProtectedLayout>} />
+            <Route path="/matters" element={<ProtectedLayout><Matters /></ProtectedLayout>} />
+            <Route path="/matters/:id" element={<ProtectedLayout><MatterDetails /></ProtectedLayout>} />
+            <Route path="/matters/:id/documents" element={<ProtectedLayout><MatterDocuments /></ProtectedLayout>} />
+            <Route path="/matters/:id/add-team-member" element={<ProtectedLayout><MatterAddTeamMember /></ProtectedLayout>} />
+            <Route path="/members" element={<ProtectedLayout><Members /></ProtectedLayout>} />
+            <Route path="/members/:id" element={<ProtectedLayout><MemberProfile /></ProtectedLayout>} />
+            <Route path="/messages" element={<ProtectedLayout><Messages /></ProtectedLayout>} />
+            <Route path="/emails" element={<ProtectedLayout><Emails /></ProtectedLayout>} />
+            <Route path="/profile" element={<ProtectedLayout><Profile /></ProtectedLayout>} />
+            <Route path="/account-settings" element={<ProtectedLayout><AccountSettings /></ProtectedLayout>} />
+            <Route path="/security-settings" element={<ProtectedLayout><SecuritySettings /></ProtectedLayout>} />
+            <Route path="/admin" element={<ProtectedLayout><AdminDashboard /></ProtectedLayout>} />
+            <Route path="/admin/legal-documents" element={<ProtectedLayout><AdminLegalDocuments /></ProtectedLayout>} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

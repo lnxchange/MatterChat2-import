@@ -36,7 +36,8 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/jobs', label: 'Jobs Board' },
     { to: '/members', label: 'Member Directory' },
-    { to: '/payments', label: 'Payments' },
+    // { to: '/payments', label: 'Payments' }, // Commented out - replaced with Invitations
+    { to: '/dashboard-invitations', label: 'Invitations' },
   ]
 
   // Dashboard scopes
@@ -135,7 +136,7 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
       {/* Footer: Account settings at bottom */}
       <div className="p-3 border-t mt-auto">
         <Link
-          to="/settings"
+          to="/account-settings"
           className={[
             'block rounded text-sm',
             collapsed ? 'px-2 py-2 text-center hover:bg-muted' : 'px-3 py-2 hover:bg-muted',
@@ -168,7 +169,7 @@ function TopAppBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () =
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Link to="/notifications" className="p-2 rounded hover:bg-muted" aria-label="Notifications">
+        <Link to="/messages" className="p-2 rounded hover:bg-muted" aria-label="Notifications">
           <Bell className="h-4 w-4" />
         </Link>
         <DropdownMenu>
@@ -181,7 +182,7 @@ function TopAppBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () =
             <DropdownMenuLabel>{user?.email || 'Account'}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => navigate('/profile')}>My profile</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate('/settings')}>Account settings</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate('/account-settings')}>Account settings</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => signOut()}>Sign out</DropdownMenuItem>
           </DropdownMenuContent>
