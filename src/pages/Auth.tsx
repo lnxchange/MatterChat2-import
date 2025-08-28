@@ -26,6 +26,14 @@ const Auth = () => {
   
   // Get the location the user came from, never redirect back to /auth
   const from = location.state?.from?.pathname === "/auth" ? "/dashboard" : (location.state?.from?.pathname || "/dashboard");
+
+  // Redirect if already logged in - use useEffect to avoid render issues
+  useEffect(() => {
+    if (user && !authLoading) {
+      navigate(from, { replace: true });
+    }
+  }, [user, authLoading, navigate, from]);
+
   // Show loading while auth context initializes
   if (authLoading) {
     return (
@@ -36,13 +44,6 @@ const Auth = () => {
       </div>
     );
   }
-
-  // Redirect if already logged in - use useEffect to avoid render issues
-  useEffect(() => {
-    if (user && !authLoading) {
-      navigate(from, { replace: true });
-    }
-  }, [user, authLoading, navigate, from]);
 
   if (user) {
     return null;
