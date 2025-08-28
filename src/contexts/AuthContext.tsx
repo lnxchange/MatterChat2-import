@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -10,9 +10,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, firstName?: string, lastName?: string) => Promise<{ error?: any }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error?: any }>;
-  sessionTimeoutMinutes: number;
   lastActivity: Date | null;
-  isSessionValid: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -23,7 +21,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [lastActivity, setLastActivity] = useState<Date | null>(new Date());
   const [userSessionId, setUserSessionId] = useState<string | null>(typeof window !== 'undefined' ? localStorage.getItem('user_session_id') : null);
-  const sessionTimeoutMinutes = 120; // 2 hours
+  
+  // Use refs to avoid stale closures in event handlers
+  const lastActivityRef = useRef<Date | null>(new Date());
+  const sessionRef = useRef<Session | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -39,7 +40,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (mounted) {
               setSession(session);
               setUser(session?.user ?? null);
+              sessionRef.current = session;
               setLoading(false);
+              
+              // Reset activity tracking on successful auth
+              if (session && event === 'SIGNED_IN') {
+                const now = new Date();
+                setLastActivity(now);
+                lastActivityRef.current = now;
+                console.log('User signed in, activity tracking started');
+              }
             }
           }
         );
@@ -54,7 +64,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (mounted) {
           setSession(session);
           setUser(session?.user ?? null);
+          sessionRef.current = session;
           setLoading(false);
+          
+          // Log successful session restoration
+          if (session) {
+            console.log('Session restored for user:', session.user?.email);
+          }
         }
       } catch (error) {
         console.error('Auth setup error:', error);
@@ -100,6 +116,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    console.log('Manual sign out initiated');
+    
     // Log security event for sign out
     if (user) {
       try {
@@ -115,6 +133,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     
     await supabase.auth.signOut();
     setLastActivity(null);
+    lastActivityRef.current = null;
+    sessionRef.current = null;
 
     // Revoke current user session row
     try {
@@ -141,47 +161,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error };
   };
 
-  // Calculate if session is still valid
-  const isSessionValid = () => {
-    if (!session || !lastActivity) return false;
-    
-    const now = new Date();
-    const timeDiff = now.getTime() - lastActivity.getTime();
-    const minutesDiff = timeDiff / (1000 * 60);
-    
-    return minutesDiff < sessionTimeoutMinutes;
-  };
-
-  // Update activity on user interactions
+  // Update activity on user interactions - no automatic logout
   useEffect(() => {
     if (session) {
-      const updateActivity = () => setLastActivity(new Date());
+      const updateActivity = () => {
+        const now = new Date();
+        setLastActivity(now);
+        lastActivityRef.current = now;
+      };
       
-      // Listen for user activity
-      const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'];
+      // Listen for broader range of user activity including form interactions
+      const events = [
+        'mousedown', 'mousemove', 'keypress', 'keydown', 'scroll', 'touchstart',
+        'click', 'input', 'change', 'focus', 'blur'
+      ];
+      
       events.forEach(event => {
         document.addEventListener(event, updateActivity, true);
       });
+
+      // Initial activity update
+      updateActivity();
 
       return () => {
         events.forEach(event => {
           document.removeEventListener(event, updateActivity, true);
         });
       };
-    }
-  }, [session]);
-
-  // Check session validity periodically
-  useEffect(() => {
-    if (session) {
-      const interval = setInterval(() => {
-        if (!isSessionValid()) {
-          console.log('Session expired due to inactivity');
-          signOut();
-        }
-      }, 60000); // Check every minute
-
-      return () => clearInterval(interval);
     }
   }, [session]);
 
@@ -230,19 +236,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     createOrResumeSession();
 
+    // More frequent heartbeat to maintain session health
     const interval = setInterval(async () => {
       try {
         const id = typeof window !== 'undefined' ? localStorage.getItem('user_session_id') : null;
-        if (!id) return;
+        if (!id || !sessionRef.current) return;
+        
         await supabase
           .from('user_sessions')
           .update({ last_active_at: new Date().toISOString() })
           .eq('id', id)
           .eq('is_active', true);
+          
+        // Also refresh the auth session to prevent token expiry
+        const { error } = await supabase.auth.refreshSession();
+        if (error) {
+          console.warn('Session refresh failed:', error);
+        }
       } catch (e) {
         console.warn('Heartbeat failed', e);
       }
-    }, 60000);
+    }, 30000); // Every 30 seconds for better session maintenance
 
     return () => clearInterval(interval);
   }, [user, session]);
@@ -255,10 +269,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signUp,
     signOut,
     resetPassword,
-    sessionTimeoutMinutes,
     lastActivity,
-    isSessionValid: isSessionValid(),
-    userSessionId,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
