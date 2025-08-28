@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,6 @@ import { JobInvitationsSection } from '@/components/dashboard/JobInvitationsSect
 import { FinancialOverview } from '@/components/dashboard/FinancialOverview'
 import { MyMattersSection } from '@/components/dashboard/MyMattersSection'
 import { PendingChangeRequestsWidget } from '@/components/dashboard/PendingChangeRequestsWidget'
-import { useDashboardStats } from './enterprise/useDashboardStats'
 
 // Feature toggle for parity mode - can quickly revert if issues found
 const ENTERPRISE_PARITY_MODE = true
@@ -23,8 +22,6 @@ export default function DashboardEnterprise() {
   const [searchParams] = useSearchParams()
   const scope = searchParams.get('scope') || 'engagements'
   
-  // Use the parity hook for normalized stats
-  const dashboardStats = useDashboardStats()
   const [auditEntries, setAuditEntries] = useState<any[]>([])
   const [auditLoading, setAuditLoading] = useState(true)
 
@@ -68,7 +65,7 @@ export default function DashboardEnterprise() {
   
   const currentScopeDisplay = scopeDisplayNames[scope as keyof typeof scopeDisplayNames] || 'Engagements'
 
-  if (authLoading || (ENTERPRISE_PARITY_MODE && dashboardStats.loading)) {
+  if (authLoading) {
     return <div>Loading...</div>;
   }
 
@@ -76,46 +73,9 @@ export default function DashboardEnterprise() {
     return <Navigate to="/auth" replace />;
   }
 
-  // Use parity stats when enabled, fallback to legacy for quick revert
-  const kpis = ENTERPRISE_PARITY_MODE ? {
-    openEngagements: dashboardStats.openEngagements,
-    awaitingResponses: dashboardStats.awaitingResponses,
-    netBalance: 15750.00, // Finance placeholder until later phase
-    reconciliationQueue: 3, // Finance placeholder until later phase
-  } : {
-    openEngagements: 0,
-    awaitingResponses: 0,
-    netBalance: 0,
-    reconciliationQueue: 0
-  }
-
   return (
     <ErrorBoundary>
       <div className="p-6 space-y-6">
-        {/* Enterprise KPIs */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard 
-            title="Open job postings" 
-            value={formatCount(kpis.openEngagements, dashboardStats.loading)} 
-            caption="Active job postings" 
-          />
-          <KpiCard 
-            title="Awaiting responses" 
-            value={formatCount(kpis.awaitingResponses, dashboardStats.loading)} 
-            caption="Responses pending review" 
-          />
-          <KpiCard 
-            title="Net balance" 
-            value={dashboardStats.loading ? '—' : `$${kpis.netBalance?.toLocaleString() || '0'}`} 
-            caption="Available funds" 
-          />
-          <KpiCard 
-            title="Reconciliation queue" 
-            value={formatCount(kpis.reconciliationQueue, dashboardStats.loading)} 
-            caption="Items requiring review" 
-          />
-        </div>
-
         {/* My Work - Scoped by sidebar selection */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
@@ -213,12 +173,7 @@ export default function DashboardEnterprise() {
         return (
           <div className="space-y-4">
             <div className="border rounded-lg p-4">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-medium">My Matters</h3>
-                <Badge variant="outline" className="text-xs">
-                  {dashboardStats.totalMatters} total
-                </Badge>
-              </div>
+              <h3 className="text-lg font-medium mb-4">My Matters</h3>
               <MyMattersSection />
             </div>
             <div className="border rounded-lg p-4">
@@ -246,24 +201,4 @@ export default function DashboardEnterprise() {
         )
     }
   }
-}
-
-function KpiCard({ title, value, caption }: { title: string; value: string; caption?: string }) {
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm text-muted-foreground font-medium">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="text-3xl font-semibold leading-tight">{value}</div>
-        {caption ? <div className="text-xs text-muted-foreground mt-1">{caption}</div> : null}
-      </CardContent>
-    </Card>
-  )
-}
-
-function formatCount(v: number | null, loading: boolean): string {
-  if (loading) return '—'
-  if (v == null) return '0'
-  return String(v)
 }
