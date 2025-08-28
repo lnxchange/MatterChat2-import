@@ -4,7 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DollarSign, Users, MessageCircle, Briefcase, Plus } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DollarSign, Users, MessageCircle, Briefcase, Plus, ArrowUpDown } from "lucide-react";
 import { DashboardQueries, MyJobPosting } from "@/lib/api/queries/job/dashboardQueries";
 import { useToast } from "@/hooks/use-toast";
 import { ProfileImage } from "@/components/ProfileImage";
@@ -16,6 +17,7 @@ export const MyJobPostingsSection = () => {
   const { toast } = useToast();
   const [jobPostings, setJobPostings] = useState<MyJobPosting[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sortBy, setSortBy] = useState<'date' | 'responses' | 'status'>('date');
 
   useEffect(() => {
     if (user) {
@@ -53,6 +55,21 @@ export const MyJobPostingsSection = () => {
     return { status: job.job_status, variant: "secondary" as const, color: "text-muted-foreground" };
   };
 
+  const sortedJobPostings = [...jobPostings].sort((a, b) => {
+    switch (sortBy) {
+      case 'responses':
+        return b.response_count - a.response_count;
+      case 'status':
+        if (a.has_active_negotiations !== b.has_active_negotiations) {
+          return a.has_active_negotiations ? -1 : 1;
+        }
+        return b.response_count - a.response_count;
+      case 'date':
+      default:
+        return new Date(b.posted_date || 0).getTime() - new Date(a.posted_date || 0).getTime();
+    }
+  });
+
   if (loading) {
     return (
       <div className="text-center py-8">
@@ -63,78 +80,100 @@ export const MyJobPostingsSection = () => {
 
   if (jobPostings.length === 0) {
     return (
-      <Card>
-        <CardContent className="text-center py-8">
-          <Briefcase className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-          <p className="text-muted-foreground">You haven't posted any jobs yet.</p>
-          <p className="text-sm text-muted-foreground mt-2 mb-4">
-            Create your first job posting to find legal professionals for your needs.
-          </p>
-          <Button 
-            variant="default" 
-            onClick={() => navigate('/post-job')}
-            className="flex items-center gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            Post Your First Job
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="text-center py-8">
+        <Briefcase className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+        <p className="text-muted-foreground">You haven't posted any jobs yet.</p>
+        <p className="text-sm text-muted-foreground mt-2 mb-4">
+          Create your first job posting to find legal professionals for your needs.
+        </p>
+        <Button 
+          variant="default" 
+          onClick={() => navigate('/post-job')}
+          className="flex items-center gap-2"
+        >
+          <Plus className="h-4 w-4" />
+          Post Your First Job
+        </Button>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        {jobPostings.map((job) => {
+    <div className="space-y-4">
+      {/* Toolbar */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+          <Select value={sortBy} onValueChange={(value: 'date' | 'responses' | 'status') => setSortBy(value)}>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="date">Latest posted</SelectItem>
+              <SelectItem value="responses">Most responses</SelectItem>
+              <SelectItem value="status">Active first</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <span className="text-sm text-muted-foreground">
+          {jobPostings.length} posting{jobPostings.length !== 1 ? 's' : ''}
+        </span>
+      </div>
+
+      {/* Job postings list */}
+      <div className="space-y-2">
+        {sortedJobPostings.map((job) => {
           const statusInfo = getJobStatusInfo(job);
           
           return (
-            <Card 
-              key={job.id} 
-              className="cursor-pointer hover:shadow-md transition-all duration-200 border-l-4 border-l-green-500"
+            <div
+              key={job.id}
+              className="group border rounded-lg p-4 cursor-pointer hover:bg-accent/50 transition-colors border-l-4 border-l-primary/20 hover:border-l-primary"
               onClick={() => navigate(`/jobs/${job.id}/responses`)}
             >
-              <CardContent className="p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
+              <div className="flex items-start justify-between gap-4">
+                {/* Main content */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start gap-3 mb-2">
                     {job.latest_responder_profile && (
                       <ProfileImage
                         src={job.latest_responder_profile.profile_picture}
                         alt={`${getDisplayName(job.latest_responder_profile)} profile picture`}
                         fallbackText={getDisplayName(job.latest_responder_profile)}
                         size="sm"
-                        className="h-8 w-8 flex-shrink-0"
+                        className="h-10 w-10 flex-shrink-0 mt-1"
                       />
                     )}
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-medium text-sm line-clamp-1">{job.job_title}</h3>
+                      <h3 className="font-semibold text-base leading-tight mb-1 break-words">
+                        {job.job_title}
+                      </h3>
+                      <p className="text-sm text-muted-foreground mb-2 line-clamp-2">
+                        {job.practice_area_required} • {job.job_description}
+                      </p>
                       {job.latest_responder_profile && (
                         <p className="text-xs text-muted-foreground">
-                          Latest: {getDisplayName(job.latest_responder_profile)}
+                          Latest response from {getDisplayName(job.latest_responder_profile)}
                         </p>
                       )}
                     </div>
                   </div>
-                  <div className="flex flex-col gap-1 items-end ml-2">
-                    <Badge variant={statusInfo.variant} className="text-xs px-2 py-0.5">
-                      {statusInfo.status}
-                    </Badge>
+                </div>
+
+                {/* Status and metrics */}
+                <div className="flex flex-col items-end gap-2 flex-shrink-0">
+                  <Badge variant={statusInfo.variant} className="text-xs">
+                    {statusInfo.status}
+                  </Badge>
+                  
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
                     {job.response_count > 0 && (
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <div className="flex items-center gap-1">
                         <Users className="h-3 w-3" />
-                        <span>{job.response_count}</span>
+                        <span>{job.response_count} response{job.response_count !== 1 ? 's' : ''}</span>
                       </div>
                     )}
-                  </div>
-                </div>
-                
-                <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
-                  {job.practice_area_required} • {job.job_description}
-                </p>
-                
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-3">
+                    
                     <div className="flex items-center gap-1">
                       <DollarSign className="h-3 w-3" />
                       <span>
@@ -145,24 +184,26 @@ export const MyJobPostingsSection = () => {
                           : 'Open'}
                       </span>
                     </div>
+                    
                     {job.has_active_negotiations && (
-                      <div className="flex items-center gap-1 text-orange-600">
+                      <div className="flex items-center gap-1 text-orange-600 font-medium">
                         <MessageCircle className="h-3 w-3" />
                         <span>Active</span>
                       </div>
                     )}
                   </div>
-                  <span className="text-muted-foreground">
+                  
+                  <span className="text-xs text-muted-foreground">
                     {job.posted_date ? new Date(job.posted_date).toLocaleDateString() : 'Unknown'}
                   </span>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           );
         })}
       </div>
       
-      {jobPostings.length > 12 && (
+      {jobPostings.length > 20 && (
         <Button 
           variant="outline" 
           className="w-full" 

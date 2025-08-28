@@ -146,14 +146,7 @@ export default function DashboardEnterprise() {
 
     switch (scope) {
       case 'engagements':
-        return (
-          <div className="space-y-4">
-            <div className="border rounded-lg p-4">
-              <h3 className="text-lg font-medium mb-4">My Job Postings</h3>
-              <MyJobPostingsSection />
-            </div>
-          </div>
-        )
+        return <MyJobPostingsSection />
       
       case 'proposals': 
         return (
