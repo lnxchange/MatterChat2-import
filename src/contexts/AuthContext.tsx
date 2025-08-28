@@ -11,6 +11,7 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error?: any }>;
   lastActivity: Date | null;
+  isGraceWindow: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -21,11 +22,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [lastActivity, setLastActivity] = useState<Date | null>(new Date());
   const [userSessionId, setUserSessionId] = useState<string | null>(typeof window !== 'undefined' ? localStorage.getItem('user_session_id') : null);
+  const [isGraceWindow, setIsGraceWindow] = useState(false);
   
   // Use refs to avoid stale closures in event handlers
   const lastActivityRef = useRef<Date | null>(new Date());
   const sessionRef = useRef<Session | null>(null);
   const hasHydratedRef = useRef<boolean>(false);
+  const graceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isTabVisibleRef = useRef<boolean>(true);
 
   useEffect(() => {
     let mounted = true;
@@ -39,27 +43,65 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           (event, session) => {
             console.log('Auth state change:', event, session?.user?.email, 'hasHydrated:', hasHydratedRef.current);
             if (mounted) {
-              setSession(session);
-              setUser(session?.user ?? null);
-              sessionRef.current = session;
+              // Clear any pending grace window
+              if (graceTimeoutRef.current) {
+                clearTimeout(graceTimeoutRef.current);
+                graceTimeoutRef.current = null;
+                setIsGraceWindow(false);
+              }
+
+              // Handle successful auth events
+              if (session) {
+                setSession(session);
+                setUser(session?.user ?? null);
+                sessionRef.current = session;
+                setIsGraceWindow(false);
+                
+                // Reset activity tracking on successful auth
+                if (event === 'SIGNED_IN') {
+                  const now = new Date();
+                  setLastActivity(now);
+                  lastActivityRef.current = now;
+                  console.log('User signed in, activity tracking started');
+                }
+              }
+              
+              // Handle SIGNED_OUT with grace window for recovery
+              else if (event === 'SIGNED_OUT') {
+                console.log('SIGNED_OUT detected, starting grace window for recovery...');
+                setIsGraceWindow(true);
+                
+                // Give 3 seconds to attempt session recovery
+                graceTimeoutRef.current = setTimeout(async () => {
+                  try {
+                    // Attempt to recover session
+                    const { data: { session: recoveredSession } } = await supabase.auth.getSession();
+                    if (recoveredSession) {
+                      console.log('Session recovered during grace window');
+                      setSession(recoveredSession);
+                      setUser(recoveredSession.user);
+                      sessionRef.current = recoveredSession;
+                      setIsGraceWindow(false);
+                      return;
+                    }
+                  } catch (error) {
+                    console.warn('Session recovery failed:', error);
+                  }
+                  
+                  // No recovery possible, proceed with logout
+                  console.log('Grace window expired, proceeding with logout');
+                  setSession(null);
+                  setUser(null);
+                  sessionRef.current = null;
+                  setIsGraceWindow(false);
+                }, 3000);
+              }
               
               // Only set loading=false for post-hydration events, not INITIAL_SESSION
               if (hasHydratedRef.current && event !== 'INITIAL_SESSION') {
                 setLoading(false);
               }
               
-              // Reset activity tracking on successful auth
-              if (session && event === 'SIGNED_IN') {
-                const now = new Date();
-                setLastActivity(now);
-                lastActivityRef.current = now;
-                console.log('User signed in, activity tracking started');
-              }
-              
-              // Log potential logout causes
-              if (!session && event === 'SIGNED_OUT') {
-                console.log('User signed out, clearing state');
-              }
               if (!session && event === 'TOKEN_REFRESHED') {
                 console.warn('Token refresh resulted in null session - potential issue');
               }
@@ -217,6 +259,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [session, lastActivity]);
 
+  // Track tab visibility to pause heartbeats when hidden
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      isTabVisibleRef.current = !document.hidden;
+      console.log('Tab visibility changed:', isTabVisibleRef.current ? 'visible' : 'hidden');
+    };
+    
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
+
   // Create or resume a user session record and heartbeat
   useEffect(() => {
     if (!user || !session) return;
@@ -262,9 +315,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     createOrResumeSession();
 
-    // More frequent heartbeat to maintain session health
+    // Reduced frequency heartbeat, paused when tab is hidden
     const interval = setInterval(async () => {
       try {
+        // Skip heartbeat if tab is hidden to reduce cross-tab conflicts
+        if (!isTabVisibleRef.current) {
+          console.log('Skipping heartbeat - tab hidden');
+          return;
+        }
+
         const id = typeof window !== 'undefined' ? localStorage.getItem('user_session_id') : null;
         if (!id || !sessionRef.current) return;
         
@@ -274,11 +333,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .eq('id', id)
           .eq('is_active', true);
           
-        // Note: Removed manual refresh to avoid auth state conflicts
+        console.log('Heartbeat sent (tab visible)');
       } catch (e) {
         console.warn('Heartbeat failed', e);
       }
-    }, 30000); // Every 30 seconds for better session maintenance
+    }, 120000); // Every 2 minutes instead of 30 seconds
 
     return () => clearInterval(interval);
   }, [user, session]);
@@ -292,6 +351,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signOut,
     resetPassword,
     lastActivity,
+    isGraceWindow,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

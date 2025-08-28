@@ -12,9 +12,9 @@ interface RetryOptions {
 }
 
 const defaultOptions: Required<RetryOptions> = {
-  maxRetries: 3,
+  maxRetries: 6,
   baseDelay: 1000,
-  maxDelay: 8000,
+  maxDelay: 16000,
   backoffFactor: 2,
   jitter: 150,
 };
@@ -60,6 +60,15 @@ export async function withNetworkBackoff<T>(
   const config = { ...defaultOptions, ...options };
   let lastError: any;
 
+  // Enhanced retry policy for auth endpoints
+  const opString = operation.toString();
+  const isAuthEndpoint = opString.includes('/auth/') || opString.includes('token') || opString.includes('refresh');
+  
+  if (isAuthEndpoint) {
+    config.maxRetries = Math.max(config.maxRetries, 7);
+    config.maxDelay = Math.max(config.maxDelay, 20000);
+  }
+
   for (let attempt = 0; attempt <= config.maxRetries; attempt++) {
     try {
       return await operation();
@@ -81,7 +90,8 @@ export async function withNetworkBackoff<T>(
       const jitterMs = Math.random() * config.jitter;
       const delayMs = Math.min(baseDelayMs + jitterMs, config.maxDelay);
 
-      console.log(`Network operation failed (attempt ${attempt + 1}/${config.maxRetries + 1}), retrying in ${Math.round(delayMs)}ms...`, error);
+      const contextNote = isAuthEndpoint ? ' (auth endpoint)' : '';
+      console.log(`Network operation failed (attempt ${attempt + 1}/${config.maxRetries + 1}), retrying in ${Math.round(delayMs)}ms...${contextNote}`, error);
 
       await delay(delayMs);
     }

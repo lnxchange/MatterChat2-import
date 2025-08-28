@@ -7,7 +7,7 @@ interface ProtectedLayoutProps {
 }
 
 export function ProtectedLayout({ children }: ProtectedLayoutProps) {
-  const { user, loading } = useAuth();
+  const { user, loading, isGraceWindow } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -15,6 +15,18 @@ export function ProtectedLayout({ children }: ProtectedLayoutProps) {
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
           <div className="text-lg">Loading...</div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show reconnecting banner during grace window
+  if (isGraceWindow) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center">
+          <div className="text-lg mb-2">Reconnecting...</div>
+          <div className="text-sm text-muted-foreground">Please wait while we restore your session</div>
         </div>
       </div>
     );
