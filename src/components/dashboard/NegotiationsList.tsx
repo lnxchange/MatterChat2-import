@@ -1,3 +1,4 @@
+
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -61,87 +62,85 @@ export function NegotiationsList({ negotiations, loading }: NegotiationsListProp
             key={`${negotiation.actor}-${negotiation.id}`}
             className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
           >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3 mb-2">
+            {/* Header row with profile, title, and main action */}
+            <div className="flex items-center justify-between gap-4 mb-3">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                {negotiation.counterparty_profile && (
+                  <ProfileImage
+                    src={negotiation.counterparty_profile.profile_picture}
+                    alt={`${getDisplayName(negotiation.counterparty_profile)} profile picture`}
+                    fallbackText={getDisplayName(negotiation.counterparty_profile)}
+                    size="sm"
+                    className="h-8 w-8 flex-shrink-0"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-medium text-sm text-foreground break-words">
+                    {negotiation.job.job_title}
+                  </h3>
                   {negotiation.counterparty_profile && (
-                    <ProfileImage
-                      src={negotiation.counterparty_profile.profile_picture}
-                      alt={`${getDisplayName(negotiation.counterparty_profile)} profile picture`}
-                      fallbackText={getDisplayName(negotiation.counterparty_profile)}
-                      size="sm"
-                      className="h-8 w-8 flex-shrink-0"
-                    />
+                    <p className="text-xs text-muted-foreground">
+                      With: {getDisplayName(negotiation.counterparty_profile)}
+                    </p>
                   )}
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-medium text-sm text-foreground break-words">
-                      {negotiation.job.job_title}
-                    </h3>
-                    {negotiation.counterparty_profile && (
-                      <p className="text-xs text-muted-foreground">
-                        With: {getDisplayName(negotiation.counterparty_profile)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                
-                <p className="text-xs text-muted-foreground mb-3 line-clamp-2">
-                  {negotiation.job.practice_area_required} • {negotiation.job.job_description}
-                </p>
-                
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <DollarSign className="h-3 w-3" />
-                    <span>
-                      {negotiation.job.payment_type === 'hourly' && negotiation.job.hourly_rate 
-                        ? `$${negotiation.job.hourly_rate}/hr`
-                        : negotiation.job.payment_type === 'fixed_price' && negotiation.job.fixed_budget 
-                        ? `$${negotiation.job.fixed_budget.toLocaleString()}`
-                        : 'Open'}
-                    </span>
-                  </div>
-                  {negotiation.job.timeline_deadline && (
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      <span>Due: {new Date(negotiation.job.timeline_deadline).toLocaleDateString()}</span>
-                    </div>
-                  )}
-                  <span>Updated: {new Date(negotiation.updated_at).toLocaleDateString()}</span>
                 </div>
               </div>
               
-              <div className="flex flex-col gap-2 items-end">
-                <div className="flex gap-2">
-                  <Badge variant={negotiation.actor === 'poster' ? 'default' : 'secondary'} className="text-xs">
-                    {negotiation.actor === 'poster' ? 'As Poster' : 'As Respondent'}
-                  </Badge>
-                  <Badge variant="outline" className="text-xs">
-                    Round {negotiation.negotiation_round}
-                  </Badge>
+              <Button 
+                size="sm" 
+                onClick={() => negotiation.actor === 'poster' 
+                  ? navigate(`/jobs/${negotiation.job_id}/responses`)
+                  : navigate(`/jobs/${negotiation.job_id}/respond/${negotiation.id}`)
+                }
+              >
+                View
+                <ArrowRight className="h-3 w-3 ml-1" />
+              </Button>
+            </div>
+            
+            {/* Job details */}
+            <p className="text-xs text-muted-foreground mb-3 line-clamp-2">
+              {negotiation.job.practice_area_required} • {negotiation.job.job_description}
+            </p>
+            
+            {/* Bottom row with payment, timeline, and status badges */}
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <div className="flex items-center gap-1">
+                  <DollarSign className="h-3 w-3" />
+                  <span>
+                    {negotiation.job.payment_type === 'hourly' && negotiation.job.hourly_rate 
+                      ? `$${negotiation.job.hourly_rate}/hr`
+                      : negotiation.job.payment_type === 'fixed_price' && negotiation.job.fixed_budget 
+                      ? `$${negotiation.job.fixed_budget.toLocaleString()}`
+                      : 'Open'}
+                  </span>
                 </div>
-                
+                {negotiation.job.timeline_deadline && (
+                  <div className="flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    <span>Due: {new Date(negotiation.job.timeline_deadline).toLocaleDateString()}</span>
+                  </div>
+                )}
+                <span>Updated: {new Date(negotiation.updated_at).toLocaleDateString()}</span>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                <Badge variant={negotiation.actor === 'poster' ? 'default' : 'secondary'} className="text-xs">
+                  {negotiation.actor === 'poster' ? 'As Poster' : 'As Respondent'}
+                </Badge>
+                <Badge variant="outline" className="text-xs">
+                  R{negotiation.negotiation_round}
+                </Badge>
                 <Badge 
                   variant={negotiation.actor === 'poster' ? 'destructive' : 'outline'} 
                   className="text-xs"
                 >
-                  {negotiation.actor === 'poster' ? 'Your turn' : 'Waiting on poster'}
+                  {negotiation.actor === 'poster' ? 'Your turn' : 'Waiting'}
                 </Badge>
-                
                 <Badge variant={statusInfo.variant} className="text-xs">
                   {statusInfo.status}
                 </Badge>
-                
-                <Button 
-                  size="sm" 
-                  onClick={() => negotiation.actor === 'poster' 
-                    ? navigate(`/jobs/${negotiation.job_id}/responses`)
-                    : navigate(`/jobs/${negotiation.job_id}/respond/${negotiation.id}`)
-                  }
-                  className="mt-1"
-                >
-                  View
-                  <ArrowRight className="h-3 w-3 ml-1" />
-                </Button>
               </div>
             </div>
           </div>
