@@ -9,6 +9,7 @@ import { FileText, AlertTriangle, Shield } from 'lucide-react'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { MyJobPostingsSection } from '@/components/dashboard/MyJobPostingsSection'
 import { ActiveNegotiationsSection } from '@/components/dashboard/ActiveNegotiationsSection'
+import { JobInvitationsSection } from '@/components/dashboard/JobInvitationsSection'
 import { FinancialOverview } from '@/components/dashboard/FinancialOverview'
 import { MyMattersSection } from '@/components/dashboard/MyMattersSection'
 import { PendingChangeRequestsWidget } from '@/components/dashboard/PendingChangeRequestsWidget'
@@ -200,6 +201,10 @@ export default function DashboardEnterprise() {
             <div className="border rounded-lg p-4">
               <h3 className="text-lg font-medium mb-4">Active Negotiations</h3>
               <ActiveNegotiationsSection />
+            </div>
+            <div className="border rounded-lg p-4">
+              <h3 className="text-lg font-medium mb-4">Job Invitations</h3>
+              <JobInvitationsSection />
             </div>
           </div>
         )
