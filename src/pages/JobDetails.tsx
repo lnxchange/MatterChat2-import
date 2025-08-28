@@ -138,7 +138,7 @@ const JobDetails = () => {
             onCancelJob={handleCancelJob}
             onShowMessage={() => setShowMessageDialog(true)}
             onNavigateToResponses={() => navigate(`/jobs/${jobId}/responses`)}
-            onNavigateToResponse={() => navigate(`/jobs/${jobId}/respond`)}
+            onNavigateToResponse={() => navigate(`/jobs/${jobId}/response`)}
           />
         </div>
 

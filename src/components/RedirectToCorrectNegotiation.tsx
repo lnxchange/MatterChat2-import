@@ -40,7 +40,7 @@ const RedirectToCorrectNegotiation = () => {
           navigate(`/jobs/${jobId}`);
         } else {
           // Redirect to the correct negotiation path
-          navigate(`/jobs/${jobId}/negotiate/${responses[0].id}`);
+          navigate(`/jobs/${jobId}/negotiation/${responses[0].id}`);
         }
       } catch (error) {
         console.error('Error finding negotiation:', error);
