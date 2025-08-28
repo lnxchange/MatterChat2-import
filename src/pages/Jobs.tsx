@@ -181,11 +181,8 @@ const Jobs = () => {
           </div>
         )}
 
-        {/* Page Header */}
-        <header className="px-6 pt-4 pb-3">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Browse Legal Opportunities</h1>
-          <p className="text-muted-foreground">Discover jobs matching your expertise and practice areas</p>
-        </header>
+        {/* Screen Reader Only Header */}
+        <h1 className="sr-only">Browse Legal Opportunities</h1>
 
         {/* Sticky Header Bar with Search, Filters, and Sort */}
         <JobsHeaderBar
