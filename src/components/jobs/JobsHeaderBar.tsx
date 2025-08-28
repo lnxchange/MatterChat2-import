@@ -60,7 +60,7 @@ export function JobsHeaderBar({
   };
 
   return (
-    <header className="sticky top-14 z-40 bg-background border-b shadow-sm">
+    <header className="sticky top-16 z-40 bg-background border-b shadow-sm">
       <div className="px-6 py-2">
         {/* Single Compact Row */}
         <div className="flex items-center gap-3">
