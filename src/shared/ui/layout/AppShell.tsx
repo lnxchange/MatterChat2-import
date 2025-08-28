@@ -22,7 +22,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <SidebarNav collapsed={collapsed} />
       <div className="flex-1 flex flex-col min-w-0">
         <TopAppBar collapsed={collapsed} onToggle={() => setCollapsed(v => !v)} />
-        <main className="p-6 max-w-7xl w-full mx-auto overflow-x-auto">{children}</main>
+        <main className="pt-20 p-6 max-w-7xl w-full mx-auto overflow-x-auto">{children}</main>
       </div>
     </div>
   )
@@ -153,8 +153,9 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
 function TopAppBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const { signOut, user } = useAuth()
   const navigate = useNavigate()
+  const leftOffset = collapsed ? 'left-16' : 'left-64'
   return (
-    <header className="h-14 border-b bg-card/60 backdrop-blur-sm flex items-center justify-between px-4" data-shell="topbar">
+    <header className={`fixed top-0 right-0 h-14 border-b bg-card/60 backdrop-blur-sm flex items-center justify-between px-4 z-30 ${leftOffset}`} data-shell="topbar">
       <div className="flex items-center gap-3 w-full">
         <button
           onClick={onToggle}
