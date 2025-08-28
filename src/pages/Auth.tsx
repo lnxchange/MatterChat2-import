@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,8 +20,12 @@ const Auth = () => {
   const { signIn, signUp, resetPassword, user, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const { checkPassword } = usePasswordBreachCheck();
   const { strength, validation } = usePasswordStrength(password, defaultRules);
+  
+  // Get the location the user came from
+  const from = location.state?.from?.pathname || "/dashboard";
   // Show loading while auth context initializes
   if (authLoading) {
     return (
@@ -36,9 +40,9 @@ const Auth = () => {
   // Redirect if already logged in - use useEffect to avoid render issues
   useEffect(() => {
     if (user && !authLoading) {
-      navigate("/dashboard");
+      navigate(from, { replace: true });
     }
-  }, [user, authLoading, navigate]);
+  }, [user, authLoading, navigate, from]);
 
   if (user) {
     return null;
@@ -61,7 +65,7 @@ const Auth = () => {
         title: "Welcome back!",
         description: "You have been signed in successfully.",
       });
-      navigate("/dashboard");
+      navigate(from, { replace: true });
     }
     
     setLoading(false);

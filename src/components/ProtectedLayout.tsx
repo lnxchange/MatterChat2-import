@@ -1,4 +1,4 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { AppShell } from "@/shared/ui/layout/AppShell";
 
@@ -8,6 +8,7 @@ interface ProtectedLayoutProps {
 
 export function ProtectedLayout({ children }: ProtectedLayoutProps) {
   const { user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -20,7 +21,8 @@ export function ProtectedLayout({ children }: ProtectedLayoutProps) {
   }
 
   if (!user) {
-    return <Navigate to="/auth" replace />;
+    // Store the current location before redirecting to auth
+    return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
   return <AppShell>{children}</AppShell>;
