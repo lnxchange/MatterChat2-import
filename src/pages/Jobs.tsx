@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,12 @@ const Jobs = () => {
   const location = useLocation();
   const isNegotiationsView = new URLSearchParams(location.search).get('filter') === 'negotiations';
 
+  // Memoize criteria with exclude filter to prevent infinite re-renders
+  const finalCriteria = useMemo(() => ({
+    ...criteria,
+    exclude_posted_by: user?.id
+  }), [criteria, user?.id]);
+
   useEffect(() => {
     if (user) {
       loadJobs();
@@ -53,7 +59,7 @@ const Jobs = () => {
 
   useEffect(() => {
     loadJobs();
-  }, [criteria]);
+  }, [finalCriteria]);
 
   useEffect(() => {
     if (isNegotiationsView) {
@@ -68,13 +74,7 @@ const Jobs = () => {
       setLoading(true);
       setDiag(null); // Clear any previous diagnostics
       
-      // Add exclude filter to hide user's own jobs
-      const criteriaWithExclude = {
-        ...criteria,
-        exclude_posted_by: user?.id
-      };
-      
-      const result = await withNetworkBackoff(() => JobQueries.getJobs(criteriaWithExclude));
+      const result = await withNetworkBackoff(() => JobQueries.getJobs(finalCriteria));
       setJobs(result.data);
     } catch (error: any) {
       console.error('Jobs Fetch/network error', {
