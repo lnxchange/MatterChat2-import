@@ -525,50 +525,47 @@ const [filteredThreads, setFilteredThreads] = useState<Thread[]>([]);
           <Card className="lg:col-span-1">
             <CardHeader className="space-y-3">
               {/* Title Row */}
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center">
-                  <MessageSquare className="h-5 w-5 mr-2" />
-                  Messages
-                </CardTitle>
+              <CardTitle className="flex items-center">
+                <MessageSquare className="h-5 w-5 mr-2" />
+                Messages
+              </CardTitle>
+              
+              {/* Search Row */}
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search messages, members, subjects..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    performSearch(e.target.value);
+                  }}
+                  className="pl-10 pr-10"
+                />
+                {searchQuery && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setFilteredThreads(threads);
+                    }}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                )}
               </div>
               
-              {/* Search and Action Row */}
-              <div className="flex flex-col sm:flex-row gap-2">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search messages, members, subjects..."
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      performSearch(e.target.value);
-                    }}
-                    className="pl-10 pr-10"
-                  />
-                  {searchQuery && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0"
-                      onClick={() => {
-                        setSearchQuery("");
-                        setFilteredThreads(threads);
-                      }}
-                    >
-                      <X className="h-3 w-3" />
-                    </Button>
-                  )}
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setShowNewMessageDialog(true)}
-                  className="shrink-0"
-                >
-                  <Plus className="h-4 w-4 sm:mr-2" />
-                  <span className="hidden sm:inline">New Message</span>
-                </Button>
-              </div>
+              {/* Action Row */}
+              <Button
+                variant="outline"
+                onClick={() => setShowNewMessageDialog(true)}
+                className="w-full"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                New Message
+              </Button>
             </CardHeader>
             <CardContent className="p-0">
               <ScrollArea className="h-[500px]">
