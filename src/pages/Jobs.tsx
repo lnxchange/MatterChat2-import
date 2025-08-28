@@ -182,7 +182,7 @@ const Jobs = () => {
         )}
 
         {/* Page Header */}
-        <header className="px-6 pt-8 pb-6">
+        <header className="px-6 pt-4 pb-3">
           <h1 className="text-3xl font-bold text-foreground mb-2">Browse Legal Opportunities</h1>
           <p className="text-muted-foreground">Discover jobs matching your expertise and practice areas</p>
         </header>
