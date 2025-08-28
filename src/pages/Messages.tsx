@@ -524,16 +524,16 @@ const [filteredThreads, setFilteredThreads] = useState<Thread[]>([]);
           {/* Threads List */}
           <Card className="lg:col-span-1">
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center">
-                  <MessageSquare className="h-5 w-5 mr-2" />
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="flex items-center min-w-0">
+                  <MessageSquare className="h-5 w-5 mr-2 shrink-0" />
                   Messages
                 </CardTitle>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setShowNewMessageDialog(true)}
-                  className="h-8 px-3"
+                  className="h-8 px-3 shrink-0"
                 >
                   <Plus className="h-4 w-4" />
                   <span className="hidden sm:ml-2 sm:inline">New</span>
