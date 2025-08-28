@@ -24,8 +24,8 @@ const Auth = () => {
   const { checkPassword } = usePasswordBreachCheck();
   const { strength, validation } = usePasswordStrength(password, defaultRules);
   
-  // Get the location the user came from
-  const from = location.state?.from?.pathname || "/dashboard";
+  // Get the location the user came from, never redirect back to /auth
+  const from = location.state?.from?.pathname === "/auth" ? "/dashboard" : (location.state?.from?.pathname || "/dashboard");
   // Show loading while auth context initializes
   if (authLoading) {
     return (

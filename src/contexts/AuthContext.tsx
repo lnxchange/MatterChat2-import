@@ -25,6 +25,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Use refs to avoid stale closures in event handlers
   const lastActivityRef = useRef<Date | null>(new Date());
   const sessionRef = useRef<Session | null>(null);
+  const hasHydratedRef = useRef<boolean>(false);
 
   useEffect(() => {
     let mounted = true;
@@ -36,12 +37,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Set up the subscription
         const { data } = supabase.auth.onAuthStateChange(
           (event, session) => {
-            console.log('Auth state change:', event, session?.user?.email, 'loading:', loading);
+            console.log('Auth state change:', event, session?.user?.email, 'hasHydrated:', hasHydratedRef.current);
             if (mounted) {
               setSession(session);
               setUser(session?.user ?? null);
               sessionRef.current = session;
-              setLoading(false);
+              
+              // Only set loading=false for post-hydration events, not INITIAL_SESSION
+              if (hasHydratedRef.current && event !== 'INITIAL_SESSION') {
+                setLoading(false);
+              }
               
               // Reset activity tracking on successful auth
               if (session && event === 'SIGNED_IN') {
@@ -63,7 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         );
         subscription = data.subscription;
 
-        // Get initial session
+        // Get initial session - this is the critical hydration step
         const { data: { session }, error } = await supabase.auth.getSession();
         if (error) {
           console.error('Session error:', error);
@@ -73,7 +78,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setSession(session);
           setUser(session?.user ?? null);
           sessionRef.current = session;
-          setLoading(false);
+          hasHydratedRef.current = true;
+          setLoading(false); // Only set loading=false after hydration completes
+          
+          console.log('Auth hydration complete:', session ? `user ${session.user?.email}` : 'no session');
           
           // Log successful session restoration
           if (session) {

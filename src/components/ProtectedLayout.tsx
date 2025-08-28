@@ -22,6 +22,7 @@ export function ProtectedLayout({ children }: ProtectedLayoutProps) {
 
   if (!user) {
     // Store the current location before redirecting to auth
+    console.log('ProtectedLayout: Redirecting to /auth from path:', location.pathname);
     return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
