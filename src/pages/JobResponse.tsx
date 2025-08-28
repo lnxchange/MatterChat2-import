@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3 } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import { acceptJobAsIs } from "@/utils/jobResponseActions";
 
 const JobResponse = () => {
   const { jobId } = useParams();
@@ -121,13 +121,22 @@ const JobResponse = () => {
   };
 
   const handleAcceptJob = async () => {
-    if (!profile?.id || !jobId) return;
+    if (!profile?.id || !jobId) {
+      console.error("Missing profile or jobId:", { profile: profile?.id, jobId });
+      toast({
+        title: "Error",
+        description: "Missing required information to accept job",
+        variant: "destructive"
+      });
+      return;
+    }
 
     setSubmitting(true);
 
     try {
-      // Use centralized acceptance logic from jobResponseActions
-      const { acceptJobAsIs } = await import("@/utils/jobResponseActions");
+      console.log("Accepting job with:", { jobId, profileId: profile.id });
+      
+      // Use the imported function directly
       await acceptJobAsIs(jobId, profile.id);
 
       toast({
@@ -141,7 +150,7 @@ const JobResponse = () => {
       console.error("Error accepting job:", error);
       toast({
         title: "Error",
-        description: "Failed to accept job",
+        description: error instanceof Error ? error.message : "Failed to accept job",
         variant: "destructive"
       });
     } finally {
