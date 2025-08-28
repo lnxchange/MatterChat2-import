@@ -59,11 +59,11 @@ export function InvitationRow({ invitation, onView }: InvitationRowProps) {
   
   return (
     <div 
-      className="flex items-center gap-4 p-4 border-b hover:bg-muted/50 cursor-pointer transition-colors"
+      className="flex flex-col gap-3 p-4 border-b hover:bg-muted/50 cursor-pointer transition-colors"
       onClick={handleRowClick}
     >
-      {/* Poster Avatar & Identity */}
-      <div className="flex items-center gap-3 min-w-0 flex-1">
+      {/* Header Row: Avatar, Title, Status, Action */}
+      <div className="flex items-start gap-3">
         <Avatar className="h-10 w-10 flex-shrink-0">
           <AvatarImage src={invitation.poster_profile?.avatar_url} />
           <AvatarFallback className="text-xs">
@@ -72,65 +72,66 @@ export function InvitationRow({ invitation, onView }: InvitationRowProps) {
         </Avatar>
         
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 mb-1">
-            <h3 className="font-medium text-sm truncate">
+          <div className="flex items-start justify-between gap-2 mb-1">
+            <h3 className="font-medium text-sm leading-tight">
               {invitation.job?.job_title || 'Untitled Job'}
             </h3>
-            {getStatusBadge()}
-            {isUrgent() && (
-              <Badge variant="destructive" className="text-xs">Urgent</Badge>
-            )}
+            <div className="flex items-center gap-1 flex-shrink-0">
+              {getStatusBadge()}
+              {isUrgent() && (
+                <Badge variant="destructive" className="text-xs">Urgent</Badge>
+              )}
+            </div>
           </div>
           
           <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <span className="truncate">
+            <span>
               {getDisplayName(invitation.poster_profile)}
             </span>
             {invitation.job?.practice_area_required && (
               <>
                 <span>•</span>
-                <span className="truncate">{invitation.job.practice_area_required}</span>
+                <span>{invitation.job.practice_area_required}</span>
               </>
             )}
           </div>
         </div>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          className="flex-shrink-0"
+          onClick={(e) => {
+            e.stopPropagation()
+            handleRowClick()
+          }}
+        >
+          View
+          <ChevronRight className="h-4 w-4 ml-1" />
+        </Button>
       </div>
       
-      {/* Payment & Timeline */}
-      <div className="flex items-center gap-6 text-sm">
-        <div className="flex items-center gap-1 text-muted-foreground min-w-0">
+      {/* Details Row: Payment, Deadline, Date */}
+      <div className="flex items-center gap-6 text-sm text-muted-foreground ml-13">
+        <div className="flex items-center gap-1">
           <DollarSign className="h-3 w-3 flex-shrink-0" />
-          <span className="truncate">{getPaymentDisplay()}</span>
+          <span>{getPaymentDisplay()}</span>
         </div>
         
         {getDeadlineDisplay() && (
-          <div className="flex items-center gap-1 text-muted-foreground min-w-0">
+          <div className="flex items-center gap-1">
             <Clock className="h-3 w-3 flex-shrink-0" />
-            <span className="truncate">{getDeadlineDisplay()}</span>
+            <span>{getDeadlineDisplay()}</span>
           </div>
         )}
         
-        <div className="flex items-center gap-1 text-muted-foreground min-w-0">
+        <div className="flex items-center gap-1">
           <Calendar className="h-3 w-3 flex-shrink-0" />
-          <span className="truncate">
+          <span>
             {formatDistanceToNow(new Date(invitation.sent_at), { addSuffix: true })}
           </span>
         </div>
       </div>
-      
-      {/* Action */}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="flex-shrink-0 ml-2"
-        onClick={(e) => {
-          e.stopPropagation()
-          handleRowClick()
-        }}
-      >
-        View
-        <ChevronRight className="h-4 w-4 ml-1" />
-      </Button>
     </div>
   )
 }
