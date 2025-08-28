@@ -150,13 +150,10 @@ export default function DashboardEnterprise() {
       
       case 'proposals': 
         return (
-          <div className="space-y-4">
-            <div className="border rounded-lg p-4">
-              <h3 className="text-lg font-medium mb-4">Active Negotiations</h3>
-              <ActiveNegotiationsSection />
-            </div>
-            <div className="border rounded-lg p-4">
-              <h3 className="text-lg font-medium mb-4">Job Invitations</h3>
+          <div className="space-y-6">
+            <ActiveNegotiationsSection />
+            <div className="border-t pt-6">
+              <h3 className="text-sm font-medium mb-4 text-muted-foreground">Job Invitations</h3>
               <JobInvitationsSection />
             </div>
           </div>
@@ -164,13 +161,10 @@ export default function DashboardEnterprise() {
       
       case 'matters':
         return (
-          <div className="space-y-4">
-            <div className="border rounded-lg p-4">
-              <h3 className="text-lg font-medium mb-4">My Matters</h3>
-              <MyMattersSection />
-            </div>
-            <div className="border rounded-lg p-4">
-              <h3 className="text-lg font-medium mb-4">Pending Change Requests</h3>
+          <div className="space-y-6">
+            <MyMattersSection />
+            <div className="border-t pt-6">
+              <h3 className="text-sm font-medium mb-4 text-muted-foreground">Pending Change Requests</h3>
               <PendingChangeRequestsWidget hideWhenEmpty={false} />
             </div>
           </div>
