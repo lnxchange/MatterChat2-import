@@ -173,15 +173,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (session) {
       const updateActivity = () => {
-        const now = new Date();
-        setLastActivity(now);
-        lastActivityRef.current = now;
+        // Only update the ref, don't trigger state update on every keystroke
+        lastActivityRef.current = new Date();
       };
       
-      // Listen for broader range of user activity including form interactions
+      // Listen for user activity but exclude input events that cause re-renders
       const events = [
         'mousedown', 'mousemove', 'keypress', 'keydown', 'scroll', 'touchstart',
-        'click', 'input', 'change', 'focus', 'blur'
+        'click'
       ];
       
       events.forEach(event => {
@@ -189,15 +188,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       // Initial activity update
-      updateActivity();
+      const now = new Date();
+      setLastActivity(now);
+      lastActivityRef.current = now;
+
+      // Sync ref to state every 5 seconds only when there's been activity
+      const syncInterval = setInterval(() => {
+        const lastRefActivity = lastActivityRef.current;
+        if (lastRefActivity && lastRefActivity.getTime() !== lastActivity?.getTime()) {
+          setLastActivity(lastRefActivity);
+        }
+      }, 5000);
 
       return () => {
         events.forEach(event => {
           document.removeEventListener(event, updateActivity, true);
         });
+        clearInterval(syncInterval);
       };
     }
-  }, [session]);
+  }, [session, lastActivity]);
 
   // Create or resume a user session record and heartbeat
   useEffect(() => {
