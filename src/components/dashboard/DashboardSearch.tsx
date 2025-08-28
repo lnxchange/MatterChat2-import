@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -87,7 +88,7 @@ const DashboardSearch = ({ onResultSelect, className = "" }: DashboardSearchProp
           placeholder="Search negotiations, invitations, postings, matters..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10 pr-10 w-64 transition-all duration-200 focus:ring-2 focus:ring-primary/20"
+          className="pl-10 pr-10 w-full min-w-80 transition-all duration-200 focus:ring-2 focus:ring-primary/20"
           onFocus={() => {
             if (debouncedSearchQuery.trim() && results.length > 0) {
               setShowResults(true);
