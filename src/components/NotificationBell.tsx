@@ -28,15 +28,21 @@ const NotificationBell = () => {
 
   useEffect(() => {
     if (!user?.id) return;
-    fetchNotifications();
     
-    // Set up real-time subscription for new notifications
+    fetchNotifications();
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    
+    let channel: any = null;
+    
     const setupRealtimeSubscription = async () => {
       const profileId = await getUserProfileId();
       if (!profileId) return null;
       
       // Subscribe to both profile ID and auth user ID channels
-      const channel = supabase
+      channel = supabase
         .channel('notifications-changes')
         .on(
           'postgres_changes',
@@ -63,12 +69,9 @@ const NotificationBell = () => {
           }
         )
         .subscribe();
-        
-      return channel;
     };
 
-    let channel: any = null;
-    setupRealtimeSubscription().then(c => { channel = c; });
+    setupRealtimeSubscription();
 
     return () => {
       if (channel) {
