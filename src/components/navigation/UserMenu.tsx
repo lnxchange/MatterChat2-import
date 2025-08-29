@@ -24,22 +24,35 @@ export function UserMenu() {
   const { isAdmin, isModerator } = useRole();
   const [profile, setProfile] = useState<Profile | null>(null);
 
+  const loadProfile = async () => {
+    if (!user) return;
+    
+    const { data } = await supabase
+      .from('profiles')
+      .select('first_name, last_name, profile_picture')
+      .eq('user_id', user.id)
+      .single();
+    
+    if (data) {
+      setProfile(data);
+    }
+  };
+
   useEffect(() => {
-    const loadProfile = async () => {
-      if (!user) return;
-      
-      const { data } = await supabase
-        .from('profiles')
-        .select('first_name, last_name, profile_picture')
-        .eq('user_id', user.id)
-        .single();
-      
-      if (data) {
-        setProfile(data);
-      }
+    loadProfile();
+  }, [user]);
+
+  useEffect(() => {
+    // Listen for profile update events
+    const handleProfileUpdate = () => {
+      loadProfile();
     };
 
-    loadProfile();
+    window.addEventListener('profile:updated', handleProfileUpdate);
+    
+    return () => {
+      window.removeEventListener('profile:updated', handleProfileUpdate);
+    };
   }, [user]);
 
   const displayName = profile?.first_name 

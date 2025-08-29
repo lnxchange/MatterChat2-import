@@ -142,7 +142,7 @@ export default function AccountSettings() {
     
     setLoading(true);
     try {
-      await supabase.from("profiles").upsert({
+      const { error } = await supabase.from("profiles").upsert({
         user_id: user.id,
         display_name: data.display_name,
         first_name: data.first_name,
@@ -165,7 +165,14 @@ export default function AccountSettings() {
         preferred_communication: data.preferred_communication,
         time_zone: data.time_zone,
         profile_picture: avatarUrl,
+      }, {
+        onConflict: 'user_id'
       });
+      
+      if (error) throw error;
+      
+      // Dispatch custom event to refresh header
+      window.dispatchEvent(new CustomEvent('profile:updated'));
       
       toast({ title: "Profile updated successfully" });
     } catch (error) {
@@ -210,7 +217,25 @@ export default function AccountSettings() {
         .from('profile-avatars')
         .getPublicUrl(fileName);
 
-      setAvatarUrl(publicUrl);
+      // Add cache busting timestamp
+      const timestampedUrl = `${publicUrl}?v=${Date.now()}`;
+      setAvatarUrl(timestampedUrl);
+      
+      // Immediately update the database
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .upsert({
+          user_id: user.id,
+          profile_picture: timestampedUrl,
+        }, {
+          onConflict: 'user_id'
+        });
+        
+      if (updateError) throw updateError;
+      
+      // Dispatch custom event to refresh header immediately
+      window.dispatchEvent(new CustomEvent('profile:updated'));
+      
       toast({ title: "Profile picture updated" });
     } catch (error) {
       console.error("Error uploading avatar:", error);
