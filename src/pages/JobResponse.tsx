@@ -24,7 +24,7 @@ const JobResponse = () => {
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [actionType, setActionType] = useState<"accept" | "counter" | null>("counter");
+  const [actionType, setActionType] = useState<"accept" | "counter" | null>("counter"); // Default to counter
   
   const [responseData, setResponseData] = useState({
     payment_type: "hourly" as "hourly" | "fixed_price",
@@ -118,11 +118,7 @@ const JobResponse = () => {
   const handleAcceptJob = async () => {
     if (!profile?.id || !jobId) {
       console.error("Missing profile or jobId:", { profile: profile?.id, jobId });
-      toast({
-        title: "Error",
-        description: "Missing required information to accept job",
-        variant: "destructive"
-      });
+      toast.error("Missing required information to accept job");
       return;
     }
 
@@ -134,10 +130,7 @@ const JobResponse = () => {
       // Use the imported function directly
       const result = await acceptJobAsIs(jobId, profile.id);
 
-      toast({
-        title: "Job Accepted",
-        description: "You have accepted this job with the original terms. A matter has been created."
-      });
+      toast.success("You have accepted this job with the original terms. A matter has been created.");
 
       // Navigate directly to the matter if we have a matter ID
       if (result.matterId) {
@@ -148,11 +141,7 @@ const JobResponse = () => {
       }
     } catch (error) {
       console.error("Error accepting job:", error);
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to accept job",
-        variant: "destructive"
-      });
+      toast.error(error instanceof Error ? error.message : "Failed to accept job");
     } finally {
       setSubmitting(false);
     }
@@ -409,7 +398,7 @@ const JobResponse = () => {
                       className="h-20 flex flex-col gap-2"
                     >
                       <Edit3 className="h-5 w-5" />
-                      <span className="text-sm font-medium">Open Counter-Offer Form</span>
+                      <span className="text-sm font-medium">Submit Counter-Offer</span>
                       <span className="text-xs text-muted-foreground">
                         Propose custom terms
                       </span>
