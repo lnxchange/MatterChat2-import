@@ -98,12 +98,14 @@ const useJobResponses = (jobId: string | undefined) => {
 
       let profilesMap: Record<string, any> = {};
       if (lawyerIds.size > 0) {
+        // Fix: Fetch profiles by user_id (not id) since lawyer_id contains auth user IDs
         const { data: profilesData } = await supabase
           .from('profiles')
           .select('id, user_id, first_name, last_name, practice_areas, rating_score, review_count, practice_description, profile_picture, display_name, practice_name, email')
-          .in('id', Array.from(lawyerIds));
+          .in('user_id', Array.from(lawyerIds));
         (profilesData || []).forEach((p: any) => {
-          profilesMap[p.id] = p;
+          // Map by user_id for correct joins
+          profilesMap[p.user_id] = p;
         });
       }
 

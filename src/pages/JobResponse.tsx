@@ -197,6 +197,8 @@ const JobResponse = () => {
     setSubmitting(true);
 
     try {
+      console.debug("🚀 Submitting initial response", { jobId, payment_type: responseData.payment_type });
+      
       // Use the new atomic RPC for initial responses
       const { data: responseId, error: rpcError } = await supabase.rpc('submit_initial_response', {
         p_job_id: jobId,
@@ -213,12 +215,15 @@ const JobResponse = () => {
 
       if (rpcError) throw rpcError;
 
+      console.debug("✅ Initial response submitted successfully", { responseId });
+      
       toast({
         title: "Response Submitted",
         description: "Your response has been sent to the job poster"
       });
 
-      navigate(`/jobs/${jobId}`);
+      // Navigate to negotiation page with the response ID for better UX
+      navigate(`/jobs/${jobId}/negotiation/${responseId}`);
     } catch (error) {
       console.error("Error submitting response:", error);
       toast({

@@ -118,6 +118,11 @@ const JobResponses = () => {
 
     setSubmittingCounterOffer(true);
     try {
+      console.debug("🚀 Submitting counter offer", { 
+        parent_response_id: counterOfferResponse.id, 
+        payment_type: counterOfferData.payment_type 
+      });
+      
       // Use the new atomic RPC for counter offers
       const { error: rpcError } = await supabase.rpc('submit_counter_offer', {
         p_parent_response_id: counterOfferResponse.id,
@@ -135,6 +140,8 @@ const JobResponses = () => {
 
       if (rpcError) throw rpcError;
 
+      console.debug("✅ Counter offer submitted successfully");
+      
       toast({
         title: "Counter Offer Sent", 
         description: "Your counter offer has been sent to the lawyer"
@@ -146,7 +153,7 @@ const JobResponses = () => {
       console.error("Error submitting counter offer:", error);
       toast({
         title: "Error",
-        description: "Failed to submit counter offer",
+        description: error instanceof Error ? error.message : "Failed to submit counter offer",
         variant: "destructive"
       });
     } finally {

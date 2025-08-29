@@ -207,6 +207,13 @@ const JobNegotiation = () => {
     setSubmitting(true);
 
     try {
+      console.debug("🚀 Submitting response", { 
+        isCounterOffer: !!responseId, 
+        jobId, 
+        responseId,
+        payment_type: responseData.payment_type 
+      });
+      
       // Determine if this is a counter-offer (responseId exists) or initial response
       if (responseId) {
         // This is a counter-offer to an existing negotiation
@@ -243,8 +250,10 @@ const JobNegotiation = () => {
         if (rpcError) throw rpcError;
       }
 
+      console.debug("✅ Response submitted successfully");
+      
       toast({
-        title: "Response Submitted",
+        title: "Response Submitted", 
         description: "Your response has been sent to the job poster"
       });
 
