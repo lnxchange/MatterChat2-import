@@ -289,11 +289,17 @@ export default function AccountSettings() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <Tabs defaultValue="profile">
-            <TabsList>
-              <TabsTrigger value="profile">Profile</TabsTrigger>
-              <TabsTrigger value="security">Security</TabsTrigger>
-              <TabsTrigger value="preferences">Preferences</TabsTrigger>
-            </TabsList>
+            <div className="flex items-center justify-between mb-6">
+              <TabsList>
+                <TabsTrigger value="profile">Profile</TabsTrigger>
+                <TabsTrigger value="security">Security</TabsTrigger>
+                <TabsTrigger value="preferences">Preferences</TabsTrigger>
+              </TabsList>
+              
+              <Button type="submit" disabled={loading} className="ml-4">
+                {loading ? "Saving..." : "Save Profile"}
+              </Button>
+            </div>
 
             <TabsContent value="profile" className="space-y-6">
               {/* Identity Section */}
