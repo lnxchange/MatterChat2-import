@@ -55,57 +55,60 @@ export function JobRow({ job, onClick }: JobRowProps) {
         }
       }}
     >
-      {/* Header: Title and Primary Actions */}
-      <header className="flex items-start justify-between gap-4 mb-3">
-        <div className="flex-1 min-w-0">
-          <h2 className="text-xl font-semibold text-foreground mb-2 group-hover:text-primary transition-colors text-left">
-            {job.job_title}
-          </h2>
-          
-          {/* Poster Information */}
-          {(job as any).poster && (
-            <div className="flex items-center gap-2 mb-2">
-              <Avatar className="h-5 w-5">
-                <AvatarImage src={(job as any).poster.profile_picture} />
-                <AvatarFallback className="text-xs">
-                  {(job as any).poster.first_name?.[0]}{(job as any).poster.last_name?.[0]}
-                </AvatarFallback>
-              </Avatar>
-              <span className="text-sm text-muted-foreground">
-                {(job as any).poster.first_name} {(job as any).poster.last_name}
-                {(job as any).poster.practice_name && ` • ${(job as any).poster.practice_name}`}
-              </span>
-              <Link 
-                to={`/members/${job.posted_by}`} 
-                className="text-xs text-primary hover:underline"
-                onClick={(e) => e.stopPropagation()}
-              >
-                View profile
-              </Link>
-            </div>
-          )}
-        </div>
+      {/* Header: Title */}
+      <div className="mb-3">
+        <h2 className="text-xl font-semibold text-foreground mb-2 group-hover:text-primary transition-colors text-left">
+          {job.job_title}
+        </h2>
         
-        {/* Priority Badges and Action */}
-        <div className="flex items-start gap-2 shrink-0">
-          <Badge variant={getUrgencyColor(job.urgency_level)} className="text-xs">
-            {job.urgency_level}
-          </Badge>
-          <Badge variant={getConfidentialityColor(job.confidentiality_level)} className="text-xs">
-            {job.confidentiality_level}
-          </Badge>
-          <Button 
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onClick();
-            }}
-            className="ml-2"
-          >
-            View & Apply
-          </Button>
+        {/* Poster Information and Actions Row */}
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            {/* Poster Information */}
+            {(job as any).poster && (
+              <div className="flex items-center gap-2">
+                <Avatar className="h-5 w-5">
+                  <AvatarImage src={(job as any).poster.profile_picture} />
+                  <AvatarFallback className="text-xs">
+                    {(job as any).poster.first_name?.[0]}{(job as any).poster.last_name?.[0]}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="text-sm text-muted-foreground">
+                  {(job as any).poster.first_name} {(job as any).poster.last_name}
+                  {(job as any).poster.practice_name && ` • ${(job as any).poster.practice_name}`}
+                </span>
+                <Link 
+                  to={`/members/${job.posted_by}`} 
+                  className="text-xs text-primary hover:underline"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  View profile
+                </Link>
+              </div>
+            )}
+          </div>
+          
+          {/* Priority Badges and Action */}
+          <div className="flex items-start gap-2 shrink-0">
+            <Badge variant={getUrgencyColor(job.urgency_level)} className="text-xs">
+              {job.urgency_level}
+            </Badge>
+            <Badge variant={getConfidentialityColor(job.confidentiality_level)} className="text-xs">
+              {job.confidentiality_level}
+            </Badge>
+            <Button 
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                onClick();
+              }}
+              className="ml-2"
+            >
+              View & Apply
+            </Button>
+          </div>
         </div>
-      </header>
+      </div>
 
       {/* Description */}
       <div className="mb-4">
