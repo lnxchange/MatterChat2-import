@@ -2,7 +2,23 @@ import React from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { BUILD_STAMP } from '@/shared/lib/buildInfo'
 import { Button } from '@/components/ui/button'
-import { Bell, User, PanelLeftOpen, PanelLeftClose } from 'lucide-react'
+import { 
+  Bell, 
+  User, 
+  PanelLeftOpen, 
+  PanelLeftClose,
+  LayoutDashboard,
+  BriefcaseBusiness,
+  Users,
+  Mail,
+  FileText,
+  Gavel,
+  DollarSign,
+  Plus,
+  MessageCircle,
+  UserCircle,
+  Settings
+} from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/contexts/AuthContext'
 import DashboardSearch from '@/components/dashboard/DashboardSearch'
@@ -35,19 +51,19 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
 
   // Primary sections (brief-aligned)
   const primary = [
-    { to: '/dashboard', label: 'Dashboard' },
-    { to: '/jobs', label: 'Jobs Board' },
-    { to: '/members', label: 'Member Directory' },
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/jobs', label: 'Jobs Board', icon: BriefcaseBusiness },
+    { to: '/members', label: 'Member Directory', icon: Users },
     // { to: '/payments', label: 'Payments' }, // Commented out - replaced with Invitations
-    { to: '/dashboard-invitations', label: 'Invitations' },
+    { to: '/dashboard-invitations', label: 'Invitations', icon: Mail },
   ]
 
   // Dashboard scopes
   const scopes = [
-    { to: '/dashboard-enterprise?scope=engagements', label: 'My Job Postings' },
-    { to: '/dashboard-enterprise?scope=proposals', label: 'Negotiations' },
-    { to: '/dashboard-enterprise?scope=matters', label: 'Matters' },
-    { to: '/dashboard-enterprise?scope=finance', label: 'Finance' },
+    { to: '/dashboard-enterprise?scope=engagements', label: 'My Job Postings', icon: FileText },
+    { to: '/dashboard-enterprise?scope=proposals', label: 'Negotiations', icon: Gavel },
+    { to: '/dashboard-enterprise?scope=matters', label: 'Matters', icon: BriefcaseBusiness },
+    { to: '/dashboard-enterprise?scope=finance', label: 'Finance', icon: DollarSign },
   ]
 
   const isActive = (to: string) => {
@@ -85,13 +101,15 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
               key={item.to}
               to={item.to}
               className={[
-                'block rounded text-sm',
-                collapsed ? 'px-2 py-2 text-center' : 'px-3 py-2',
+                'flex items-center gap-3 rounded text-sm',
+                collapsed ? 'px-2 py-2 justify-center' : 'px-3 py-2',
                 isActive(item.to) ? 'bg-primary/10 text-primary' : 'hover:bg-muted',
               ].join(' ')}
               title={collapsed ? item.label : undefined}
             >
-              {collapsed ? item.label.charAt(0) : item.label}
+              <item.icon className="h-4 w-4 flex-shrink-0" />
+              {!collapsed && <span>{item.label}</span>}
+              {collapsed && <span className="sr-only">{item.label}</span>}
             </Link>
           ))}
         </div>
@@ -107,13 +125,15 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
                 key={s.to}
                 to={s.to}
                 className={[
-                  'block rounded text-sm',
-                  collapsed ? 'px-2 py-1.5 text-center' : 'px-6 py-1.5',
+                  'flex items-center gap-3 rounded text-sm',
+                  collapsed ? 'px-2 py-1.5 justify-center' : 'px-6 py-1.5',
                   isActive(s.to) ? 'bg-primary/10 text-primary' : 'hover:bg-muted',
                 ].join(' ')}
                 title={collapsed ? s.label : undefined}
               >
-                {collapsed ? s.label.charAt(0) : s.label}
+                <s.icon className="h-4 w-4 flex-shrink-0" />
+                {!collapsed && <span>{s.label}</span>}
+                {collapsed && <span className="sr-only">{s.label}</span>}
               </Link>
             ))}
           </div>
@@ -123,13 +143,22 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
         <div className="pt-2 border-t">
           <div className="flex flex-col gap-2">
             <Button asChild size={collapsed ? 'sm' : 'default'}>
-              <Link to="/post-job">Post job</Link>
+              <Link to="/post-job" className="flex items-center gap-2">
+                <Plus className="h-4 w-4" />
+                {!collapsed && <span>Post job</span>}
+              </Link>
             </Button>
             <Button asChild variant="secondary" size={collapsed ? 'sm' : 'default'}>
-              <Link to="/messages">Messages</Link>
+              <Link to="/messages" className="flex items-center gap-2">
+                <MessageCircle className="h-4 w-4" />
+                {!collapsed && <span>Messages</span>}
+              </Link>
             </Button>
             <Button asChild variant="secondary" size={collapsed ? 'sm' : 'default'}>
-              <Link to="/profile">My profile</Link>
+              <Link to="/profile" className="flex items-center gap-2">
+                <UserCircle className="h-4 w-4" />
+                {!collapsed && <span>My profile</span>}
+              </Link>
             </Button>
           </div>
         </div>
@@ -140,12 +169,14 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
         <Link
           to="/account-settings"
           className={[
-            'block rounded text-sm',
-            collapsed ? 'px-2 py-2 text-center hover:bg-muted' : 'px-3 py-2 hover:bg-muted',
+            'flex items-center gap-3 rounded text-sm hover:bg-muted',
+            collapsed ? 'px-2 py-2 justify-center' : 'px-3 py-2',
           ].join(' ')}
           title={collapsed ? 'Account Settings' : undefined}
         >
-          {collapsed ? 'AS' : 'Account Settings'}
+          <Settings className="h-4 w-4 flex-shrink-0" />
+          {!collapsed && <span>Account Settings</span>}
+          {collapsed && <span className="sr-only">Account Settings</span>}
         </Link>
       </div>
     </aside>
