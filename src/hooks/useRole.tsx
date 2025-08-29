@@ -21,7 +21,7 @@ export function useRole(): UseRoleReturn {
   const [isLoading, setIsLoading] = useState(true);
 
   const checkUserRole = async () => {
-    if (!user) {
+    if (!user?.id) {
       setUserRole(null);
       setIsLoading(false);
       return;
@@ -70,7 +70,7 @@ export function useRole(): UseRoleReturn {
 
   useEffect(() => {
     checkUserRole();
-  }, [user]);
+  }, [user?.id]);
 
   return {
     userRole,

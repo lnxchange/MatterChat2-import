@@ -27,7 +27,7 @@ const NotificationBell = () => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) return;
     fetchNotifications();
     
     // Set up real-time subscription for new notifications
@@ -75,7 +75,7 @@ const NotificationBell = () => {
         supabase.removeChannel(channel);
       }
     };
-  }, [user]);
+  }, [user?.id]);
 
   const getUserProfileId = async () => {
     if (!user) return null;

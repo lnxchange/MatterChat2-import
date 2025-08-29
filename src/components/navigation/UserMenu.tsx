@@ -10,7 +10,7 @@ import {
 import { Settings, LogOut, Shield } from "lucide-react";
 import { useRole } from "@/hooks/useRole";
 import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Profile {
@@ -23,9 +23,10 @@ export function UserMenu() {
   const { signOut, user } = useAuth();
   const { isAdmin, isModerator } = useRole();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const isMountedRef = useRef(true);
 
-  const loadProfile = async () => {
-    if (!user) return;
+  const loadProfile = useCallback(async () => {
+    if (!user?.id || !isMountedRef.current) return;
     
     const { data } = await supabase
       .from('profiles')
@@ -33,14 +34,28 @@ export function UserMenu() {
       .eq('user_id', user.id)
       .single();
     
-    if (data) {
-      setProfile(data);
+    if (data && isMountedRef.current) {
+      setProfile(prev => {
+        // Only update if data has actually changed
+        if (!prev || 
+            prev.first_name !== data.first_name || 
+            prev.last_name !== data.last_name || 
+            prev.profile_picture !== data.profile_picture) {
+          return data;
+        }
+        return prev;
+      });
     }
-  };
+  }, [user?.id]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     loadProfile();
-  }, [user]);
+    
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, [loadProfile]);
 
   useEffect(() => {
     // Listen for profile update events
@@ -53,7 +68,7 @@ export function UserMenu() {
     return () => {
       window.removeEventListener('profile:updated', handleProfileUpdate);
     };
-  }, [user]);
+  }, [loadProfile]);
 
   const displayName = profile?.first_name 
     ? `${profile.first_name} ${profile.last_name || ''}`.trim()
