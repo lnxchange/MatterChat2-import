@@ -148,7 +148,7 @@ export const MyJobPostingsSection = () => {
                       <h3 className="font-semibold text-base leading-tight mb-1 break-words text-left">
                         {job.job_title}
                       </h3>
-                      <p className="text-sm text-muted-foreground mb-2 line-clamp-2">
+                      <p className="text-sm text-muted-foreground mb-2 line-clamp-2 text-left">
                         {job.practice_area_required} • {job.job_description}
                       </p>
                       {job.latest_responder_profile && (
