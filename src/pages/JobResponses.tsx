@@ -17,10 +17,10 @@ import {
   acceptJobAsIs,
   acceptJobResponse,
   rejectJobResponse,
-  submitCounterOffer,
   sendJobMessage,
   getCounterOfferInitialData
 } from "@/utils/jobResponseActions";
+import { supabase } from "@/integrations/supabase/client";
 
 const JobResponses = () => {
   const { jobId } = useParams();
@@ -118,10 +118,25 @@ const JobResponses = () => {
 
     setSubmittingCounterOffer(true);
     try {
-      await submitCounterOffer(jobId, user.id, counterOfferData, counterOfferResponse, job);
+      // Use the new atomic RPC for counter offers
+      const { error: rpcError } = await supabase.rpc('submit_counter_offer', {
+        p_parent_response_id: counterOfferResponse.id,
+        p_payment_type: counterOfferData.payment_type,
+        p_proposed_rate: counterOfferData.payment_type === "hourly" ? parseFloat(counterOfferData.proposed_rate) : null,
+        p_fixed_price_amount: counterOfferData.payment_type === "fixed_price" ? parseFloat(counterOfferData.fixed_price_amount) : null,
+        p_payment_terms: counterOfferData.payment_terms,
+        p_estimated_hours: parseInt(counterOfferData.estimated_hours) || null,
+        p_proposed_start_date: counterOfferData.proposed_start_date || null,
+        p_estimated_delivery_date: counterOfferData.estimated_delivery_date || null,
+        p_counter_terms: counterOfferData.counter_terms || null,
+        p_special_requirements: counterOfferData.special_requirements || null,
+        p_change_summary: counterOfferData.change_summary || null
+      });
+
+      if (rpcError) throw rpcError;
 
       toast({
-        title: "Counter Offer Sent",
+        title: "Counter Offer Sent", 
         description: "Your counter offer has been sent to the lawyer"
       });
 

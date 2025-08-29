@@ -4064,6 +4064,37 @@ export type Database = {
         Args: { refresh_interval?: unknown }
         Returns: boolean
       }
+      submit_counter_offer: {
+        Args: {
+          p_change_summary?: string
+          p_counter_terms?: string
+          p_estimated_delivery_date?: string
+          p_estimated_hours?: number
+          p_fixed_price_amount?: number
+          p_parent_response_id: string
+          p_payment_terms?: string
+          p_payment_type: string
+          p_proposed_rate?: number
+          p_proposed_start_date?: string
+          p_special_requirements?: string
+        }
+        Returns: string
+      }
+      submit_initial_response: {
+        Args: {
+          p_counter_terms?: string
+          p_estimated_delivery_date?: string
+          p_estimated_hours?: number
+          p_fixed_price_amount?: number
+          p_job_id: string
+          p_payment_terms?: string
+          p_payment_type: string
+          p_proposed_rate?: number
+          p_proposed_start_date?: string
+          p_special_requirements?: string
+        }
+        Returns: string
+      }
       trigger_automated_response: {
         Args: { p_alert_id: string }
         Returns: boolean

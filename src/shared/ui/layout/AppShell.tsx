@@ -22,6 +22,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import DashboardSearch from '@/components/dashboard/DashboardSearch'
 import { DashboardSearchResult } from '@/types/dashboard-search.types'
 import { UserMenu } from '@/components/navigation/UserMenu'
+import NotificationBell from '@/components/NotificationBell'
 
 // Enterprise app shell with persistent left sidebar and compact top bar.
 // Includes: fixed sidebar (does not scroll off), hide/show toggle, logo header,
@@ -206,9 +207,7 @@ function TopAppBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () =
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Link to="/messages" className="p-2 rounded hover:bg-muted" aria-label="Notifications">
-          <Bell className="h-4 w-4" />
-        </Link>
+        <NotificationBell />
         <UserMenu />
       </div>
     </header>
