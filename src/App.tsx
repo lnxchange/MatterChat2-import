@@ -60,6 +60,7 @@ const App = () => (
               <Route path="jobs/:jobId" element={<JobDetails />} />
               <Route path="jobs/:jobId/edit" element={<JobForm />} />
               <Route path="jobs/:jobId/respond" element={<JobResponse />} />
+              <Route path="jobs/:jobId/response" element={<JobResponse />} />
               <Route path="jobs/:jobId/negotiation/:responseId" element={<JobNegotiation />} />
               <Route path="jobs/:jobId/responses" element={<JobResponses />} />
               <Route path="profile" element={<Profile />} />

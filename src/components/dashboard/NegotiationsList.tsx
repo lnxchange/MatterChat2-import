@@ -90,7 +90,7 @@ export function NegotiationsList({ negotiations, loading }: NegotiationsListProp
                 size="sm" 
                 onClick={() => negotiation.actor === 'poster' 
                   ? navigate(`/jobs/${negotiation.job_id}/responses`)
-                  : navigate(`/jobs/${negotiation.job_id}/respond/${negotiation.id}`)
+                  : navigate(`/jobs/${negotiation.job_id}/negotiation/${negotiation.id}`)
                 }
               >
                 View
