@@ -1,90 +1,126 @@
-
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "@/contexts/AuthContext";
-import { ProtectedLayout } from "@/components/ProtectedLayout";
-// import Navigation from "@/components/Navigation"; // Commented out - replaced with AppShell
+import { AuthProvider } from "./contexts/AuthContext";
 import Index from "./pages/Index";
-import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
-import DashboardEnterprise from "./pages/DashboardEnterprise";
-import DashboardInvitations from "./pages/DashboardInvitations";
-import Jobs from "./pages/Jobs";
+import JobBoard from "./pages/JobBoard";
 import JobDetails from "./pages/JobDetails";
-import JobResponse from "./pages/JobResponse";
-import JobResponses from "./pages/JobResponses";
-import JobNegotiation from "./pages/JobNegotiation";
-import JobPosterNegotiation from "./pages/JobPosterNegotiation";
-import PostJob from "./pages/PostJob";
+import JobForm from "./pages/JobForm";
 import Profile from "./pages/Profile";
-import MemberProfile from "./pages/MemberProfile";
-import Members from "./pages/Members";
-import AccountSettings from "./pages/AccountSettings";
-import SecuritySettings from "./pages/SecuritySettings";
-import Messages from "./pages/Messages";
 import Matters from "./pages/Matters";
 import MatterDetails from "./pages/MatterDetails";
-import MatterDocuments from "./pages/MatterDocuments";
-import MatterAddTeamMember from "./pages/MatterAddTeamMember";
-import Emails from "./pages/Emails";
-import AdminDashboard from "./pages/AdminDashboard";
-import AdminLegalDocuments from "./pages/AdminLegalDocuments";
-import ResetPassword from "./pages/ResetPassword";
-import NotFound from "./pages/NotFound";
-import Privacy from "./pages/legal/Privacy";
-import Terms from "./pages/legal/Terms";
-import "./App.css";
+import JobResponse from "./pages/JobResponse";
+import JobNegotiation from "./pages/JobNegotiation";
+import JobResponses from "./pages/JobResponses";
+import ClientManagement from "./pages/ClientManagement";
+import ClientDetails from "./pages/ClientDetails";
+import ClientForm from "./pages/ClientForm";
+import TeamManagement from "./pages/TeamManagement";
+import TeamDetails from "./pages/TeamDetails";
+import TeamForm from "./pages/TeamForm";
+import Billing from "./pages/Billing";
+import Settings from "./pages/Settings";
+import TaskDetails from "./pages/TaskDetails";
+import TaskForm from "./pages/TaskForm";
+import TaskManagement from "./pages/TaskManagement";
+import ContractManagement from "./pages/ContractManagement";
+import ContractDetails from "./pages/ContractDetails";
+import ContractForm from "./pages/ContractForm";
+import { Elements } from "@stripe/react-stripe-js";
+import { stripePromise } from "./integrations/stripe/client";
+import CheckoutForm from "./components/billing/CheckoutForm";
+import Pricing from "./pages/Pricing";
+import PublicProfile from "./pages/PublicProfile";
+import Admin from "./pages/Admin";
+import AdminJobs from "./pages/AdminJobs";
+import AdminUsers from "./pages/AdminUsers";
+import AdminClients from "./pages/AdminClients";
+import AdminTeams from "./pages/AdminTeams";
+import AdminSettings from "./pages/AdminSettings";
+import AdminJobDetails from "./pages/AdminJobDetails";
+import AdminUserDetails from "./pages/AdminUserDetails";
+import AdminClientDetails from "./pages/AdminClientDetails";
+import AdminTeamDetails from "./pages/AdminTeamDetails";
+import AdminTaskDetails from "./pages/AdminTaskDetails";
+import AdminContractDetails from "./pages/AdminContractDetails";
+import TaskManagementForMatter from "./pages/TaskManagementForMatter";
+import ContractManagementForMatter from "./pages/ContractManagementForMatter";
+import JobManagementForMatter from "./pages/JobManagementForMatter";
+import JobFormForMatter from "./pages/JobFormForMatter";
+import ContractFormForMatter from "./pages/ContractFormForMatter";
+import TaskFormForMatter from "./pages/TaskFormForMatter";
+import JobResponsesForNegotiation from "./pages/JobResponsesForNegotiation";
 
 const queryClient = new QueryClient();
 
-function App() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <BrowserRouter>
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <BrowserRouter>
         <AuthProvider>
           <Routes>
-            {/* Public routes (no AppShell) */}
             <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/terms" element={<Terms />} />
-            <Route path="/privacy" element={<Privacy />} />
-            
-            {/* Protected routes (wrapped in AppShell) */}
-            <Route path="/dashboard" element={<ProtectedLayout><Dashboard /></ProtectedLayout>} />
-            <Route path="/dashboard-enterprise" element={<ProtectedLayout><DashboardEnterprise /></ProtectedLayout>} />
-            <Route path="/dashboard-invitations" element={<ProtectedLayout><DashboardInvitations /></ProtectedLayout>} />
-            <Route path="/jobs" element={<ProtectedLayout><Jobs /></ProtectedLayout>} />
-            <Route path="/post-job" element={<ProtectedLayout><PostJob /></ProtectedLayout>} />
-            <Route path="/jobs/:jobId" element={<ProtectedLayout><JobDetails /></ProtectedLayout>} />
-            <Route path="/jobs/:jobId/responses" element={<ProtectedLayout><JobResponses /></ProtectedLayout>} />
-            <Route path="/jobs/:jobId/response" element={<ProtectedLayout><JobResponse /></ProtectedLayout>} />
-            <Route path="/jobs/:jobId/negotiation/:responseId" element={<ProtectedLayout><JobNegotiation /></ProtectedLayout>} />
-            <Route path="/jobs/:jobId/poster-negotiation/:responseId" element={<ProtectedLayout><JobPosterNegotiation /></ProtectedLayout>} />
-            <Route path="/matters" element={<ProtectedLayout><Matters /></ProtectedLayout>} />
-            <Route path="/matters/:matterId" element={<ProtectedLayout><MatterDetails /></ProtectedLayout>} />
-            <Route path="/matters/:matterId/documents" element={<ProtectedLayout><MatterDocuments /></ProtectedLayout>} />
-            <Route path="/matters/:matterId/add-team-member" element={<ProtectedLayout><MatterAddTeamMember /></ProtectedLayout>} />
-            <Route path="/members" element={<ProtectedLayout><Members /></ProtectedLayout>} />
-            <Route path="/members/:id" element={<ProtectedLayout><MemberProfile /></ProtectedLayout>} />
-            <Route path="/messages" element={<ProtectedLayout><Messages /></ProtectedLayout>} />
-            <Route path="/emails" element={<ProtectedLayout><Emails /></ProtectedLayout>} />
-            <Route path="/profile" element={<ProtectedLayout><Profile /></ProtectedLayout>} />
-            <Route path="/account-settings" element={<ProtectedLayout><AccountSettings /></ProtectedLayout>} />
-            <Route path="/security-settings" element={<ProtectedLayout><SecuritySettings /></ProtectedLayout>} />
-            <Route path="/admin" element={<ProtectedLayout><AdminDashboard /></ProtectedLayout>} />
-            <Route path="/admin/legal-documents" element={<ProtectedLayout><AdminLegalDocuments /></ProtectedLayout>} />
-            <Route path="*" element={<NotFound />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/jobs" element={<JobBoard />} />
+            <Route path="/jobs/:jobId" element={<JobDetails />} />
+            <Route path="/jobs/:jobId/edit" element={<JobForm />} />
+            <Route path="/jobs/:jobId/respond" element={<JobResponse />} />
+            <Route path="/jobs/:jobId/negotiation/:responseId" element={<JobNegotiation />} />
+            <Route path="/jobs/:jobId/responses" element={<JobResponses />} />
+            <Route path="/jobs/:jobId/negotiate/:responseId" element={<JobResponsesForNegotiation />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/profile/:profileId" element={<PublicProfile />} />
+            <Route path="/matters" element={<Matters />} />
+            <Route path="/matters/:matterId" element={<MatterDetails />} />
+              <Route path="/matters/:matterId/jobs" element={<JobManagementForMatter />} />
+              <Route path="/matters/:matterId/jobs/new" element={<JobFormForMatter />} />
+              <Route path="/matters/:matterId/tasks" element={<TaskManagementForMatter />} />
+              <Route path="/matters/:matterId/tasks/new" element={<TaskFormForMatter />} />
+              <Route path="/matters/:matterId/contracts" element={<ContractManagementForMatter />} />
+              <Route path="/matters/:matterId/contracts/new" element={<ContractFormForMatter />} />
+            <Route path="/clients" element={<ClientManagement />} />
+            <Route path="/clients/:clientId" element={<ClientDetails />} />
+            <Route path="/clients/new" element={<ClientForm />} />
+            <Route path="/teams" element={<TeamManagement />} />
+            <Route path="/teams/:teamId" element={<TeamDetails />} />
+            <Route path="/teams/new" element={<TeamForm />} />
+            <Route path="/billing" element={<Billing />} />
+            <Route path="/pricing" element={<Pricing />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/tasks/:taskId" element={<TaskDetails />} />
+            <Route path="/tasks/:taskId/edit" element={<TaskForm />} />
+            <Route path="/tasks" element={<TaskManagement />} />
+            <Route path="/contracts/:contractId" element={<ContractDetails />} />
+            <Route path="/contracts/:contractId/edit" element={<ContractForm />} />
+            <Route path="/contracts" element={<ContractManagement />} />
+            <Route path="/jobs/new" element={<JobForm />} />
+              <Route path="/checkout" element={
+                <Elements stripe={stripePromise}>
+                  <CheckoutForm />
+                </Elements>
+              }/>
+            <Route path="/admin" element={<Admin />} />
+            <Route path="/admin/jobs" element={<AdminJobs />} />
+            <Route path="/admin/jobs/:jobId" element={<AdminJobDetails />} />
+            <Route path="/admin/users" element={<AdminUsers />} />
+            <Route path="/admin/users/:userId" element={<AdminUserDetails />} />
+            <Route path="/admin/clients" element={<AdminClients />} />
+            <Route path="/admin/clients/:clientId" element={<AdminClientDetails />} />
+            <Route path="/admin/teams" element={<AdminTeams />} />
+              <Route path="/admin/teams/:teamId" element={<AdminTeamDetails />} />
+            <Route path="/admin/tasks/:taskId" element={<AdminTaskDetails />} />
+            <Route path="/admin/contracts/:contractId" element={<AdminContractDetails />} />
+            <Route path="/admin/settings" element={<AdminSettings />} />
           </Routes>
         </AuthProvider>
-        </BrowserRouter>
-      </TooltipProvider>
-    </QueryClientProvider>
-  );
-}
+      </BrowserRouter>
+    </TooltipProvider>
+  </QueryClientProvider>
+);
 
 export default App;

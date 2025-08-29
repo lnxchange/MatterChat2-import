@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,14 +18,13 @@ const JobResponse = () => {
   const { jobId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { toast } = useToast();
   
   const [job, setJob] = useState<any>(null);
   const [jobPoster, setJobPoster] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [actionType, setActionType] = useState<"accept" | "counter" | null>(null);
+  const [actionType, setActionType] = useState<"accept" | "counter" | null>("counter");
   
   const [responseData, setResponseData] = useState({
     payment_type: "hourly" as "hourly" | "fixed_price",
@@ -103,11 +102,7 @@ const JobResponse = () => {
       }
     } catch (error) {
       console.error("Error fetching job details:", error);
-      toast({
-        title: "Error",
-        description: "Failed to load job details",
-        variant: "destructive"
-      });
+      toast.error("Failed to load job details");
     } finally {
       setLoading(false);
     }
@@ -164,42 +159,39 @@ const JobResponse = () => {
   };
 
   const handleSubmitCounter = async () => {
-    if (!profile?.id || !jobId) return;
+    if (!profile?.id || !jobId) {
+      console.error("Missing profile or jobId:", { profile: profile?.id, jobId });
+      toast.error("Missing required information to submit response");
+      return;
+    }
 
-    // Validate required fields for counter-offer
+    // Enhanced validation with specific error messages
     if (responseData.payment_type === "hourly" && !responseData.proposed_rate) {
-      toast({
-        title: "Missing Information",
-        description: "Please provide a proposed hourly rate",
-        variant: "destructive"
-      });
+      toast.error("Please provide a proposed hourly rate");
       return;
     }
 
     if (responseData.payment_type === "fixed_price" && !responseData.fixed_price_amount) {
-      toast({
-        title: "Missing Information", 
-        description: "Please provide a fixed price amount",
-        variant: "destructive"
-      });
+      toast.error("Please provide a fixed price amount");
       return;
     }
 
     if (!responseData.estimated_hours && responseData.payment_type === "hourly") {
-      toast({
-        title: "Missing Information",
-        description: "Please provide estimated hours for hourly work",
-        variant: "destructive"
-      });
+      toast.error("Please provide estimated hours for hourly work");
       return;
     }
 
     setSubmitting(true);
 
     try {
-      console.debug("🚀 Submitting initial response", { jobId, payment_type: responseData.payment_type });
+      console.debug("🚀 Submitting initial response", { 
+        jobId, 
+        payment_type: responseData.payment_type,
+        proposed_rate: responseData.proposed_rate,
+        fixed_price_amount: responseData.fixed_price_amount
+      });
       
-      // Use the new atomic RPC for initial responses
+      // Use the RPC for initial responses
       const { data: responseId, error: rpcError } = await supabase.rpc('submit_initial_response', {
         p_job_id: jobId,
         p_payment_type: responseData.payment_type,
@@ -213,24 +205,21 @@ const JobResponse = () => {
         p_special_requirements: responseData.special_requirements || null
       });
 
-      if (rpcError) throw rpcError;
+      if (rpcError) {
+        console.error("RPC Error:", rpcError);
+        throw new Error(rpcError.message || "Failed to submit response via RPC");
+      }
 
       console.debug("✅ Initial response submitted successfully", { responseId });
       
-      toast({
-        title: "Response Submitted",
-        description: "Your response has been sent to the job poster"
-      });
+      toast.success("Response submitted successfully!");
 
-      // Navigate to negotiation page with the response ID for better UX
+      // Navigate to negotiation page with the response ID
       navigate(`/jobs/${jobId}/negotiation/${responseId}`);
     } catch (error) {
       console.error("Error submitting response:", error);
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to submit response",
-        variant: "destructive"
-      });
+      const errorMessage = error instanceof Error ? error.message : "Failed to submit response";
+      toast.error(`Submission failed: ${errorMessage}`);
     } finally {
       setSubmitting(false);
     }
@@ -407,11 +396,20 @@ const JobResponse = () => {
                     <Button
                       variant={actionType === "counter" ? "default" : "outline"}
                       size="lg"
-                      onClick={() => setActionType("counter")}
+                      onClick={() => {
+                        setActionType("counter");
+                        // Auto-scroll to form
+                        setTimeout(() => {
+                          document.getElementById("counter-offer-form")?.scrollIntoView({ 
+                            behavior: "smooth",
+                            block: "start"
+                          });
+                        }, 100);
+                      }}
                       className="h-20 flex flex-col gap-2"
                     >
                       <Edit3 className="h-5 w-5" />
-                      <span className="text-sm font-medium">Submit Counter-Offer</span>
+                      <span className="text-sm font-medium">Open Counter-Offer Form</span>
                       <span className="text-xs text-muted-foreground">
                         Propose custom terms
                       </span>
@@ -481,124 +479,123 @@ const JobResponse = () => {
                   )}
 
                   {actionType === "counter" && (
-                    <div className="space-y-6">
-                  <div>
-                    <Label htmlFor="payment_type">Payment Type *</Label>
-                    <Select value={responseData.payment_type} onValueChange={(value) => handleInputChange("payment_type", value)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="hourly">Hourly Rate</SelectItem>
-                        <SelectItem value="fixed_price">Fixed Price</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {responseData.payment_type === "hourly" ? (
+                    <div id="counter-offer-form" className="space-y-6">
                       <div>
-                        <Label htmlFor="proposed_rate">Proposed Rate ($/hour) *</Label>
-                        <Input
-                          id="proposed_rate"
-                          type="number"
-                          step="0.01"
-                          value={responseData.proposed_rate}
-                          onChange={(e) => handleInputChange("proposed_rate", e.target.value)}
-                          placeholder="250.00"
+                        <Label htmlFor="payment_type">Payment Type *</Label>
+                        <Select value={responseData.payment_type} onValueChange={(value) => handleInputChange("payment_type", value)}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="hourly">Hourly Rate</SelectItem>
+                            <SelectItem value="fixed_price">Fixed Price</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {responseData.payment_type === "hourly" ? (
+                          <div>
+                            <Label htmlFor="proposed_rate">Proposed Rate ($/hour) *</Label>
+                            <Input
+                              id="proposed_rate"
+                              type="number"
+                              step="0.01"
+                              value={responseData.proposed_rate}
+                              onChange={(e) => handleInputChange("proposed_rate", e.target.value)}
+                              placeholder="250.00"
+                            />
+                          </div>
+                        ) : (
+                          <div>
+                            <Label htmlFor="fixed_price_amount">Fixed Price Amount ($) *</Label>
+                            <Input
+                              id="fixed_price_amount"
+                              type="number"
+                              step="0.01"
+                              value={responseData.fixed_price_amount}
+                              onChange={(e) => handleInputChange("fixed_price_amount", e.target.value)}
+                              placeholder="10000.00"
+                            />
+                          </div>
+                        )}
+                        
+                        <div>
+                          <Label htmlFor="estimated_hours">
+                            {responseData.payment_type === "hourly" ? "Estimated Hours *" : "Estimated Hours"}
+                          </Label>
+                          <Input
+                            id="estimated_hours"
+                            type="number"
+                            value={responseData.estimated_hours}
+                            onChange={(e) => handleInputChange("estimated_hours", e.target.value)}
+                            placeholder="40"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <Label htmlFor="payment_terms">Payment Terms</Label>
+                        <Select value={responseData.payment_terms} onValueChange={(value) => handleInputChange("payment_terms", value)}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Net 7">Net 7</SelectItem>
+                            <SelectItem value="Net 14">Net 14</SelectItem>
+                            <SelectItem value="Net 30">Net 30</SelectItem>
+                            <SelectItem value="Net 60">Net 60</SelectItem>
+                            <SelectItem value="Net 90">Net 90</SelectItem>
+                            <SelectItem value="Due on delivery">Due on delivery</SelectItem>
+                            <SelectItem value="50% Upfront">50% Upfront</SelectItem>
+                            <SelectItem value="100% Upfront">100% Upfront</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="proposed_start_date">Proposed Start Date</Label>
+                          <Input
+                            id="proposed_start_date"
+                            type="date"
+                            value={responseData.proposed_start_date}
+                            onChange={(e) => handleInputChange("proposed_start_date", e.target.value)}
+                          />
+                        </div>
+                        
+                        <div>
+                          <Label htmlFor="estimated_delivery_date">Estimated Delivery Date</Label>
+                          <Input
+                            id="estimated_delivery_date"
+                            type="date"
+                            value={responseData.estimated_delivery_date}
+                            onChange={(e) => handleInputChange("estimated_delivery_date", e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <Label htmlFor="counter_terms">Counter Terms & Conditions</Label>
+                        <Textarea
+                          id="counter_terms"
+                          value={responseData.counter_terms}
+                          onChange={(e) => handleInputChange("counter_terms", e.target.value)}
+                          placeholder="Any modifications to the original terms, payment conditions, or additional requirements..."
+                          className="min-h-[100px]"
                         />
                       </div>
-                    ) : (
+
                       <div>
-                        <Label htmlFor="fixed_price_amount">Fixed Price Amount ($) *</Label>
-                        <Input
-                          id="fixed_price_amount"
-                          type="number"
-                          step="0.01"
-                          value={responseData.fixed_price_amount}
-                          onChange={(e) => handleInputChange("fixed_price_amount", e.target.value)}
-                          placeholder="10000.00"
+                        <Label htmlFor="special_requirements">Special Requirements</Label>
+                        <Textarea
+                          id="special_requirements"
+                          value={responseData.special_requirements}
+                          onChange={(e) => handleInputChange("special_requirements", e.target.value)}
+                          placeholder="Any special requirements, additional resources needed, or clarifications required..."
+                          className="min-h-[100px]"
                         />
                       </div>
-                    )}
-                    
-                    <div>
-                      <Label htmlFor="estimated_hours">
-                        {responseData.payment_type === "hourly" ? "Estimated Hours *" : "Estimated Hours"}
-                      </Label>
-                      <Input
-                        id="estimated_hours"
-                        type="number"
-                        value={responseData.estimated_hours}
-                        onChange={(e) => handleInputChange("estimated_hours", e.target.value)}
-                        placeholder="40"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="payment_terms">Payment Terms</Label>
-                    <Select value={responseData.payment_terms} onValueChange={(value) => handleInputChange("payment_terms", value)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Net 7">Net 7</SelectItem>
-                        <SelectItem value="Net 14">Net 14</SelectItem>
-                        <SelectItem value="Net 30">Net 30</SelectItem>
-                        <SelectItem value="Net 60">Net 60</SelectItem>
-                        <SelectItem value="Net 90">Net 90</SelectItem>
-                        <SelectItem value="Due on delivery">Due on delivery</SelectItem>
-                        <SelectItem value="50% Upfront">50% Upfront</SelectItem>
-                        <SelectItem value="100% Upfront">100% Upfront</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="proposed_start_date">Proposed Start Date</Label>
-                      <Input
-                        id="proposed_start_date"
-                        type="date"
-                        value={responseData.proposed_start_date}
-                        onChange={(e) => handleInputChange("proposed_start_date", e.target.value)}
-                      />
-                    </div>
-                    
-                    <div>
-                      <Label htmlFor="estimated_delivery_date">Estimated Delivery Date</Label>
-                      <Input
-                        id="estimated_delivery_date"
-                        type="date"
-                        value={responseData.estimated_delivery_date}
-                        onChange={(e) => handleInputChange("estimated_delivery_date", e.target.value)}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="counter_terms">Counter Terms & Conditions</Label>
-                    <Textarea
-                      id="counter_terms"
-                      value={responseData.counter_terms}
-                      onChange={(e) => handleInputChange("counter_terms", e.target.value)}
-                      placeholder="Any modifications to the original terms, payment conditions, or additional requirements..."
-                      className="min-h-[100px]"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="special_requirements">Special Requirements</Label>
-                    <Textarea
-                      id="special_requirements"
-                      value={responseData.special_requirements}
-                      onChange={(e) => handleInputChange("special_requirements", e.target.value)}
-                      placeholder="Any special requirements, additional resources needed, or clarifications required..."
-                      className="min-h-[100px]"
-                    />
-                  </div>
-
                     </div>
                   )}
 
@@ -624,6 +621,7 @@ const JobResponse = () => {
                         <Button
                           onClick={handleSubmitCounter}
                           disabled={submitting}
+                          className="bg-primary hover:bg-primary/90"
                         >
                           <Send className="h-4 w-4 mr-2" />
                           {submitting ? "Submitting..." : "Submit Counter-Offer"}
