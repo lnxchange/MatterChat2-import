@@ -145,7 +145,7 @@ export const MyJobPostingsSection = () => {
                       />
                     )}
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold text-base leading-tight mb-1 break-words">
+                      <h3 className="font-semibold text-base leading-tight mb-1 break-words text-left">
                         {job.job_title}
                       </h3>
                       <p className="text-sm text-muted-foreground mb-2 line-clamp-2">
