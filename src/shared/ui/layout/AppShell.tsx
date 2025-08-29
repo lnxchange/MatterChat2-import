@@ -4,7 +4,6 @@ import { BUILD_STAMP } from '@/shared/lib/buildInfo'
 import { Button } from '@/components/ui/button'
 import { 
   Bell, 
-  User, 
   PanelLeftOpen, 
   PanelLeftClose,
   LayoutDashboard,
@@ -19,10 +18,10 @@ import {
   UserCircle,
   Settings
 } from 'lucide-react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/contexts/AuthContext'
 import DashboardSearch from '@/components/dashboard/DashboardSearch'
 import { DashboardSearchResult } from '@/types/dashboard-search.types'
+import { UserMenu } from '@/components/navigation/UserMenu'
 
 // Enterprise app shell with persistent left sidebar and compact top bar.
 // Includes: fixed sidebar (does not scroll off), hide/show toggle, logo header,
@@ -184,7 +183,6 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
 }
 
 function TopAppBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  const { signOut, user } = useAuth()
   const navigate = useNavigate()
   const leftOffset = collapsed ? 'left-16' : 'left-64'
 
@@ -211,21 +209,7 @@ function TopAppBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () =
         <Link to="/messages" className="p-2 rounded hover:bg-muted" aria-label="Notifications">
           <Bell className="h-4 w-4" />
         </Link>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className="p-1.5 rounded-full hover:bg-muted" aria-label="Account">
-              <User className="h-5 w-5" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>{user?.email || 'Account'}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigate('/profile')}>My profile</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate('/account-settings')}>Account settings</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => signOut()}>Sign out</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <UserMenu />
       </div>
     </header>
   )
