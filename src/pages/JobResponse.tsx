@@ -197,53 +197,33 @@ const JobResponse = () => {
     setSubmitting(true);
 
     try {
-      // Create the counter-offer response
-      const { data: responseResult, error: responseError } = await supabase
-        .from("job_responses")
-        .insert([{
-          job_id: jobId,
-          lawyer_id: profile.id,
-          payment_type: responseData.payment_type,
-          proposed_rate: responseData.payment_type === "hourly" ? parseFloat(responseData.proposed_rate) : null,
-          fixed_price_amount: responseData.payment_type === "fixed_price" ? parseFloat(responseData.fixed_price_amount) : null,
-          payment_terms: responseData.payment_terms,
-          estimated_hours: parseInt(responseData.estimated_hours),
-          proposed_start_date: responseData.proposed_start_date || null,
-          estimated_delivery_date: responseData.estimated_delivery_date || null,
-          counter_terms: responseData.counter_terms || null,
-          special_requirements: responseData.special_requirements || null,
-          response_type: "initial",
-          status: "submitted"
-        }])
-        .select()
-        .single();
+      // Use the new atomic RPC for initial responses
+      const { data: responseId, error: rpcError } = await supabase.rpc('submit_initial_response', {
+        p_job_id: jobId,
+        p_payment_type: responseData.payment_type,
+        p_proposed_rate: responseData.payment_type === "hourly" ? parseFloat(responseData.proposed_rate) : null,
+        p_fixed_price_amount: responseData.payment_type === "fixed_price" ? parseFloat(responseData.fixed_price_amount) : null,
+        p_payment_terms: responseData.payment_terms,
+        p_estimated_hours: parseInt(responseData.estimated_hours) || null,
+        p_proposed_start_date: responseData.proposed_start_date || null,
+        p_estimated_delivery_date: responseData.estimated_delivery_date || null,
+        p_counter_terms: responseData.counter_terms || null,
+        p_special_requirements: responseData.special_requirements || null
+      });
 
-      if (responseError) throw responseError;
-
-      // Note: negotiation_threads will be created automatically by database trigger
-
-      // Create notification for job poster
-      await supabase
-        .from("notifications")
-        .insert([{
-          user_id: jobPoster.id,
-          title: "New Job Counter-Offer",
-          content: `${profile.first_name} ${profile.last_name} has submitted a counter-offer for your job: ${job.job_title}`,
-          type: "job_response",
-          related_id: jobId
-        }]);
+      if (rpcError) throw rpcError;
 
       toast({
-        title: "Counter-Offer Submitted",
-        description: "Your counter-offer has been sent to the instructing lawyer"
+        title: "Response Submitted",
+        description: "Your response has been sent to the job poster"
       });
 
       navigate(`/jobs/${jobId}`);
     } catch (error) {
-      console.error("Error submitting counter-offer:", error);
+      console.error("Error submitting response:", error);
       toast({
         title: "Error",
-        description: "Failed to submit counter-offer",
+        description: error instanceof Error ? error.message : "Failed to submit response",
         variant: "destructive"
       });
     } finally {

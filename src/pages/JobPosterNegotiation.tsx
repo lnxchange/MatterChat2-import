@@ -140,28 +140,22 @@ const JobPosterNegotiation = () => {
     setSubmitting(true);
 
     try {
-      // Create the counter-offer response
-      const { data: responseResult, error: responseError } = await supabase
-        .from("job_responses")
-        .insert([{
-          job_id: jobId,
-          lawyer_id: lawyerProfile.id,
-          payment_type: responseData.payment_type,
-          proposed_rate: responseData.payment_type === "hourly" ? parseFloat(responseData.proposed_rate) : null,
-          fixed_price_amount: responseData.payment_type === "fixed_price" ? parseFloat(responseData.fixed_price_amount) : null,
-          payment_terms: responseData.payment_terms,
-          estimated_hours: parseInt(responseData.estimated_hours),
-          proposed_start_date: responseData.proposed_start_date || null,
-          estimated_delivery_date: responseData.estimated_delivery_date || null,
-          counter_terms: responseData.counter_terms || null,
-          special_requirements: responseData.special_requirements || null,
-          response_type: "counter_offer",
-          status: "submitted"
-        }])
-        .select()
-        .single();
+      // Use the new atomic RPC for counter-offers
+      const { data: counterResponseId, error: rpcError } = await supabase.rpc('submit_counter_offer', {
+        p_parent_response_id: responseId,
+        p_payment_type: responseData.payment_type,
+        p_proposed_rate: responseData.payment_type === "hourly" ? parseFloat(responseData.proposed_rate) : null,
+        p_fixed_price_amount: responseData.payment_type === "fixed_price" ? parseFloat(responseData.fixed_price_amount) : null,
+        p_payment_terms: responseData.payment_terms,
+        p_estimated_hours: parseInt(responseData.estimated_hours) || null,
+        p_proposed_start_date: responseData.proposed_start_date || null,
+        p_estimated_delivery_date: responseData.estimated_delivery_date || null,
+        p_counter_terms: responseData.counter_terms || null,
+        p_special_requirements: responseData.special_requirements || null,
+        p_change_summary: "Job poster counter-offer with updated terms"
+      });
 
-      if (responseError) throw responseError;
+      if (rpcError) throw rpcError;
 
       toast({
         title: "Counter-Offer Submitted",
@@ -173,7 +167,7 @@ const JobPosterNegotiation = () => {
       console.error("Error submitting counter-offer:", error);
       toast({
         title: "Error",
-        description: "Failed to submit counter-offer",
+        description: error instanceof Error ? error.message : "Failed to submit counter-offer",
         variant: "destructive"
       });
     } finally {

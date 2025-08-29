@@ -207,21 +207,41 @@ const JobNegotiation = () => {
     setSubmitting(true);
 
     try {
-      // Use the new atomic RPC for initial responses
-      const { data: responseId, error: rpcError } = await supabase.rpc('submit_initial_response', {
-        p_job_id: jobId,
-        p_payment_type: responseData.payment_type,
-        p_proposed_rate: responseData.payment_type === "hourly" ? parseFloat(responseData.proposed_rate) : null,
-        p_fixed_price_amount: responseData.payment_type === "fixed_price" ? parseFloat(responseData.fixed_price_amount) : null,
-        p_payment_terms: responseData.payment_terms,
-        p_estimated_hours: parseInt(responseData.estimated_hours) || null,
-        p_proposed_start_date: responseData.proposed_start_date || null,
-        p_estimated_delivery_date: responseData.estimated_delivery_date || null,
-        p_counter_terms: responseData.counter_terms || null,
-        p_special_requirements: responseData.special_requirements || null
-      });
+      // Determine if this is a counter-offer (responseId exists) or initial response
+      if (responseId) {
+        // This is a counter-offer to an existing negotiation
+        const { data: counterResponseId, error: rpcError } = await supabase.rpc('submit_counter_offer', {
+          p_parent_response_id: responseId,
+          p_payment_type: responseData.payment_type,
+          p_proposed_rate: responseData.payment_type === "hourly" ? parseFloat(responseData.proposed_rate) : null,
+          p_fixed_price_amount: responseData.payment_type === "fixed_price" ? parseFloat(responseData.fixed_price_amount) : null,
+          p_payment_terms: responseData.payment_terms,
+          p_estimated_hours: parseInt(responseData.estimated_hours) || null,
+          p_proposed_start_date: responseData.proposed_start_date || null,
+          p_estimated_delivery_date: responseData.estimated_delivery_date || null,
+          p_counter_terms: responseData.counter_terms || null,
+          p_special_requirements: responseData.special_requirements || null,
+          p_change_summary: "Lawyer counter-offer with updated terms"
+        });
 
-      if (rpcError) throw rpcError;
+        if (rpcError) throw rpcError;
+      } else {
+        // This is an initial response
+        const { data: initialResponseId, error: rpcError } = await supabase.rpc('submit_initial_response', {
+          p_job_id: jobId,
+          p_payment_type: responseData.payment_type,
+          p_proposed_rate: responseData.payment_type === "hourly" ? parseFloat(responseData.proposed_rate) : null,
+          p_fixed_price_amount: responseData.payment_type === "fixed_price" ? parseFloat(responseData.fixed_price_amount) : null,
+          p_payment_terms: responseData.payment_terms,
+          p_estimated_hours: parseInt(responseData.estimated_hours) || null,
+          p_proposed_start_date: responseData.proposed_start_date || null,
+          p_estimated_delivery_date: responseData.estimated_delivery_date || null,
+          p_counter_terms: responseData.counter_terms || null,
+          p_special_requirements: responseData.special_requirements || null
+        });
+
+        if (rpcError) throw rpcError;
+      }
 
       toast({
         title: "Response Submitted",
@@ -230,10 +250,10 @@ const JobNegotiation = () => {
 
       navigate(`/jobs/${jobId}`);
     } catch (error) {
-      console.error("Error submitting counter-offer:", error);
+      console.error("Error submitting response:", error);
       toast({
         title: "Error",
-        description: "Failed to submit counter-offer",
+        description: error instanceof Error ? error.message : "Failed to submit response",
         variant: "destructive"
       });
     } finally {

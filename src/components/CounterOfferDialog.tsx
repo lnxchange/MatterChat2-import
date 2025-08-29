@@ -52,7 +52,7 @@ const CounterOfferDialog = ({
         <DialogHeader>
           <DialogTitle>Counter Offer for {recipientName}</DialogTitle>
           <DialogDescription>
-            Submit a counter offer with your preferred terms
+            Submit a counter offer with your preferred terms and conditions
           </DialogDescription>
         </DialogHeader>
         
