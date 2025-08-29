@@ -58,7 +58,7 @@ export function JobRow({ job, onClick }: JobRowProps) {
       {/* Header: Title and Primary Actions */}
       <header className="flex items-start justify-between gap-4 mb-3">
         <div className="flex-1 min-w-0">
-          <h2 className="text-xl font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">
+          <h2 className="text-xl font-semibold text-foreground mb-2 group-hover:text-primary transition-colors text-left">
             {job.job_title}
           </h2>
           
