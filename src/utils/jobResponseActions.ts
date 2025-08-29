@@ -13,171 +13,20 @@ export const acceptJobAsIs = async (jobId: string, lawyerId: string, responseId?
   console.log('acceptJobAsIs called with:', { jobId, lawyerId, responseId });
 
   try {
-    // Get the lawyer and job profiles
-    const { data: lawyerProfile, error: lawyerError } = await supabase
-      .from('profiles')
-      .select('id, user_id, first_name, last_name')
-      .eq('id', lawyerId)
-      .single();
+    // Use the new RPC function for direct job→matter conversion
+    console.log('Calling accept_job_as_is RPC...');
+    
+    const { data: matterId, error } = await supabase.rpc('accept_job_as_is', {
+      p_job_id: jobId,
+      p_lawyer_profile_id: lawyerId
+    });
 
-    if (lawyerError || !lawyerProfile) {
-      console.error('Lawyer profile fetch error:', lawyerError);
-      throw new Error(`Lawyer profile not found: ${lawyerError?.message || 'Unknown error'}`);
+    if (error) {
+      console.error('Error in accept_job_as_is RPC:', error);
+      throw new Error(`Failed to accept job: ${error.message}`);
     }
 
-    const { data: job, error: jobError } = await supabase
-      .from('jobs')
-      .select('*')
-      .eq('id', jobId)
-      .single();
-
-    if (jobError || !job) {
-      console.error('Job fetch error:', jobError);
-      throw new Error(`Job not found: ${jobError?.message || 'Unknown error'}`);
-    }
-
-    let acceptanceResponseId = responseId;
-
-    // If no responseId provided, check for existing active response first
-    if (!acceptanceResponseId) {
-      console.log('No responseId provided, checking for existing active response...');
-      
-      // Check for existing active response for this job+lawyer
-      const { data: existingResponse, error: existingError } = await supabase
-        .from('job_responses')
-        .select('id, status, is_active')
-        .eq('job_id', jobId)
-        .eq('lawyer_id', lawyerId)
-        .eq('is_active', true)
-        .order('created_at', { ascending: false })
-        .limit(1);
-
-      if (existingError) {
-        console.error('Error checking existing responses:', existingError);
-      } else if (existingResponse && existingResponse.length > 0) {
-        console.log('Found existing active response:', existingResponse[0]);
-        acceptanceResponseId = existingResponse[0].id;
-      }
-    }
-
-    // If still no responseId, create a new acceptance response
-    if (!acceptanceResponseId) {
-      console.log('Creating new acceptance response...');
-      
-      // Normalize payment type - handle "open_to_offer" and null cases
-      let normalizedPaymentType = job.payment_type;
-      if (!normalizedPaymentType || normalizedPaymentType === 'open_to_offer') {
-        normalizedPaymentType = 'hourly'; // Default to hourly for compatibility
-      }
-
-      // Prepare acceptance data based on payment type
-      const acceptanceData = {
-        job_id: jobId,
-        lawyer_id: lawyerId,
-        response_type: 'acceptance' as const,
-        status: 'accepted' as const,
-        was_accepted_as_is: true,
-        negotiation_round: 1,
-        parent_response_id: null,
-        is_active: true,
-        payment_type: normalizedPaymentType,
-        ...(normalizedPaymentType === 'hourly' && job.hourly_rate && {
-          proposed_rate: job.hourly_rate
-        }),
-        ...(normalizedPaymentType === 'fixed_price' && job.fixed_budget && {
-          fixed_price_amount: job.fixed_budget
-        }),
-        ...(job.estimated_hours && {
-          estimated_hours: job.estimated_hours
-        }),
-        ...(job.preferred_start_date && {
-          proposed_start_date: job.preferred_start_date
-        }),
-        ...(job.timeline_deadline && {
-          estimated_delivery_date: job.timeline_deadline
-        }),
-        ...(job.payment_terms && {
-          payment_terms: job.payment_terms
-        })
-      };
-
-      console.log('Creating job response with data:', acceptanceData);
-
-      // Create the job response
-      const { data: responseData, error: responseError } = await supabase
-        .from('job_responses')
-        .insert(acceptanceData)
-        .select()
-        .single();
-
-      if (responseError) {
-        console.error('Error creating job response:', responseError);
-        console.error('Response error details:', {
-          message: responseError.message,
-          details: responseError.details,
-          hint: responseError.hint,
-          code: responseError.code
-        });
-        throw new Error(`Failed to create job response: ${responseError.message}`);
-      }
-
-      console.log('Job response created successfully:', responseData);
-      acceptanceResponseId = responseData.id;
-    }
-
-    // Use the new atomic function to finalize acceptance
-    console.log('Finalizing job acceptance with response ID:', acceptanceResponseId);
-    const { data: matterId, error: finalizeError } = await supabase
-      .rpc('finalize_job_acceptance', { p_response_id: acceptanceResponseId });
-
-    if (finalizeError) {
-      console.error('Error finalizing job acceptance:', finalizeError);
-      console.error('Finalize error details:', {
-        message: finalizeError.message,
-        details: finalizeError.details,
-        hint: finalizeError.hint,
-        code: finalizeError.code
-      });
-      throw new Error(`Failed to finalize job acceptance: ${finalizeError.message}`);
-    }
-
-    console.log('Job acceptance finalized successfully, matter ID:', matterId);
-
-    // Send notification to job poster about acceptance
-    try {
-      const { data: posterProfile } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('user_id', job.posted_by)
-        .single();
-
-      if (posterProfile) {
-        await supabase
-          .from('notifications')
-          .insert({
-            user_id: posterProfile.id,
-            title: 'Job Response Accepted',
-            content: `Your job "${job.job_title}" has been accepted by ${lawyerProfile.first_name} ${lawyerProfile.last_name}. The matter has been created.`,
-            type: 'response_accepted',
-            related_id: matterId
-          });
-      } else {
-        // Fallback: try with auth user ID
-        await supabase
-          .from('notifications')
-          .insert({
-            user_id: job.posted_by,
-            title: 'Job Response Accepted',
-            content: `Your job "${job.job_title}" has been accepted. The matter has been created.`,
-            type: 'response_accepted',
-            related_id: matterId
-          });
-      }
-    } catch (notificationError) {
-      console.error('Error sending acceptance notification:', notificationError);
-      // Don't fail the acceptance if notification fails
-    }
-
+    console.log('Job accepted successfully, matter created:', matterId);
     return { success: true, matterId };
     
   } catch (error) {

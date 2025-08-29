@@ -3778,6 +3778,10 @@ export type Database = {
       }
     }
     Functions: {
+      accept_job_as_is: {
+        Args: { p_job_id: string; p_lawyer_profile_id: string }
+        Returns: string
+      }
       analyze_security_trends: {
         Args: { p_period_hours?: number }
         Returns: {
