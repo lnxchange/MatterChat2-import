@@ -126,10 +126,10 @@ export function MattersList({ matters, loading }: MattersListProps) {
                 </Button>
               </div>
               
-              <Button 
+                <Button 
                 size="sm" 
                 variant="outline"
-                onClick={() => navigate(`/matters/${matter.id}?tab=documents`)}
+                onClick={() => navigate(`/matters/${matter.id}/documents`)}
               >
                 <FileText className="h-3 w-3 mr-1" />
                 Documents

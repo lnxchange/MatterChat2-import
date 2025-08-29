@@ -129,16 +129,12 @@ const MatterDetails = () => {
   const implementChangeRequest = useImplementChangeRequest();
 
   useEffect(() => {
-    if (!matterId) {
-      navigate("/dashboard");
-      return;
-    }
-    if (!user) {
+    if (!matterId || !user) {
       return;
     }
     loadMatterDetails();
     loadDocuments();
-  }, [user, matterId, navigate]);
+  }, [user, matterId]);
 
   // Scroll to documents section if highlighted
   useEffect(() => {
@@ -164,7 +160,7 @@ const MatterDetails = () => {
         description: "Failed to load matter details",
         variant: "destructive"
       });
-      navigate("/dashboard");
+      setMatter(null);
     } finally {
       setLoading(false);
     }
@@ -255,12 +251,27 @@ const MatterDetails = () => {
     );
   }
 
-  if (!matter) {
+  if (!matter && !loading) {
     return (
       <div className="min-h-screen bg-background">
         <Navigation />
         <div className="max-w-6xl mx-auto px-3 sm:px-6 py-8">
-          <p className="text-center text-muted-foreground">Matter not found.</p>
+          <Button variant="ghost" onClick={() => navigate("/dashboard")} className="mb-6">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Dashboard
+          </Button>
+          <Card>
+            <CardContent className="text-center py-12">
+              <AlertCircle className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+              <h3 className="text-lg font-medium mb-2">Matter Not Found</h3>
+              <p className="text-muted-foreground mb-4">
+                The matter you're looking for doesn't exist or you don't have access to view it.
+              </p>
+              <Button onClick={() => navigate("/dashboard")}>
+                Return to Dashboard
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </div>
     );

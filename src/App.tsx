@@ -66,9 +66,9 @@ function App() {
             <Route path="/jobs/:jobId/negotiation/:responseId" element={<ProtectedLayout><JobNegotiation /></ProtectedLayout>} />
             <Route path="/jobs/:jobId/poster-negotiation/:responseId" element={<ProtectedLayout><JobPosterNegotiation /></ProtectedLayout>} />
             <Route path="/matters" element={<ProtectedLayout><Matters /></ProtectedLayout>} />
-            <Route path="/matters/:id" element={<ProtectedLayout><MatterDetails /></ProtectedLayout>} />
-            <Route path="/matters/:id/documents" element={<ProtectedLayout><MatterDocuments /></ProtectedLayout>} />
-            <Route path="/matters/:id/add-team-member" element={<ProtectedLayout><MatterAddTeamMember /></ProtectedLayout>} />
+            <Route path="/matters/:matterId" element={<ProtectedLayout><MatterDetails /></ProtectedLayout>} />
+            <Route path="/matters/:matterId/documents" element={<ProtectedLayout><MatterDocuments /></ProtectedLayout>} />
+            <Route path="/matters/:matterId/add-team-member" element={<ProtectedLayout><MatterAddTeamMember /></ProtectedLayout>} />
             <Route path="/members" element={<ProtectedLayout><Members /></ProtectedLayout>} />
             <Route path="/members/:id" element={<ProtectedLayout><MemberProfile /></ProtectedLayout>} />
             <Route path="/messages" element={<ProtectedLayout><Messages /></ProtectedLayout>} />
