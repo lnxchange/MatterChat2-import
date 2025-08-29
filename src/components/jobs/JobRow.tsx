@@ -112,7 +112,7 @@ export function JobRow({ job, onClick }: JobRowProps) {
 
       {/* Description */}
       <div className="mb-4">
-        <p className="text-muted-foreground leading-relaxed">
+        <p className="text-muted-foreground leading-relaxed text-left">
           {job.job_description.length > 180 
             ? `${job.job_description.substring(0, 180)}...` 
             : job.job_description}
