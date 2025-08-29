@@ -95,18 +95,7 @@ export default function DashboardEnterprise() {
 
         {/* My Work - Scoped by sidebar selection */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle>My work — {currentScopeDisplay}</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                {scope === 'finance' ? 'Financial transactions and billing' : `${currentScopeDisplay} requiring your attention`}
-              </p>
-            </div>
-            <Button asChild>
-              <Link to="/post-job">Post job</Link>
-            </Button>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="p-6">
             {renderScopedContent(scope)}
           </CardContent>
         </Card>
