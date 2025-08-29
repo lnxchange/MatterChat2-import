@@ -4001,6 +4001,10 @@ export type Database = {
         Args: { p_text: string }
         Returns: string
       }
+      notify_other_responders_on_acceptance: {
+        Args: { p_accepted_lawyer_id: string; p_job_id: string }
+        Returns: undefined
+      }
       null_unmappable_job_responses: {
         Args: Record<PropertyKey, never>
         Returns: undefined
