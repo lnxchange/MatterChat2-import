@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { JobService } from "@/services/jobService";
+import { JobService } from "@/jobs/services/jobService";
 import { useToast } from "@/hooks/use-toast";
 
 export const useJobDetails = (jobId: string | undefined, user: any) => {
