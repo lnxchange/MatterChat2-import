@@ -26,7 +26,7 @@ export type { FeatureConfig } from '../lib/config/features';
 export type { NotificationOptions, ToastNotification } from '../lib/notifications';
 
 // Error types
-export * from '../lib/errors' except { ValidationError };
+export * from '../lib/errors';
 
 // Common utility types
 export type Optional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;

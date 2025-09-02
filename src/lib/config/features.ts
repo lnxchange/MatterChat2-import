@@ -10,6 +10,8 @@ export interface FeatureConfig {
   enableAdvancedSecurity: boolean;
   enableFileUpload: boolean;
   enableNotifications: boolean;
+  enableInputValidation: boolean;
+  enablePerformanceMonitoring: boolean;
 }
 
 const defaultFeatures: FeatureConfig = {
@@ -18,7 +20,9 @@ const defaultFeatures: FeatureConfig = {
   enableAnalytics: false,
   enableAdvancedSecurity: true,
   enableFileUpload: true,
-  enableNotifications: true
+  enableNotifications: true,
+  enableInputValidation: import.meta.env.DEV,
+  enablePerformanceMonitoring: import.meta.env.DEV
 };
 
 class FeatureManager {
