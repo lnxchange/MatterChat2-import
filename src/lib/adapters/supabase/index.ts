@@ -148,7 +148,7 @@ export class SupabaseAuthAdapter implements AuthAdapter {
     }
   }
 
-  async signIn(email: string, password: string): Promise<Result<any, Error>> {
+  signIn(email: string, password: string): Promise<Result<any, Error>> {
     return safeExecute(async () => {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -165,7 +165,7 @@ export class SupabaseAuthAdapter implements AuthAdapter {
     });
   }
 
-  async signUp(email: string, password: string, userData?: Record<string, any>): Promise<Result<any, Error>> {
+  signUp(email: string, password: string, userData?: Record<string, any>): Promise<Result<any, Error>> {
     return safeExecute(async () => {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -185,7 +185,7 @@ export class SupabaseAuthAdapter implements AuthAdapter {
     });
   }
 
-  async signOut(): Promise<Result<void, Error>> {
+  signOut(): Promise<Result<void, Error>> {
     return safeExecute(async () => {
       const { error } = await supabase.auth.signOut();
 
@@ -198,7 +198,7 @@ export class SupabaseAuthAdapter implements AuthAdapter {
     });
   }
 
-  async resetPassword(email: string): Promise<Result<void, Error>> {
+  resetPassword(email: string): Promise<Result<void, Error>> {
     return safeExecute(async () => {
       const { error } = await supabase.auth.resetPasswordForEmail(email);
 
@@ -211,7 +211,7 @@ export class SupabaseAuthAdapter implements AuthAdapter {
     });
   }
 
-  async updatePassword(newPassword: string): Promise<Result<void, Error>> {
+  updatePassword(newPassword: string): Promise<Result<void, Error>> {
     return safeExecute(async () => {
       const { error } = await supabase.auth.updateUser({
         password: newPassword
@@ -231,7 +231,7 @@ export class SupabaseAuthAdapter implements AuthAdapter {
  * Supabase storage adapter
  */
 export class SupabaseStorageAdapter implements StorageAdapter {
-  async upload(bucket: string, path: string, file: File): Promise<Result<string, Error>> {
+  upload(bucket: string, path: string, file: File): Promise<Result<string, Error>> {
     return safeExecute(async () => {
       const { data, error } = await supabase.storage
         .from(bucket)
@@ -247,7 +247,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     });
   }
 
-  async download(bucket: string, path: string): Promise<Result<Blob, Error>> {
+  download(bucket: string, path: string): Promise<Result<Blob, Error>> {
     return safeExecute(async () => {
       const { data, error } = await supabase.storage
         .from(bucket)
@@ -263,7 +263,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     });
   }
 
-  async delete(bucket: string, path: string): Promise<Result<void, Error>> {
+  delete(bucket: string, path: string): Promise<Result<void, Error>> {
     return safeExecute(async () => {
       const { error } = await supabase.storage
         .from(bucket)
@@ -286,7 +286,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     return data.publicUrl;
   }
 
-  async createSignedUrl(bucket: string, path: string, expiresIn = 3600): Promise<Result<string, Error>> {
+  createSignedUrl(bucket: string, path: string, expiresIn = 3600): Promise<Result<string, Error>> {
     return safeExecute(async () => {
       const { data, error } = await supabase.storage
         .from(bucket)
@@ -318,7 +318,7 @@ export class SupabaseRealtimeAdapter implements RealtimeAdapter {
     const channel = supabase.channel(`realtime-${subscriptionId}`);
 
     channel.on(
-      'postgres_changes',
+      'postgres_changes' as any,
       {
         event: options.event || '*',
         schema: options.schema || 'public',

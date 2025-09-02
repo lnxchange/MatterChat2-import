@@ -60,8 +60,7 @@ class DevDebugHelpers {
       if (this.state.lastErrors.length > 10) {
         this.state.lastErrors = this.state.lastErrors.slice(-10);
       }
-      logger.error('Global error caught', { 
-        error: event.error,
+      logger.error('Global error caught', event.error, {
         filename: event.filename,
         lineno: event.lineno 
       });
@@ -70,7 +69,7 @@ class DevDebugHelpers {
     window.addEventListener('unhandledrejection', (event) => {
       const error = new Error(`Unhandled promise rejection: ${event.reason}`);
       this.state.lastErrors.push(error);
-      logger.error('Unhandled promise rejection', { reason: event.reason });
+      logger.error('Unhandled promise rejection', error, { reason: event.reason });
     });
   }
 
@@ -255,7 +254,7 @@ export function debugPerformance<T extends any[], R>(
       return result;
     } catch (error) {
       const duration = performance.now() - start;
-      logger.error(`Function ${name} failed after ${duration.toFixed(2)}ms`, { error });
+      logger.error(`Function ${name} failed after ${duration.toFixed(2)}ms`, error as Error);
       throw error;
     }
   };
