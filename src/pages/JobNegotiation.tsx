@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3, AlertCircle } from "lucide-react";
-import Navigation from "@/components/Navigation";
+
 import { ProfileImage } from "@/components/ProfileImage";
 import { getDisplayName, getProfileLink } from "@/utils/displayHelpers";
 import { acceptJobAsIs } from "@/utils/jobResponseActions";
@@ -54,9 +54,18 @@ const JobNegotiation = () => {
         .from("jobs")
         .select("*")
         .eq("id", jobId)
-        .single();
+        .maybeSingle();
 
       if (jobError) throw jobError;
+      if (!jobData) {
+        toast({
+          title: "Job Not Found",
+          description: "The job you're looking for doesn't exist or has been removed.",
+          variant: "destructive"
+        });
+        setTimeout(() => navigate('/jobs'), 2000);
+        return;
+      }
 
       // Check if job has been accepted (status is in_progress)
       if (jobData.job_status === 'in_progress') {
@@ -95,9 +104,18 @@ const JobNegotiation = () => {
           profiles!inner(*)
         `)
         .eq("id", responseId)
-        .single();
+        .maybeSingle();
 
       if (responseError) throw responseError;
+      if (!responseData) {
+        toast({
+          title: "Response Not Found",
+          description: "The job response you're looking for doesn't exist or has been removed.",
+          variant: "destructive"
+        });
+        setTimeout(() => navigate('/jobs'), 2000);
+        return;
+      }
 
       setJob(jobData);
       setProfile(responseData.profiles);
@@ -272,38 +290,31 @@ const JobNegotiation = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navigation />
-        <div className="container mx-auto py-8">
-          <div className="text-center">Loading job details...</div>
-        </div>
+      <div className="container mx-auto py-8">
+        <div className="text-center">Loading job details...</div>
       </div>
     );
   }
 
   if (!job) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navigation />
-        <div className="container mx-auto py-8">
-          <div className="flex flex-col items-center justify-center space-y-4">
-            <AlertCircle className="h-12 w-12 text-muted-foreground" />
-            <div className="text-center">
-              <h2 className="text-lg font-semibold">Job Not Available</h2>
-              <p className="text-muted-foreground">This job may have been accepted, cancelled, or no longer exists.</p>
-            </div>
-            <Button onClick={() => navigate('/jobs')}>
-              Back to Jobs
-            </Button>
+      <div className="container mx-auto py-8">
+        <div className="flex flex-col items-center justify-center space-y-4">
+          <AlertCircle className="h-12 w-12 text-muted-foreground" />
+          <div className="text-center">
+            <h2 className="text-lg font-semibold">Job Not Available</h2>
+            <p className="text-muted-foreground">This job may have been accepted, cancelled, or no longer exists.</p>
           </div>
+          <Button onClick={() => navigate('/jobs')}>
+            Back to Jobs
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navigation />
+    <div className="min-h-screen bg-background">{/* Navigation removed - handled by AppShell */}
       <div className="container mx-auto py-8 px-4">
         <div className="max-w-4xl mx-auto">
           {/* Header */}

@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Upload, X, FileText, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { validateFile, logSecurityEvent, type FileValidationResult } from '@/lib/security';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/use-toast';
 
 interface FileUploadProps {
   files: File[];
@@ -44,12 +44,12 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         
         // Show error toasts
         validation.errors.forEach(error => {
-          toast.error(`File ${file.name}: ${error}`);
+          toast({ title: "File Error", description: `File ${file.name}: ${error}`, variant: "destructive" });
         });
       } else {
         // Show warnings if any
         validation.warnings.forEach(warning => {
-          toast.warning(`File ${file.name}: ${warning}`);
+          toast({ title: "File Warning", description: `File ${file.name}: ${warning}` });
         });
         
         // Create new file with sanitized name if needed
@@ -97,7 +97,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     const combinedFiles = multiple ? [...files, ...validatedFiles] : [validatedFiles[0]].filter(Boolean);
     
     if (maxFiles && combinedFiles.length > maxFiles) {
-      toast.warning(`Only the first ${maxFiles} files will be kept`);
+      toast({ title: "File Limit", description: `Only the first ${maxFiles} files will be kept` });
       onFilesChange(combinedFiles.slice(0, maxFiles));
     } else {
       onFilesChange(combinedFiles);
@@ -111,7 +111,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     const combinedFiles = multiple ? [...files, ...validatedFiles] : [validatedFiles[0]].filter(Boolean);
     
     if (maxFiles && combinedFiles.length > maxFiles) {
-      toast.warning(`Only the first ${maxFiles} files will be kept`);
+      toast({ title: "File Limit", description: `Only the first ${maxFiles} files will be kept` });
       onFilesChange(combinedFiles.slice(0, maxFiles));
     } else {
       onFilesChange(combinedFiles);

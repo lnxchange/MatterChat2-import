@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/use-toast';
 
 interface OAuthProvider {
   id: string;
@@ -85,10 +85,10 @@ export function OAuthIntegration() {
         )
       );
 
-      toast.success(`Successfully connected ${providerId}`);
+      toast({ title: "Success", description: `Successfully connected ${providerId}` });
     } catch (error: any) {
       console.error('OAuth connection error:', error);
-      toast.error(`Failed to connect ${providerId}: ${error.message}`);
+      toast({ title: "Error", description: `Failed to connect ${providerId}: ${error.message}`, variant: "destructive" });
     } finally {
       setIsConnecting(null);
     }
@@ -98,7 +98,7 @@ export function OAuthIntegration() {
     try {
       // Note: Supabase doesn't have a direct way to unlink OAuth providers
       // This would typically require a custom edge function
-      toast.info('OAuth disconnection requires manual intervention');
+      toast({ title: "Info", description: "OAuth disconnection requires manual intervention" });
       
       // For now, just update the UI
       setProviders(prev => 
@@ -110,7 +110,7 @@ export function OAuthIntegration() {
       );
     } catch (error: any) {
       console.error('OAuth disconnection error:', error);
-      toast.error(`Failed to disconnect ${providerId}`);
+      toast({ title: "Error", description: `Failed to disconnect ${providerId}`, variant: "destructive" });
     }
   };
 

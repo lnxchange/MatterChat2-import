@@ -1,16 +1,16 @@
 // Import all classes first
-import { BaseJobQueries } from './baseJobQueries';
-import { JobSearchQueries } from './jobSearchQueries';
-import { JobFilterQueries } from './jobFilterQueries';
-import { JobStatsQueries } from './jobStatsQueries';
-import { DashboardQueries } from './dashboardQueries';
+import { BaseJobQueries } from './baseJobQueries.ts';
+import { JobSearchQueries } from './jobSearchQueries.ts';
+import { JobFilterQueries } from './jobFilterQueries.ts';
+import { JobStatsQueries } from './jobStatsQueries.ts';
+import { DashboardQueries } from './dashboardQueries.ts';
 
 // Re-export all job query functionality for easy imports
-export { BaseJobQueries } from './baseJobQueries';
-export { JobSearchQueries } from './jobSearchQueries';
-export { JobFilterQueries } from './jobFilterQueries';
-export { JobStatsQueries } from './jobStatsQueries';
-export { DashboardQueries } from './dashboardQueries';
+export { BaseJobQueries } from './baseJobQueries.ts';
+export { JobSearchQueries } from './jobSearchQueries.ts';
+export { JobFilterQueries } from './jobFilterQueries.ts';
+export { JobStatsQueries } from './jobStatsQueries.ts';
+export { DashboardQueries } from './dashboardQueries.ts';
 
 // Combined class for backward compatibility
 export class JobQueries {

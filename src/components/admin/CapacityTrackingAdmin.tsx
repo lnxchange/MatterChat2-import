@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/use-toast";
 import { Loader2, Send, ShieldCheck, TestTube2 } from "lucide-react";
 
 export function CapacityTrackingAdmin() {
@@ -45,7 +45,7 @@ export function CapacityTrackingAdmin() {
       setEligibleCount(c2 ?? 0);
     } catch (err: any) {
       console.error("loadStats error", err);
-      toast.error(err.message || "Failed to load capacity stats");
+      toast({ title: "Error", description: err.message || "Failed to load capacity stats", variant: "destructive" });
     }
   };
 
@@ -70,15 +70,16 @@ export function CapacityTrackingAdmin() {
       if (data?.dry_run && Array.isArray(data.previews)) {
         setPreviews(data.previews.slice(0, 20));
       }
-      toast.success(
-        doDryRun
+      toast({
+        title: "Success",
+        description: doDryRun
           ? `Dry run prepared for ${data?.targeted ?? 0} members`
           : `Queued ${data?.queued ?? 0} messages (targeted ${data?.targeted ?? 0})`
-      );
+      });
       await loadStats();
     } catch (err: any) {
       console.error("invokeSend error", err);
-      toast.error(err?.message || "Failed to send capacity messages");
+      toast({ title: "Error", description: err?.message || "Failed to send capacity messages", variant: "destructive" });
     } finally {
       setLoading(false);
     }

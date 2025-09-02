@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Shield, Smartphone, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/use-toast';
 
 interface MFASetupProps {
   isOpen: boolean;
@@ -52,7 +52,7 @@ export function MFASetup({ isOpen, onClose, onComplete }: MFASetupProps) {
       setStep('verify');
     } catch (err: any) {
       setError(err.message || 'Failed to initiate MFA setup');
-      toast.error('Failed to set up MFA');
+      toast({ title: "Error", description: "Failed to set up MFA", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -80,12 +80,12 @@ export function MFASetup({ isOpen, onClose, onComplete }: MFASetupProps) {
 
       if (error) throw error;
 
-      toast.success('MFA has been successfully enabled!');
+      toast({ title: "Success", description: "MFA has been successfully enabled!" });
       onComplete();
       onClose();
     } catch (err: any) {
       setError(err.message || 'Invalid verification code');
-      toast.error('Verification failed');
+      toast({ title: "Error", description: "Verification failed", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }

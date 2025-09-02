@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "@/components/ui/sonner";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,13 +11,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3 } from "lucide-react";
-import Navigation from "@/components/Navigation";
+
 import { acceptJobAsIs } from "@/utils/jobResponseActions";
 
 const JobResponse = () => {
   const { jobId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { toast } = useToast();
   
   const [job, setJob] = useState<any>(null);
   const [jobPoster, setJobPoster] = useState<any>(null);
@@ -62,27 +63,42 @@ const JobResponse = () => {
           )
         `)
         .eq("id", jobId)
-        .single();
+        .maybeSingle();
 
       if (jobError) throw jobError;
+      if (!jobData) {
+        toast({ title: "Error", description: "Job not found", variant: "destructive" });
+        navigate(`/jobs`);
+        return;
+      }
 
       // Fetch job poster profile
       const { data: posterData, error: posterError } = await supabase
         .from("profiles")
         .select("*")
         .eq("user_id", jobData.posted_by)
-        .single();
+        .maybeSingle();
 
       if (posterError) throw posterError;
+      if (!posterData) {
+        toast({ title: "Error", description: "Job poster profile not found", variant: "destructive" });
+        navigate(`/jobs`);
+        return;
+      }
 
       // Fetch current user's profile
       const { data: profileData, error: profileError } = await supabase
         .from("profiles")
         .select("*")
         .eq("user_id", user?.id)
-        .single();
+        .maybeSingle();
 
       if (profileError) throw profileError;
+      if (!profileData) {
+        toast({ title: "Error", description: "User profile not found", variant: "destructive" });
+        navigate(`/jobs`);
+        return;
+      }
 
       setJob(jobData);
       setJobPoster(posterData);
@@ -102,7 +118,7 @@ const JobResponse = () => {
       }
     } catch (error) {
       console.error("Error fetching job details:", error);
-      toast.error("Failed to load job details");
+      toast({ title: "Error", description: "Failed to load job details", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -118,7 +134,7 @@ const JobResponse = () => {
   const handleAcceptJob = async () => {
     if (!profile?.id || !jobId) {
       console.error("Missing profile or jobId:", { profile: profile?.id, jobId });
-      toast.error("Missing required information to accept job");
+      toast({ title: "Error", description: "Missing required information to accept job", variant: "destructive" });
       return;
     }
 
@@ -130,7 +146,7 @@ const JobResponse = () => {
       // Use the imported function directly
       const result = await acceptJobAsIs(jobId, profile.id);
 
-      toast.success("You have accepted this job with the original terms. A matter has been created.");
+      toast({ title: "Success", description: "You have accepted this job with the original terms. A matter has been created." });
 
       // Navigate directly to the matter if we have a matter ID
       if (result.matterId) {
@@ -141,7 +157,7 @@ const JobResponse = () => {
       }
     } catch (error) {
       console.error("Error accepting job:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to accept job");
+      toast({ title: "Error", description: error instanceof Error ? error.message : "Failed to accept job", variant: "destructive" });
     } finally {
       setSubmitting(false);
     }
@@ -150,23 +166,23 @@ const JobResponse = () => {
   const handleSubmitCounter = async () => {
     if (!profile?.id || !jobId) {
       console.error("Missing profile or jobId:", { profile: profile?.id, jobId });
-      toast.error("Missing required information to submit response");
+      toast({ title: "Error", description: "Missing required information to submit response", variant: "destructive" });
       return;
     }
 
     // Enhanced validation with specific error messages
     if (responseData.payment_type === "hourly" && !responseData.proposed_rate) {
-      toast.error("Please provide a proposed hourly rate");
+      toast({ title: "Missing Information", description: "Please provide a proposed hourly rate", variant: "destructive" });
       return;
     }
 
     if (responseData.payment_type === "fixed_price" && !responseData.fixed_price_amount) {
-      toast.error("Please provide a fixed price amount");
+      toast({ title: "Missing Information", description: "Please provide a fixed price amount", variant: "destructive" });
       return;
     }
 
     if (!responseData.estimated_hours && responseData.payment_type === "hourly") {
-      toast.error("Please provide estimated hours for hourly work");
+      toast({ title: "Missing Information", description: "Please provide estimated hours for hourly work", variant: "destructive" });
       return;
     }
 
@@ -201,14 +217,18 @@ const JobResponse = () => {
 
       console.debug("✅ Initial response submitted successfully", { responseId });
       
-      toast.success("Response submitted successfully!");
+      toast({ title: "Success", description: "Response submitted successfully!" });
 
-      // Navigate to negotiation page with the response ID
-      navigate(`/jobs/${jobId}/negotiation/${responseId}`);
+      // Validate responseId before navigation
+      if (responseId) {
+        navigate(`/jobs/${jobId}/negotiation/${responseId}`);
+      } else {
+        toast({ title: "Error", description: "Failed to get response ID. Please try again.", variant: "destructive" });
+      }
     } catch (error) {
       console.error("Error submitting response:", error);
       const errorMessage = error instanceof Error ? error.message : "Failed to submit response";
-      toast.error(`Submission failed: ${errorMessage}`);
+      toast({ title: "Error", description: `Submission failed: ${errorMessage}`, variant: "destructive" });
     } finally {
       setSubmitting(false);
     }
@@ -226,29 +246,22 @@ const JobResponse = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navigation />
-        <div className="container mx-auto py-8">
-          <div className="text-center">Loading job details...</div>
-        </div>
+      <div className="container mx-auto py-8">
+        <div className="text-center">Loading job details...</div>
       </div>
     );
   }
 
   if (!job) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navigation />
-        <div className="container mx-auto py-8">
-          <div className="text-center">Job not found</div>
-        </div>
+      <div className="container mx-auto py-8">
+        <div className="text-center">Job not found</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navigation />
+    <div className="min-h-screen bg-background">{/* Navigation removed - handled by AppShell */}
       <div className="container mx-auto py-8 px-4">
         <div className="max-w-4xl mx-auto">
           {/* Header */}

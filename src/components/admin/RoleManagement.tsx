@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 
 interface UserRole {
@@ -81,7 +81,7 @@ export function RoleManagement() {
       setUserRoles((data as any) || []);
     } catch (error) {
       console.error('Error loading user roles:', error);
-      toast.error('Failed to load user roles');
+      toast({ title: "Error", description: "Failed to load user roles", variant: "destructive" });
     }
   };
 
@@ -194,13 +194,13 @@ export function RoleManagement() {
 
       if (logError) console.warn('Failed to log security event:', logError);
 
-      toast.success(`${role} role assigned to ${targetUser.first_name} ${targetUser.last_name}`);
+      toast({ title: "Success", description: `${role} role assigned to ${targetUser.first_name} ${targetUser.last_name}` });
       loadUserRoles();
       loadRoleStats();
       setShowAssignDialog(false);
     } catch (error) {
       console.error('Error assigning role:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to assign role');
+      toast({ title: "Error", description: error instanceof Error ? error.message : 'Failed to assign role', variant: "destructive" });
     }
   };
 
@@ -214,12 +214,12 @@ export function RoleManagement() {
 
       if (error) throw error;
 
-      toast.success('Role removed successfully');
+      toast({ title: "Success", description: "Role removed successfully" });
       loadUserRoles();
       loadRoleStats();
     } catch (error) {
       console.error('Error removing role:', error);
-      toast.error('Failed to remove role');
+      toast({ title: "Error", description: "Failed to remove role", variant: "destructive" });
     }
   };
 

@@ -86,7 +86,7 @@ const NotificationBell = () => {
       .from('profiles')
       .select('id')
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
     return data?.id;
   };
 
@@ -178,7 +178,7 @@ const NotificationBell = () => {
           .from('jobs')
           .select('posted_by')
           .eq('id', notification.related_id)
-          .single();
+          .maybeSingle();
         
         if (job?.posted_by === user?.id) {
           // Job poster sees responses page
