@@ -1,5 +1,5 @@
-import { supabase } from "@/integrations/supabase/client";
 // @ts-nocheck
+import { supabase } from "@/integrations/supabase/client";
 import { JobResponse } from "@/types/domains/negotiation.types";
 
 /**
