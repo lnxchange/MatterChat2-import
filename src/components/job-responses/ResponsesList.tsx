@@ -1,8 +1,9 @@
 import { Card, CardContent } from "@/components/ui/card";
 import JobResponseCard from "@/components/JobResponseCard";
 import { JobResponse } from "@/types/jobResponse";
+import { Job } from "@/types/domains";
 
-interface Job {
+interface PaymentComparableJob {
   payment_type: 'hourly' | 'fixed_price' | 'open_to_offer';
   hourly_rate: number | null;
   fixed_budget: number | null;
@@ -11,7 +12,7 @@ interface Job {
 
 interface ResponsesListProps {
   responses: JobResponse[];
-  job?: Job; // Job data for payment comparison
+  job?: PaymentComparableJob; // Job data for payment comparison
   onAccept: (responseId: string, lawyerId: string) => void;
   onReject: (responseId: string) => void;
   onCounterOffer: (response: JobResponse) => void;
@@ -48,7 +49,7 @@ const ResponsesList = ({
         <JobResponseCard
           key={response.id}
           response={response}
-          job={job}
+          job={job as Job}
           onAccept={onAccept}
           onReject={onReject}
           onCounterOffer={onCounterOffer}

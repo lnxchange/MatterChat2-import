@@ -33,7 +33,10 @@ export function useSecurityMetrics() {
         return;
       }
 
-      setMetrics(data || []);
+      setMetrics((data || []).map(metric => ({
+        ...metric,
+        metric_data: metric.metric_data as unknown as Record<string, unknown>
+      })));
     } catch (error) {
       console.error('Error loading security metrics:', error);
     } finally {

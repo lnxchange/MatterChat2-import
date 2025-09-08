@@ -38,7 +38,11 @@ export function SessionsPanel() {
         .order("last_active_at", { ascending: false });
 
       if (error) throw error;
-      setSessions(data || []);
+      setSessions((data || []).map(session => ({
+        ...session,
+        ip_address: session.ip_address as string | null,
+        device_info: session.device_info as Record<string, unknown> | null
+      })));
     } catch (e) {
       const error = e as { message: string };
       console.error("Failed to load sessions", error);

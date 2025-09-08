@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 
 interface SecurityStatus {
   hasMFA: boolean;
@@ -66,7 +67,11 @@ export function useSecurity() {
         .limit(10);
 
       if (!error && data) {
-        setSecurityEvents(data);
+        setSecurityEvents((data || []).map(event => ({
+          ...event,
+          event_details: event.event_details as unknown as Record<string, unknown>,
+          ip_address: event.ip_address as string | null
+        })));
         
         // Calculate risk score from recent events
         const recentEvents = data.filter(event => 
@@ -152,7 +157,7 @@ export function useSecurity() {
     try {
       await supabase.rpc('log_security_event', {
         _event_type: eventType,
-        _event_details: eventDetails,
+        _event_details: eventDetails as unknown as Json,
         _risk_score: riskScore
       });
     } catch (error) {

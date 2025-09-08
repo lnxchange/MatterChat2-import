@@ -2,10 +2,10 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { JobRow } from "./JobRow";
-import { Job } from "@/types/domains";
+import { Job, JobWithPoster } from "@/types/domains";
 
 interface JobsListProps {
-  jobs: Job[];
+  jobs: JobWithPoster[];
   loading: boolean;
   onJobClick: (jobId: string) => void;
 }
@@ -108,7 +108,13 @@ export function JobsList({ jobs, loading, onJobClick }: JobsListProps) {
         {jobs.map((job) => (
           <JobRow
             key={job.id}
-            job={job}
+            job={{
+              ...job,
+              poster: {
+                ...job.poster,
+                profile_picture: null
+              }
+            }}
             onClick={() => onJobClick(job.id)}
           />
         ))}

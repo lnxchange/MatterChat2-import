@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import type { Json } from '@/integrations/supabase/types';
 
 interface SecurityIncident {
   id: string;
@@ -48,7 +49,10 @@ export function useSecurityIncidents() {
         return;
       }
 
-      setIncidents(data || []);
+      setIncidents((data || []).map(incident => ({
+        ...incident,
+        incident_details: incident.incident_details as unknown as Record<string, unknown>
+      })));
     } catch (error) {
       console.error('Error loading security incidents:', error);
     } finally {
@@ -69,10 +73,13 @@ export function useSecurityIncidents() {
         return;
       }
 
-      setTimeline(prev => ({
-        ...prev,
-        [incidentId]: data || []
-      }));
+        setTimeline(prev => ({
+          ...prev,
+          [incidentId]: (data || []).map(entry => ({
+            ...entry,
+            action_details: entry.action_details as unknown as Record<string, unknown>
+          }))
+        }));
     } catch (error) {
       console.error('Error loading incident timeline:', error);
     }
@@ -164,7 +171,7 @@ export function useSecurityIncidents() {
         p_incident_id: incidentId,
         p_action_type: actionType,
         p_description: description,
-        p_action_details: actionDetails
+        p_action_details: actionDetails as unknown as Json
       });
 
       if (error) {

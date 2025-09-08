@@ -140,8 +140,8 @@ export function AdvancedSecurityPanel() {
 
   const [newPattern, setNewPattern] = useState({
     pattern_name: '',
-    pattern_type: 'behavioral' as const,
-    severity: 'medium' as const,
+    pattern_type: 'behavioral' as 'behavioral' | 'signature' | 'anomaly' | 'statistical',
+    severity: 'medium' as 'low' | 'medium' | 'high' | 'critical',
     pattern_config: ''
   });
 

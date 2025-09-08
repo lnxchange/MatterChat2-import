@@ -51,7 +51,7 @@ export function SecurityIncidentsPanel() {
   interface Incident {
     id: string;
     title: string;
-    description: string | null;
+    description?: string;
     severity: 'low' | 'medium' | 'high' | 'critical';
     status: 'open' | 'investigating' | 'contained' | 'resolved';
     incident_type: string;
@@ -271,7 +271,7 @@ export function SecurityIncidentsPanel() {
                             <Button 
                               variant="outline" 
                               size="sm"
-                              onClick={() => openIncidentDialog(incident)}
+                              onClick={() => openIncidentDialog(incident as Incident)}
                             >
                               <Eye className="h-4 w-4" />
                             </Button>

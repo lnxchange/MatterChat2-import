@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import type { Json } from '@/integrations/supabase/types';
 
 export interface ThreatPattern {
   id: string;
   pattern_name: string;
   pattern_type: 'behavioral' | 'signature' | 'anomaly' | 'statistical';
-  pattern_config: Record<string, unknown>;
+  pattern_config: Json;
   severity: 'low' | 'medium' | 'high' | 'critical';
   detection_count: number;
   last_detected_at?: string;
@@ -35,8 +36,8 @@ export interface AutomatedResponse {
   id: string;
   rule_id?: string;
   rule_name: string;
-  trigger_conditions: Record<string, unknown>;
-  response_actions: Record<string, unknown>;
+  trigger_conditions: Json;
+  response_actions: Json;
   is_enabled: boolean;
   created_by?: string;
   created_at: string;
@@ -72,7 +73,12 @@ export function useAdvancedSecurity() {
         return;
       }
 
-      setThreatPatterns((data || []) as ThreatPattern[]);
+      setThreatPatterns((data || []).map(pattern => ({
+        ...pattern,
+        pattern_config: pattern.pattern_config as Json,
+        pattern_type: pattern.pattern_type as 'behavioral' | 'signature' | 'anomaly' | 'statistical',
+        severity: pattern.severity as 'low' | 'medium' | 'high' | 'critical'
+      })));
     } catch (error) {
       console.error('Error loading threat patterns:', error);
     }
@@ -114,7 +120,11 @@ export function useAdvancedSecurity() {
         return;
       }
 
-      setAutomatedResponses(data || []);
+      setAutomatedResponses((data || []).map(response => ({
+        ...response,
+        trigger_conditions: response.trigger_conditions as Json,
+        response_actions: response.response_actions as Json
+      })));
     } catch (error) {
       console.error('Error loading automated responses:', error);
     }
@@ -145,6 +155,7 @@ export function useAdvancedSecurity() {
         .from('threat_patterns')
         .insert([{
           ...pattern,
+          pattern_config: pattern.pattern_config as Json,
           created_by: user?.id
         }])
         .select()
@@ -168,7 +179,10 @@ export function useAdvancedSecurity() {
     try {
       const { error } = await supabase
         .from('threat_patterns')
-        .update(updates)
+        .update({
+          ...updates,
+          pattern_config: updates.pattern_config ? updates.pattern_config as Json : undefined
+        })
         .eq('id', id);
 
       if (error) {
@@ -194,7 +208,7 @@ export function useAdvancedSecurity() {
     try {
       const { data, error } = await supabase.rpc('process_threat_detection', {
         p_pattern_id: patternId,
-        p_detection_data: detectionData,
+        p_detection_data: detectionData as Json,
         p_source_ip: sourceIp,
         p_user_id: userId
       });
@@ -246,6 +260,8 @@ export function useAdvancedSecurity() {
         .from('automated_responses')
         .insert([{
           ...response,
+          trigger_conditions: response.trigger_conditions as Json,
+          response_actions: response.response_actions as Json,
           created_by: user?.id
         }])
         .select()
@@ -269,7 +285,11 @@ export function useAdvancedSecurity() {
     try {
       const { error } = await supabase
         .from('automated_responses')
-        .update(updates)
+        .update({
+          ...updates,
+          trigger_conditions: updates.trigger_conditions ? updates.trigger_conditions as Json : undefined,
+          response_actions: updates.response_actions ? updates.response_actions as Json : undefined
+        })
         .eq('id', id);
 
       if (error) {
