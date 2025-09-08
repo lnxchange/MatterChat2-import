@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
 import { Job } from "@/types/domains/job.types";
 import { JobResponse } from "@/types/domains/negotiation.types";

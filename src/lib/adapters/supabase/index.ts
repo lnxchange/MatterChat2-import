@@ -15,7 +15,6 @@ import type {
   RealtimePayload,
   User
 } from '@/lib/contracts/repositories';
-import type { Database } from '@/lib/types/database.types';
 import type { Result } from '@/lib/types/result';
 import { success, failure, safeExecute } from '@/lib/types/result';
 import { createLogger } from '@/lib/utils/logger';
@@ -23,9 +22,6 @@ import { DatabaseError, AuthenticationError, NetworkError } from '@/lib/errors';
 import { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 const logger = createLogger('SupabaseAdapter');
-
-type Tables = Database['public']['Tables'];
-type Functions = Database['public']['Functions'];
 
 /**
  * Supabase database adapter
@@ -52,10 +48,10 @@ export class SupabaseDatabaseAdapter implements DatabaseAdapter {
     return result as Result<T | null, Error>;
   }
 
-  async insert<T extends { id: string }>(table: string, data: Partial<T>): Promise<Result<T, Error>> {
+  async insert<T>(table: string, data: Partial<T>): Promise<Result<T, Error>> {
     try {
       const { data: insertedData, error } = await supabase
-        .from(table as keyof Tables)
+        .from(table as any)
         .insert(data)
         .select()
         .single();
@@ -65,7 +61,7 @@ export class SupabaseDatabaseAdapter implements DatabaseAdapter {
         return failure(new DatabaseError(error.message, 'insert', { table }));
       }
 
-      logger.debug('Database insert successful', { table, id: insertedData?.id });
+      logger.debug('Database insert successful', { table, id: (insertedData as any)?.id });
       return success(insertedData as T);
     } catch (error) {
       logger.error('Database insert exception', error as Error, { table, data });
@@ -76,7 +72,7 @@ export class SupabaseDatabaseAdapter implements DatabaseAdapter {
   async update<T>(table: string, id: string, data: Partial<T>): Promise<Result<T, Error>> {
     try {
       const { data: updatedData, error } = await supabase
-        .from(table as keyof Tables)
+        .from(table as any)
         .update(data)
         .eq('id', id)
         .select()
@@ -98,7 +94,7 @@ export class SupabaseDatabaseAdapter implements DatabaseAdapter {
   async delete(table: string, id: string): Promise<Result<boolean, Error>> {
     try {
       const { error } = await supabase
-        .from(table as keyof Tables)
+        .from(table as any)
         .delete()
         .eq('id', id);
 
@@ -117,7 +113,7 @@ export class SupabaseDatabaseAdapter implements DatabaseAdapter {
 
   async rpc<T>(functionName: string, params?: Record<string, unknown>): Promise<Result<T, Error>> {
     try {
-      const { data, error } = await supabase.rpc(functionName as keyof Functions, params);
+      const { data, error } = await supabase.rpc(functionName as any, params);
 
       if (error) {
         logger.error('RPC call failed', error, { functionName, params });
@@ -147,15 +143,15 @@ export class SupabaseAuthAdapter implements AuthAdapter {
       }
 
       logger.debug('Get current user successful', { userId: user?.id });
-      return success(user);
+      return success(user as unknown as User | null);
     } catch (error) {
       logger.error('Get current user exception', error as Error);
       return failure(error as Error);
     }
   }
 
-  signIn(email: string, password: string): Promise<Result<User, Error>> {
-    return safeExecute(async () => {
+  async signIn(email: string, password: string): Promise<Result<User, Error>> {
+    try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password
@@ -163,16 +159,19 @@ export class SupabaseAuthAdapter implements AuthAdapter {
 
       if (error) {
         logger.error('Sign in failed', error, { email });
-        throw new AuthenticationError(error.message);
+        return failure(new AuthenticationError(error.message));
       }
 
       logger.info('User signed in successfully', { userId: data.user?.id });
-      return data.user as User;
-    });
+      return success(data.user as unknown as User);
+    } catch (error) {
+      logger.error('Sign in exception', error as Error, { email });
+      return failure(error as Error);
+    }
   }
 
-  signUp(email: string, password: string, userData?: Record<string, unknown>): Promise<Result<User, Error>> {
-    return safeExecute(async () => {
+  async signUp(email: string, password: string, userData?: Record<string, unknown>): Promise<Result<User, Error>> {
+    try {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -183,53 +182,68 @@ export class SupabaseAuthAdapter implements AuthAdapter {
 
       if (error) {
         logger.error('Sign up failed', error, { email });
-        throw new AuthenticationError(error.message);
+        return failure(new AuthenticationError(error.message));
       }
 
       logger.info('User signed up successfully', { userId: data.user?.id });
-      return data.user as User;
-    });
+      return success(data.user as unknown as User);
+    } catch (error) {
+      logger.error('Sign up exception', error as Error, { email });
+      return failure(error as Error);
+    }
   }
 
-  signOut(): Promise<Result<void, Error>> {
-    return safeExecute(async () => {
+  async signOut(): Promise<Result<void, Error>> {
+    try {
       const { error } = await supabase.auth.signOut();
 
       if (error) {
         logger.error('Sign out failed', error);
-        throw new AuthenticationError(error.message);
+        return failure(new AuthenticationError(error.message));
       }
 
       logger.info('User signed out successfully');
-    });
+      return success(undefined);
+    } catch (error) {
+      logger.error('Sign out exception', error as Error);
+      return failure(error as Error);
+    }
   }
 
-  resetPassword(email: string): Promise<Result<void, Error>> {
-    return safeExecute(async () => {
+  async resetPassword(email: string): Promise<Result<void, Error>> {
+    try {
       const { error } = await supabase.auth.resetPasswordForEmail(email);
 
       if (error) {
         logger.error('Password reset failed', error, { email });
-        throw new AuthenticationError(error.message);
+        return failure(new AuthenticationError(error.message));
       }
 
       logger.info('Password reset email sent', { email });
-    });
+      return success(undefined);
+    } catch (error) {
+      logger.error('Password reset exception', error as Error, { email });
+      return failure(error as Error);
+    }
   }
 
-  updatePassword(newPassword: string): Promise<Result<void, Error>> {
-    return safeExecute(async () => {
+  async updatePassword(newPassword: string): Promise<Result<void, Error>> {
+    try {
       const { error } = await supabase.auth.updateUser({
         password: newPassword
       });
 
       if (error) {
         logger.error('Password update failed', error);
-        throw new AuthenticationError(error.message);
+        return failure(new AuthenticationError(error.message));
       }
 
       logger.info('Password updated successfully');
-    });
+      return success(undefined);
+    } catch (error) {
+      logger.error('Password update exception', error as Error);
+      return failure(error as Error);
+    }
   }
 }
 
@@ -237,51 +251,61 @@ export class SupabaseAuthAdapter implements AuthAdapter {
  * Supabase storage adapter
  */
 export class SupabaseStorageAdapter implements StorageAdapter {
-  upload(bucket: string, path: string, file: File): Promise<Result<string, Error>> {
-    return safeExecute(async () => {
+  async upload(bucket: string, path: string, file: File): Promise<Result<string, Error>> {
+    try {
       const { data, error } = await supabase.storage
         .from(bucket)
         .upload(path, file);
 
       if (error) {
         logger.error('File upload failed', error, { bucket, path, fileName: file.name });
-        throw new NetworkError(error.message);
+        return failure(new NetworkError(error.message));
       }
 
       logger.debug('File upload successful', { bucket, path: data.path });
-      return data.path;
-    });
+      return success(data.path);
+    } catch (error) {
+      logger.error('File upload exception', error as Error, { bucket, path, fileName: file.name });
+      return failure(error as Error);
+    }
   }
 
-  download(bucket: string, path: string): Promise<Result<Blob, Error>> {
-    return safeExecute(async () => {
+  async download(bucket: string, path: string): Promise<Result<Blob, Error>> {
+    try {
       const { data, error } = await supabase.storage
         .from(bucket)
         .download(path);
 
       if (error) {
         logger.error('File download failed', error, { bucket, path });
-        throw new NetworkError(error.message);
+        return failure(new NetworkError(error.message));
       }
 
       logger.debug('File download successful', { bucket, path });
-      return data;
-    });
+      return success(data);
+    } catch (error) {
+      logger.error('File download exception', error as Error, { bucket, path });
+      return failure(error as Error);
+    }
   }
 
-  delete(bucket: string, path: string): Promise<Result<void, Error>> {
-    return safeExecute(async () => {
+  async delete(bucket: string, path: string): Promise<Result<void, Error>> {
+    try {
       const { error } = await supabase.storage
         .from(bucket)
         .remove([path]);
 
       if (error) {
         logger.error('File delete failed', error, { bucket, path });
-        throw new NetworkError(error.message);
+        return failure(new NetworkError(error.message));
       }
 
       logger.debug('File delete successful', { bucket, path });
-    });
+      return success(undefined);
+    } catch (error) {
+      logger.error('File delete exception', error as Error, { bucket, path });
+      return failure(error as Error);
+    }
   }
 
   getPublicUrl(bucket: string, path: string): string {
@@ -292,20 +316,23 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     return data.publicUrl;
   }
 
-  createSignedUrl(bucket: string, path: string, expiresIn = 3600): Promise<Result<string, Error>> {
-    return safeExecute(async () => {
+  async createSignedUrl(bucket: string, path: string, expiresIn = 3600): Promise<Result<string, Error>> {
+    try {
       const { data, error } = await supabase.storage
         .from(bucket)
         .createSignedUrl(path, expiresIn);
 
       if (error) {
         logger.error('Signed URL creation failed', error, { bucket, path });
-        throw new NetworkError(error.message);
+        return failure(new NetworkError(error.message));
       }
 
       logger.debug('Signed URL created', { bucket, path });
-      return data.signedUrl;
-    });
+      return success(data.signedUrl);
+    } catch (error) {
+      logger.error('Signed URL creation exception', error as Error, { bucket, path });
+      return failure(error as Error);
+    }
   }
 }
 
@@ -324,7 +351,7 @@ export class SupabaseRealtimeAdapter implements RealtimeAdapter {
     const channel = supabase.channel(`realtime-${subscriptionId}`);
 
     channel.on(
-      'postgres_changes',
+      'postgres_changes' as any,
       {
         event: options.event || '*',
         schema: options.schema || 'public',

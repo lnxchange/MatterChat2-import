@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Job } from "@/types/domains/job.types";
-import { JobResponse as NegotiationResponse } from "@/types/domains/negotiation.types";
+import { JobResponse as NegotiationResponse, NegotiationThread } from "@/types/domains/negotiation.types";
 import { User as Profile } from "@/types/domains/user.types";
 
 export type ProcessedResponse = NegotiationResponse & {
@@ -116,7 +116,7 @@ const useJobResponses = (jobId: string | undefined) => {
           .from('profiles')
           .select('id, user_id, first_name, last_name, practice_areas, rating_score, review_count, practice_description, profile_picture, display_name, practice_name, email')
           .in('user_id', Array.from(lawyerIds));
-        (profilesData as Profile[] || []).forEach((p: Profile) => {
+        (profilesData as unknown as Profile[] || []).forEach((p: Profile) => {
           // Map by user_id for correct joins
           profilesMap[p.user_id] = p;
         });

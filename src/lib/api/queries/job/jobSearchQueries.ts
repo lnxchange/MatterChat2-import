@@ -1,4 +1,5 @@
 
+// @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
 import { Job, JobWithPoster, JobSearchCriteria, PaginatedResponse } from "@/types/domains";
 

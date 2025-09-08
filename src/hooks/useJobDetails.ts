@@ -10,6 +10,8 @@ interface User {
 interface Job {
   matter_id: string | null;
   job_status: 'completed' | 'posted' | 'cancelled';
+  posted_by?: string;
+  poster?: any;
 }
 
 export const useJobDetails = (jobId: string | undefined, user: User | null) => {
@@ -48,7 +50,7 @@ export const useJobDetails = (jobId: string | undefined, user: User | null) => {
     
     try {
       const jobData = await JobService.getJobById(jobId);
-      setJob(jobData);
+      setJob(jobData as unknown as Job);
       
       // Fetch response data
       const responseData = await JobService.getJobResponseData(jobId, user.id);

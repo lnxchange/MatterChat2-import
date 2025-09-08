@@ -8,11 +8,34 @@ import type {
   Job, 
   JobSearchCriteria, 
   PaginatedResponse, 
-  User, 
   BaseFilters,
   MatterChangeRequest,
   MatterDocument
 } from '@/types/domains';
+
+export interface User {
+  id: string;
+  email?: string;
+  user_id: string;
+  first_name?: string;
+  last_name?: string;
+  practice_name?: string;
+  phone?: string;
+  specialization_tags?: string[];
+  work_specialties?: string;
+  about_me?: string;
+  linkedin?: string;
+  website?: string;
+  address?: string;
+  preferred_communication?: string;
+  practice_description?: string;
+  abn?: string;
+  display_name?: string;
+  profile_picture?: string;
+  practice_areas?: string[];
+  rating_score?: number;
+  review_count?: number;
+}
 
 interface Matter {
   id: string;

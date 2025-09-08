@@ -28,7 +28,7 @@ export function useCurrency(): UseCurrencyReturn {
         interface CurrencySetting {
           code: string;
         }
-        const c = (data?.value as CurrencySetting)?.code || "AUD";
+        const c = (data?.value as unknown as CurrencySetting)?.code || "AUD";
         setCode(c);
       }
     } catch (e) {
