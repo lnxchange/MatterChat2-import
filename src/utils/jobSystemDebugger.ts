@@ -1,5 +1,4 @@
-// @ts-nocheck
-// Job system debugger - TODO: fix types in Phase 4
+// Job system debugger - proper types implementation
 import { supabase } from "@/integrations/supabase/client";
 import { JobResponse } from "@/types/domains/negotiation.types";
 

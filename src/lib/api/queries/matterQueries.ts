@@ -389,9 +389,9 @@ export const MatterQueries = {
       }])
       .select()
       .single();
-
+    
     if (error) throw error;
-    return data as any;
+    return data as unknown as any;
   },
 
   // Get change requests for a matter
@@ -469,7 +469,7 @@ export const MatterQueries = {
           currentUserId === matter?.responding_lawyer_id
         )
       };
-    }) as any;
+    }) as unknown as any;
   },
 
   // Submit approval for a change request
