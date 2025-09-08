@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -82,4 +82,27 @@ export function useRole(): UseRoleReturn {
     isUser: userRole === 'user',
     refreshRole: checkUserRole
   };
+}
+
+export function withRole<P extends object>(
+  WrappedComponent: React.ComponentType<P>,
+  allowedRoles: UserRole[]
+): React.FC<P> {
+  const WithRoleWrapper = (props: P) => {
+    const { hasAnyRole, isLoading, userRole } = useRole();
+
+    if (isLoading) {
+      // You can render a loading spinner here
+      return <div>Loading...</div>;
+    }
+
+    if (!userRole || !hasAnyRole(allowedRoles)) {
+      // Or a redirect, or a "not authorized" message
+      return <div>Not Authorized</div>;
+    }
+
+    return <WrappedComponent {...props} />;
+  };
+  WithRoleWrapper.displayName = `WithRole(${WrappedComponent.displayName || WrappedComponent.name || 'Component'})`;
+  return WithRoleWrapper;
 }
