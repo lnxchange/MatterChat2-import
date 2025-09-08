@@ -1,10 +1,10 @@
-// @ts-nocheck
 /**
  * Job mutations API
  * Handles job creation, updates, and status changes
  */
 
 import { supabase } from '@/integrations/supabase/client';
+import { JobInsert, JobUpdate, castToJson } from '@/lib/supabase/type-helpers';
 import type { Job, CreateJobRequest, UpdateJobRequest, UrgencyLevel, JobStatus } from '@/types/domains/job.types';
 import type { Milestone } from '@/types/domains/milestone.types';
 
@@ -20,8 +20,8 @@ export class JobMutations {
         posted_by: postedBy,
         posted_date: new Date().toISOString(),
         job_status: 'posted',
-        expense_policy: jobData.expense_policy as any
-      } as any)
+        expense_policy: castToJson(jobData.expense_policy)
+      })
       .select()
       .single();
 
@@ -38,7 +38,7 @@ export class JobMutations {
       .update({
         ...updates,
         updated_at: new Date().toISOString(),
-        expense_policy: updates.expense_policy ? updates.expense_policy as any : undefined
+        expense_policy: updates.expense_policy ? castToJson(updates.expense_policy) : undefined
       } as any)
       .eq('id', jobId)
       .eq('posted_by', userId)

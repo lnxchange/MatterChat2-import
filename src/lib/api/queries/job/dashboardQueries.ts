@@ -1,7 +1,7 @@
-// @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
 import { Job } from "@/types/domains/job.types";
 import { JobResponse } from "@/types/domains/negotiation.types";
+import { ProfileRow } from "@/lib/supabase/type-helpers";
 
 export interface DisplayProfile {
   user_id: string;
@@ -283,7 +283,7 @@ export class DashboardQueries {
         .limit(limit);
 
       if (error) throw error;
-      asPosterData = data || [];
+      asPosterData = (data || []) as any;
     }
 
     // Get all unique poster user IDs and lawyer profile IDs for batch profile fetch
@@ -454,6 +454,6 @@ export class DashboardQueries {
       response_count: responseCountMap[job.id] || 0,
       has_active_negotiations: hasActiveNegotiationsMap[job.id] || false,
       latest_responder_profile: latestResponders[job.id]
-    }));
+    })) as MyJobPosting[];
   }
 }

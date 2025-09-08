@@ -1,7 +1,7 @@
-// @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
 import { User as Profile } from "@/types/domains/user.types";
 import { JobWithPoster } from "@/types/domains/job.types";
+import { ProfileRow } from "@/lib/supabase/type-helpers";
 import type {
   MatterChangeRequest, 
   ChangeRequestWithApprovals,
@@ -369,7 +369,7 @@ export const MatterQueries = {
       .single();
 
     if (error) throw error;
-    return data;
+    return data as any;
   },
 
   // ===== CHANGE REQUEST OPERATIONS =====
@@ -384,14 +384,14 @@ export const MatterQueries = {
       .insert([{
         matter_id: input.matter_id,
         requested_by_user_id: user.id,
-        change_payload: input.change_payload,
+        change_payload: input.change_payload as any,
         status: 'proposed'
       }])
       .select()
       .single();
 
     if (error) throw error;
-    return data;
+    return data as any;
   },
 
   // Get change requests for a matter
@@ -437,7 +437,7 @@ export const MatterQueries = {
       .eq("id", matterId)
       .single();
 
-    return (requests || []).map(request => {
+    return ((requests || []) as any).map((request: any) => {
       const requesterProfile = profiles?.find(p => p.user_id === request.requested_by_user_id);
       const approvals = request.matter_change_approvals || [];
       
@@ -469,7 +469,7 @@ export const MatterQueries = {
           currentUserId === matter?.responding_lawyer_id
         )
       };
-    });
+    }) as any;
   },
 
   // Submit approval for a change request

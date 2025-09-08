@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
 import { Job, JobWithPoster } from "@/types/domains";
+import { JobRow, ProfileRow } from "@/lib/supabase/type-helpers";
 
 /**
  * Basic job query operations
@@ -40,10 +40,10 @@ export class BaseJobQueries {
         .eq('user_id', data.posted_by)
         .maybeSingle();
 
-      (data as JobWithPoster).poster = profile;
+      return { ...data, poster: profile } as unknown as JobWithPoster;
     }
 
-    return data as JobWithPoster;
+    return { ...data, poster: null } as unknown as JobWithPoster;
   }
 
   /**
@@ -80,9 +80,9 @@ export class BaseJobQueries {
         .eq('user_id', data.posted_by)
         .maybeSingle();
 
-      (data as JobWithPoster).poster = profile;
+      return { ...data, poster: profile } as unknown as JobWithPoster;
     }
 
-    return data as JobWithPoster;
+    return { ...data, poster: null } as unknown as JobWithPoster;
   }
 }

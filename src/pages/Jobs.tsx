@@ -1,6 +1,4 @@
 
-// @ts-nocheck
-
 import { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";

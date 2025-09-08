@@ -1,7 +1,7 @@
 
-// @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
 import { Job, JobWithPoster, JobSearchCriteria, PaginatedResponse } from "@/types/domains";
+import { enrichWithProfiles } from "@/lib/api/helpers/profileHelpers";
 
 /**
  * Job search and filtering operations
@@ -86,13 +86,13 @@ export class JobSearchQueries {
 
         // Attach poster profiles to jobs
         jobs.forEach(job => {
-          (job as JobWithPoster).poster = profiles?.find(p => p.user_id === job.posted_by) || null;
+          (job as any).poster = profiles?.find(p => p.user_id === job.posted_by) || null;
         });
       }
     }
 
     return {
-      data: jobs as JobWithPoster[],
+      data: jobs as unknown as JobWithPoster[],
       total: count || 0,
       page: Math.floor(offset / limit) + 1,
       limit,
@@ -127,11 +127,11 @@ export class JobSearchQueries {
 
         // Attach poster profiles to jobs
         jobs.forEach(job => {
-          (job as JobWithPoster).poster = profiles?.find(p => p.user_id === job.posted_by) || null;
+          (job as any).poster = profiles?.find(p => p.user_id === job.posted_by) || null;
         });
       }
     }
 
-    return jobs as JobWithPoster[];
+    return jobs as unknown as JobWithPoster[];
   }
 }

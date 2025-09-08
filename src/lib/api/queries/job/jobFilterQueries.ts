@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { supabase } from "@/integrations/supabase/client";
 import { Job } from "@/types/domains";
+import { JobRow } from "@/lib/supabase/type-helpers";
 
 /**
  * Specific job filtering operations
@@ -23,7 +23,7 @@ export class JobFilterQueries {
     const { data, error } = await query;
 
     if (error) throw error;
-    return data || [];
+    return (data || []) as Job[];
   }
 
   /**
@@ -41,7 +41,7 @@ export class JobFilterQueries {
       .limit(limit);
 
     if (error) throw error;
-    return data || [];
+    return (data || []) as Job[];
   }
 
   /**
@@ -62,7 +62,7 @@ export class JobFilterQueries {
     const { data, error } = await query;
 
     if (error) throw error;
-    return data || [];
+    return (data || []) as Job[];
   }
 
   /**
@@ -79,6 +79,6 @@ export class JobFilterQueries {
       .order('timeline_deadline', { ascending: true });
 
     if (error) throw error;
-    return data || [];
+    return (data || []) as Job[];
   }
 }
