@@ -14,6 +14,9 @@ import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3 } from "luci
 import Navigation from "@/components/Navigation";
 import { ProfileImage } from "@/components/ProfileImage";
 import { getDisplayName, getProfileLink } from "@/utils/displayHelpers";
+import { Job } from "@/types/domains/job.types";
+import { User as Profile } from "@/types/domains/user.types";
+import { JobResponse } from "@/types/domains/negotiation.types";
 
 const JobPosterNegotiation = () => {
   const { jobId, responseId } = useParams();
@@ -21,9 +24,9 @@ const JobPosterNegotiation = () => {
   const { user } = useAuth();
   const { toast } = useToast();
 
-  const [job, setJob] = useState<any>(null);
-  const [lawyerProfile, setLawyerProfile] = useState<any>(null);
-  const [negotiationThread, setNegotiationThread] = useState<any[]>([]);
+  const [job, setJob] = useState<Job | null>(null);
+  const [lawyerProfile, setLawyerProfile] = useState<Profile | null>(null);
+  const [negotiationThread, setNegotiationThread] = useState<JobResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [actionType, setActionType] = useState<"counter" | null>(null);
@@ -43,9 +46,9 @@ const JobPosterNegotiation = () => {
   useEffect(() => {
     if (!user || !jobId || !responseId) return;
     fetchJobAndNegotiationDetails();
-  }, [user, jobId, responseId]);
+  }, [user, jobId, responseId, fetchJobAndNegotiationDetails]);
 
-  const fetchJobAndNegotiationDetails = async () => {
+  const fetchJobAndNegotiationDetails = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -54,7 +57,7 @@ const JobPosterNegotiation = () => {
         .from("jobs")
         .select("*")
         .eq("id", jobId)
-        .single();
+        .single<Job>();
 
       if (jobError) throw jobError;
 
@@ -66,7 +69,7 @@ const JobPosterNegotiation = () => {
           profiles!inner (*)
         `)
         .eq("id", responseId)
-        .single();
+        .single<JobResponse & { profiles: Profile }>();
 
       if (responseError) throw responseError;
 
@@ -106,7 +109,7 @@ const JobPosterNegotiation = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [jobId, responseId, toast]);
 
   const handleInputChange = (field: string, value: string) => {
     setResponseData(prev => ({

@@ -22,6 +22,11 @@ import { FinancialOverview } from "@/components/dashboard/FinancialOverview";
 import { WorkflowSummary } from "@/components/dashboard/WorkflowSummary";
 import { ProfileImage } from "@/components/ProfileImage";
 import { getDisplayName } from "@/utils/displayHelpers";
+
+interface HasCount {
+  count: number | null;
+}
+
 interface Matter {
   id: string;
   job_id: string;
@@ -74,7 +79,7 @@ const Dashboard = () => {
       loadCurrentMatters();
       loadDashboardStats();
     }
-  }, [user]);
+  }, [user, loadCurrentMatters, loadDashboardStats]);
 
   const handleSearchResultSelect = (result: DashboardSearchResult) => {
     if (result.navigateTo.startsWith('/dashboard?tab=')) {
@@ -87,13 +92,14 @@ const Dashboard = () => {
     }
   };
 
-  const loadDashboardStats = async () => {
+  const loadDashboardStats = useCallback(async () => {
+    if (!user) return;
     try {
       // Get user's profile ID
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("id")
-        .eq("user_id", user!.id)
+        .eq("user_id", user.id)
         .single();
 
       if (profileError || !profile) return;
@@ -102,7 +108,7 @@ const Dashboard = () => {
       const { data: myJobs, error: myJobsError } = await supabase
         .from('jobs')
         .select('id')
-        .eq('posted_by', user!.id);
+        .eq('posted_by', user.id);
 
       if (myJobsError) return;
       const myJobIds = (myJobs || []).map(j => j.id);
@@ -111,24 +117,24 @@ const Dashboard = () => {
       const [invitationsResult, respondentNegosResult, jobPostingsResult, mattersResult, posterNegosResult, changeReqsResult, milestonesDueResult] = await Promise.allSettled([
         supabase.from('job_distributions').select('id', { count: 'exact', head: true }).eq('member_id', profile.id),
         supabase.from('job_responses').select('id', { count: 'exact', head: true }).eq('lawyer_id', profile.id).in('status', ['submitted', 'under_review']).eq('is_active', true),
-        supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('posted_by', user!.id),
-        supabase.from('matters').select('id', { count: 'exact', head: true }).or(`instructing_lawyer_id.eq.${user!.id},responding_lawyer_id.eq.${user!.id}`),
+        supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('posted_by', user.id),
+        supabase.from('matters').select('id', { count: 'exact', head: true }).or(`instructing_lawyer_id.eq.${user.id},responding_lawyer_id.eq.${user.id}`),
         // poster-side negotiations (only if user has jobs)
         myJobIds.length > 0
           ? supabase.from('job_responses').select('id', { count: 'exact', head: true }).in('job_id', myJobIds).in('status', ['submitted', 'under_review']).eq('is_active', true)
-          : Promise.resolve({ count: 0 } as any),
+          : Promise.resolve({ count: 0 }),
         // attention counts
         supabase.from('matter_change_requests').select('id', { count: 'exact', head: true }).eq('status', 'proposed'),
         supabase.from('matter_milestones').select('id', { count: 'exact', head: true }).in('status', ['pending','in_progress']).lte('due_date', new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString())
       ]);
 
-      const invitations = invitationsResult.status === 'fulfilled' ? (invitationsResult.value as any).count || 0 : 0;
-      const respondentNegos = respondentNegosResult.status === 'fulfilled' ? (respondentNegosResult.value as any).count || 0 : 0;
-      const posterNegos = posterNegosResult.status === 'fulfilled' ? (posterNegosResult.value as any).count || 0 : 0;
-      const jobPostings = jobPostingsResult.status === 'fulfilled' ? (jobPostingsResult.value as any).count || 0 : 0;
-      const matters = mattersResult.status === 'fulfilled' ? (mattersResult.value as any).count || 0 : 0;
-      const changeReqs = changeReqsResult.status === 'fulfilled' ? (changeReqsResult.value as any).count || 0 : 0;
-      const milestonesDue = milestonesDueResult.status === 'fulfilled' ? (milestonesDueResult.value as any).count || 0 : 0;
+      const invitations = invitationsResult.status === 'fulfilled' ? (invitationsResult.value as HasCount).count || 0 : 0;
+      const respondentNegos = respondentNegosResult.status === 'fulfilled' ? (respondentNegosResult.value as HasCount).count || 0 : 0;
+      const posterNegos = posterNegosResult.status === 'fulfilled' ? (posterNegosResult.value as HasCount).count || 0 : 0;
+      const jobPostings = jobPostingsResult.status === 'fulfilled' ? (jobPostingsResult.value as HasCount).count || 0 : 0;
+      const matters = mattersResult.status === 'fulfilled' ? (mattersResult.value as HasCount).count || 0 : 0;
+      const changeReqs = changeReqsResult.status === 'fulfilled' ? (changeReqsResult.value as HasCount).count || 0 : 0;
+      const milestonesDue = milestonesDueResult.status === 'fulfilled' ? (milestonesDueResult.value as HasCount).count || 0 : 0;
 
       setDashboardStats({
         invitations,
@@ -141,9 +147,10 @@ const Dashboard = () => {
     } catch (error) {
       console.error('Error loading dashboard stats:', error);
     }
-  };
+  }, [user]);
 
-  const loadCurrentMatters = async () => {
+  const loadCurrentMatters = useCallback(async () => {
+    if (!user) return;
     try {
       setMattersLoading(true);
       
@@ -151,7 +158,7 @@ const Dashboard = () => {
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("id")
-        .eq("user_id", user!.id)
+        .eq("user_id", user.id)
         .single();
 
       if (profileError) {
@@ -178,7 +185,7 @@ const Dashboard = () => {
               urgency_level
             )
           `)
-          .or(`instructing_lawyer_id.eq.${user!.id},responding_lawyer_id.eq.${user!.id}`)
+          .or(`instructing_lawyer_id.eq.${user.id},responding_lawyer_id.eq.${user.id}`)
           .eq("status", "active")
           .order("start_date", { ascending: false })
           .limit(5);
@@ -195,7 +202,7 @@ const Dashboard = () => {
 
       // Use the MatterQueries to get enriched data with counterparty profiles
       const { mattersRepo } = await import('@/lib/repos/mattersRepo');
-      const enrichedMatters = await mattersRepo.listForUser(user!.id);
+      const enrichedMatters = await mattersRepo.listForUser(user.id);
       
       const transformedMatters = enrichedMatters?.map(matter => ({
         id: matter.id,
@@ -235,7 +242,7 @@ const Dashboard = () => {
     } finally {
       setMattersLoading(false);
     }
-  };
+  }, [user, toast]);
   const refreshToken = useRealtimeSync(user?.id, loadDashboardStats);
 
   if (!user) return null;

@@ -6,15 +6,11 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-interface SecurityValidationRequest {
-  type: 'role_assignment' | 'sensitive_operation' | 'file_upload' | 'user_action';
-  data: any;
-  context?: {
-    ip_address?: string;
-    user_agent?: string;
-    session_id?: string;
-  };
-}
+type SecurityValidationRequest =
+  | { type: 'role_assignment'; data: { role: string }; context?: { ip_address?: string; user_agent?: string; session_id?: string; } }
+  | { type: 'sensitive_operation'; data: Record<string, never>; context?: { ip_address?: string; user_agent?: string; session_id?: string; } }
+  | { type: 'file_upload'; data: { filename: string; size: number; mimetype: string }; context?: { ip_address?: string; user_agent?: string; session_id?: string; } }
+  | { type: 'user_action'; data: Record<string, never>; context?: { ip_address?: string; user_agent?: string; session_id?: string; } };
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -59,7 +55,7 @@ serve(async (req) => {
 
     // Initialize security score
     let securityScore = 0;
-    let warnings: string[] = [];
+    const warnings: string[] = [];
     let isBlocked = false;
 
     // Validate based on operation type
@@ -106,7 +102,7 @@ serve(async (req) => {
         }
         break;
 
-      case 'file_upload':
+      case 'file_upload': {
         // Validate file types and sizes
         const { filename, size, mimetype } = requestData.data;
         
@@ -140,6 +136,7 @@ serve(async (req) => {
           warnings.push('Suspicious file type detected');
         }
         break;
+      }
 
       case 'user_action':
         // General user action validation

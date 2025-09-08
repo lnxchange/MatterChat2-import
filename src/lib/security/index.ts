@@ -94,13 +94,14 @@ export const sanitizeFileName = (fileName: string): string => {
   return fileName
     // Remove path traversal attempts
     .replace(/\.\./g, '')
-    .replace(/[\/\\]/g, '')
+    .replace(/[/\\]/g, '')
     // Remove potentially dangerous characters
     .replace(/[<>:"|?*]/g, '')
     // Replace spaces with underscores
     .replace(/\s+/g, '_')
     // Remove non-printable characters
-    .replace(/[\x00-\x1F\x7F]/g, '')
+    .replace(/[\u0001-\u001F\u007F]/g, '')
+    .replace(/\u0000/g, '')
     // Limit length
     .substring(0, 255);
 };
@@ -175,7 +176,7 @@ export const createRateLimiter = (limit: number, windowMs: number) => {
 // Security event logging helper
 export const logSecurityEvent = async (
   eventType: string,
-  details: any,
+  details: unknown,
   riskScore: number = 0
 ) => {
   try {

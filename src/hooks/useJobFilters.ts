@@ -39,7 +39,7 @@ export function useJobFilters(initialCriteria: JobSearchCriteria = {}) {
 
   const setUrgencyLevel = useCallback((urgency: string) => {
     updateCriteria({ 
-      urgency_level: urgency === "all" ? undefined : [urgency as any]
+      urgency_level: urgency === "all" ? undefined : [urgency as "urgent" | "high" | "medium" | "low"]
     });
   }, [updateCriteria]);
 

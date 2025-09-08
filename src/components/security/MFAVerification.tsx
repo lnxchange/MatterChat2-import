@@ -51,8 +51,9 @@ export function MFAVerification({
 
       onSuccess();
       handleClose();
-    } catch (err: any) {
-      setError(err.message || 'Invalid verification code');
+    } catch (err) {
+      const error = err as { message: string };
+      setError(error.message || 'Invalid verification code');
     } finally {
       setIsLoading(false);
     }

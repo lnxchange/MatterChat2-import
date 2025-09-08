@@ -208,7 +208,7 @@ const Profile = () => {
                      {getCollaborationBadge(profile.collaboration_interest).text}
                    </Badge>
                    {profile.verification_status && (
-                     <Badge variant={getVerificationColor(profile.verification_status) as any}>
+                     <Badge variant={getVerificationColor(profile.verification_status)}>
                        <CheckCircle className="h-3 w-3 mr-1" />
                        {profile.verification_status === 'verified' ? 'Verified' : 
                         profile.verification_status === 'pending' ? 'Pending' : 'Unverified'}

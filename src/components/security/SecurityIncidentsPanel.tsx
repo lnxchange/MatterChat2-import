@@ -48,12 +48,22 @@ export function SecurityIncidentsPanel() {
     addTimelineEntry
   } = useSecurityIncidents();
   
-  const [selectedIncident, setSelectedIncident] = useState<any>(null);
+  interface Incident {
+    id: string;
+    title: string;
+    description: string | null;
+    severity: 'low' | 'medium' | 'high' | 'critical';
+    status: 'open' | 'investigating' | 'contained' | 'resolved';
+    incident_type: string;
+    created_at: string;
+  }
+
+  const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newIncident, setNewIncident] = useState({
     title: '',
     description: '',
-    severity: 'medium' as any,
+    severity: 'medium' as 'low' | 'medium' | 'high' | 'critical',
     incident_type: ''
   });
   const [newTimelineEntry, setNewTimelineEntry] = useState('');
@@ -91,7 +101,7 @@ export function SecurityIncidentsPanel() {
   };
 
   const handleStatusChange = async (incidentId: string, newStatus: string) => {
-    const success = await updateIncidentStatus(incidentId, newStatus as any);
+    const success = await updateIncidentStatus(incidentId, newStatus as 'open' | 'investigating' | 'contained' | 'resolved');
     if (success) {
       toast({
         title: "Incident Updated",
@@ -130,7 +140,7 @@ export function SecurityIncidentsPanel() {
     }
   };
 
-  const openIncidentDialog = (incident: any) => {
+  const openIncidentDialog = (incident: Incident) => {
     setSelectedIncident(incident);
     loadIncidentTimeline(incident.id);
   };
@@ -195,7 +205,7 @@ export function SecurityIncidentsPanel() {
                     <label className="text-sm font-medium">Severity</label>
                     <Select 
                       value={newIncident.severity} 
-                      onValueChange={(value) => setNewIncident({...newIncident, severity: value as any})}
+                      onValueChange={(value) => setNewIncident({...newIncident, severity: value as 'low' | 'medium' | 'high' | 'critical'})}
                     >
                       <SelectTrigger>
                         <SelectValue />

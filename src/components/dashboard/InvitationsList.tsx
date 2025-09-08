@@ -9,6 +9,31 @@ import { DashboardQueries } from '@/lib/api/queries/job/dashboardQueries'
 import { useQuery } from '@tanstack/react-query'
 import { getDisplayName } from '@/utils/displayHelpers'
 
+interface Profile {
+  avatar_url: string;
+  first_name?: string;
+  last_name?: string;
+}
+
+interface Job {
+  job_title: string;
+  timeline_deadline: string | null;
+  payment_type: 'hourly' | 'fixed_price';
+  hourly_rate: number | null;
+  fixed_budget: number | null;
+  practice_area_required: string | null;
+}
+
+interface Invitation {
+  id: string;
+  viewed_at: string | null;
+  responded_at: string | null;
+  sent_at: string;
+  job_id: string;
+  job: Job | null;
+  poster_profile: Profile | null;
+}
+
 export function InvitationsList() {
   const { user } = useAuth()
   const { toast } = useToast()
@@ -16,13 +41,13 @@ export function InvitationsList() {
   const [sortBy, setSortBy] = useState('newest')
   const [filterStatus, setFilterStatus] = useState('all')
   
-  const { data: invitations = [], isLoading } = useQuery({
+  const { data: invitations = [], isLoading } = useQuery<Invitation[]>({
     queryKey: ['job-invitations', user?.id],
     queryFn: () => DashboardQueries.getJobInvitations(user!.id, 20),
     enabled: !!user
   })
   
-  const handleViewInvitation = async (invitation: any) => {
+  const handleViewInvitation = async (invitation: Invitation) => {
     if (!invitation.viewed_at) {
       // Mark as viewed - would implement this logic
       toast({

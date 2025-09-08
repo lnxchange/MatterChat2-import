@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
@@ -29,7 +29,7 @@ export function MFASetup({ isOpen, onClose, onComplete }: MFASetupProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const initiateMFASetup = async () => {
+  const initiateMFASetup = useCallback(async () => {
     if (!session?.access_token) {
       setError('Authentication required');
       return;
@@ -50,13 +50,14 @@ export function MFASetup({ isOpen, onClose, onComplete }: MFASetupProps) {
 
       setMfaData(data);
       setStep('verify');
-    } catch (err: any) {
-      setError(err.message || 'Failed to initiate MFA setup');
+    } catch (err) {
+      const error = err as { message: string };
+      setError(error.message || 'Failed to initiate MFA setup');
       toast({ title: "Error", description: "Failed to set up MFA", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [session?.access_token]);
 
   const verifyMFASetup = async () => {
     if (!session?.access_token || !verificationCode || verificationCode.length !== 6) {
@@ -83,8 +84,9 @@ export function MFASetup({ isOpen, onClose, onComplete }: MFASetupProps) {
       toast({ title: "Success", description: "MFA has been successfully enabled!" });
       onComplete();
       onClose();
-    } catch (err: any) {
-      setError(err.message || 'Invalid verification code');
+    } catch (err) {
+      const error = err as { message: string };
+      setError(error.message || 'Invalid verification code');
       toast({ title: "Error", description: "Verification failed", variant: "destructive" });
     } finally {
       setIsLoading(false);
@@ -95,7 +97,7 @@ export function MFASetup({ isOpen, onClose, onComplete }: MFASetupProps) {
     if (isOpen && step === 'setup') {
       initiateMFASetup();
     }
-  }, [isOpen]);
+  }, [isOpen, step, initiateMFASetup]);
 
   const handleClose = () => {
     setStep('setup');

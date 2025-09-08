@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,7 +38,7 @@ export const RetainerAgreementCard: React.FC<RetainerAgreementCardProps> = ({ jo
 
   const hasAgreement = useMemo(() => !!agreement, [agreement]);
 
-  const loadMatterAndAgreement = async () => {
+  const loadMatterAndAgreement = useCallback(async () => {
     setLoading(true);
     try {
       const { data: matter, error: matterErr } = await supabase
@@ -57,7 +57,7 @@ export const RetainerAgreementCard: React.FC<RetainerAgreementCardProps> = ({ jo
           .order("created_at", { ascending: false })
           .limit(1);
         if (aErr) throw aErr;
-        setAgreement(agreements && agreements.length > 0 ? agreements[0] as any : null);
+        setAgreement(agreements && agreements.length > 0 ? agreements[0] : null);
       } else {
         setAgreement(null);
       }
@@ -67,9 +67,9 @@ export const RetainerAgreementCard: React.FC<RetainerAgreementCardProps> = ({ jo
     } finally {
       setLoading(false);
     }
-  };
+  }, [jobId, toast]);
 
-  useEffect(() => { loadMatterAndAgreement(); }, []);
+  useEffect(() => { loadMatterAndAgreement(); }, [loadMatterAndAgreement]);
 
   const createAgreement = async () => {
     if (!matterId) {
@@ -92,7 +92,7 @@ export const RetainerAgreementCard: React.FC<RetainerAgreementCardProps> = ({ jo
       };
       const { data, error } = await supabase.from('retainer_agreements').insert(payload).select().single();
       if (error) throw error;
-      setAgreement(data as any);
+      setAgreement(data);
       toast({ title: "Retainer created" });
     } catch (err) {
       console.error("Failed to create retainer", err);
@@ -110,7 +110,7 @@ export const RetainerAgreementCard: React.FC<RetainerAgreementCardProps> = ({ jo
         .select()
         .single();
       if (error) throw error;
-      setAgreement(data as any);
+      setAgreement(data);
       toast({ title: `Retainer ${status}` });
     } catch (err) {
       console.error("Failed to update retainer", err);

@@ -12,14 +12,20 @@ import type {
   DatabaseQuery,
   RealtimeSubscription,
   RealtimeSubscriptionOptions,
-  RealtimePayload
+  RealtimePayload,
+  User
 } from '@/lib/contracts/repositories';
+import type { Database } from '@/lib/types/database.types';
 import type { Result } from '@/lib/types/result';
 import { success, failure, safeExecute } from '@/lib/types/result';
 import { createLogger } from '@/lib/utils/logger';
 import { DatabaseError, AuthenticationError, NetworkError } from '@/lib/errors';
+import { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 const logger = createLogger('SupabaseAdapter');
+
+type Tables = Database['public']['Tables'];
+type Functions = Database['public']['Functions'];
 
 /**
  * Supabase database adapter
@@ -46,10 +52,10 @@ export class SupabaseDatabaseAdapter implements DatabaseAdapter {
     return result as Result<T | null, Error>;
   }
 
-  async insert<T>(table: string, data: Partial<T>): Promise<Result<T, Error>> {
+  async insert<T extends { id: string }>(table: string, data: Partial<T>): Promise<Result<T, Error>> {
     try {
       const { data: insertedData, error } = await supabase
-        .from(table as any)
+        .from(table as keyof Tables)
         .insert(data)
         .select()
         .single();
@@ -59,7 +65,7 @@ export class SupabaseDatabaseAdapter implements DatabaseAdapter {
         return failure(new DatabaseError(error.message, 'insert', { table }));
       }
 
-      logger.debug('Database insert successful', { table, id: (insertedData as any)?.id });
+      logger.debug('Database insert successful', { table, id: insertedData?.id });
       return success(insertedData as T);
     } catch (error) {
       logger.error('Database insert exception', error as Error, { table, data });
@@ -70,7 +76,7 @@ export class SupabaseDatabaseAdapter implements DatabaseAdapter {
   async update<T>(table: string, id: string, data: Partial<T>): Promise<Result<T, Error>> {
     try {
       const { data: updatedData, error } = await supabase
-        .from(table as any)
+        .from(table as keyof Tables)
         .update(data)
         .eq('id', id)
         .select()
@@ -92,7 +98,7 @@ export class SupabaseDatabaseAdapter implements DatabaseAdapter {
   async delete(table: string, id: string): Promise<Result<boolean, Error>> {
     try {
       const { error } = await supabase
-        .from(table as any)
+        .from(table as keyof Tables)
         .delete()
         .eq('id', id);
 
@@ -109,9 +115,9 @@ export class SupabaseDatabaseAdapter implements DatabaseAdapter {
     }
   }
 
-  async rpc<T>(functionName: string, params?: Record<string, any>): Promise<Result<T, Error>> {
+  async rpc<T>(functionName: string, params?: Record<string, unknown>): Promise<Result<T, Error>> {
     try {
-      const { data, error } = await supabase.rpc(functionName as any, params);
+      const { data, error } = await supabase.rpc(functionName as keyof Functions, params);
 
       if (error) {
         logger.error('RPC call failed', error, { functionName, params });
@@ -131,7 +137,7 @@ export class SupabaseDatabaseAdapter implements DatabaseAdapter {
  * Supabase authentication adapter
  */
 export class SupabaseAuthAdapter implements AuthAdapter {
-  async getCurrentUser(): Promise<Result<any, Error>> {
+  async getCurrentUser(): Promise<Result<User | null, Error>> {
     try {
       const { data: { user }, error } = await supabase.auth.getUser();
 
@@ -148,7 +154,7 @@ export class SupabaseAuthAdapter implements AuthAdapter {
     }
   }
 
-  async signIn(email: string, password: string): Promise<Result<any, Error>> {
+  signIn(email: string, password: string): Promise<Result<User, Error>> {
     return safeExecute(async () => {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -161,11 +167,11 @@ export class SupabaseAuthAdapter implements AuthAdapter {
       }
 
       logger.info('User signed in successfully', { userId: data.user?.id });
-      return data.user;
+      return data.user as User;
     });
   }
 
-  async signUp(email: string, password: string, userData?: Record<string, any>): Promise<Result<any, Error>> {
+  signUp(email: string, password: string, userData?: Record<string, unknown>): Promise<Result<User, Error>> {
     return safeExecute(async () => {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -181,11 +187,11 @@ export class SupabaseAuthAdapter implements AuthAdapter {
       }
 
       logger.info('User signed up successfully', { userId: data.user?.id });
-      return data.user;
+      return data.user as User;
     });
   }
 
-  async signOut(): Promise<Result<void, Error>> {
+  signOut(): Promise<Result<void, Error>> {
     return safeExecute(async () => {
       const { error } = await supabase.auth.signOut();
 
@@ -198,7 +204,7 @@ export class SupabaseAuthAdapter implements AuthAdapter {
     });
   }
 
-  async resetPassword(email: string): Promise<Result<void, Error>> {
+  resetPassword(email: string): Promise<Result<void, Error>> {
     return safeExecute(async () => {
       const { error } = await supabase.auth.resetPasswordForEmail(email);
 
@@ -211,7 +217,7 @@ export class SupabaseAuthAdapter implements AuthAdapter {
     });
   }
 
-  async updatePassword(newPassword: string): Promise<Result<void, Error>> {
+  updatePassword(newPassword: string): Promise<Result<void, Error>> {
     return safeExecute(async () => {
       const { error } = await supabase.auth.updateUser({
         password: newPassword
@@ -231,7 +237,7 @@ export class SupabaseAuthAdapter implements AuthAdapter {
  * Supabase storage adapter
  */
 export class SupabaseStorageAdapter implements StorageAdapter {
-  async upload(bucket: string, path: string, file: File): Promise<Result<string, Error>> {
+  upload(bucket: string, path: string, file: File): Promise<Result<string, Error>> {
     return safeExecute(async () => {
       const { data, error } = await supabase.storage
         .from(bucket)
@@ -247,7 +253,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     });
   }
 
-  async download(bucket: string, path: string): Promise<Result<Blob, Error>> {
+  download(bucket: string, path: string): Promise<Result<Blob, Error>> {
     return safeExecute(async () => {
       const { data, error } = await supabase.storage
         .from(bucket)
@@ -263,7 +269,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     });
   }
 
-  async delete(bucket: string, path: string): Promise<Result<void, Error>> {
+  delete(bucket: string, path: string): Promise<Result<void, Error>> {
     return safeExecute(async () => {
       const { error } = await supabase.storage
         .from(bucket)
@@ -286,7 +292,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     return data.publicUrl;
   }
 
-  async createSignedUrl(bucket: string, path: string, expiresIn = 3600): Promise<Result<string, Error>> {
+  createSignedUrl(bucket: string, path: string, expiresIn = 3600): Promise<Result<string, Error>> {
     return safeExecute(async () => {
       const { data, error } = await supabase.storage
         .from(bucket)
@@ -307,7 +313,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
  * Supabase realtime adapter
  */
 export class SupabaseRealtimeAdapter implements RealtimeAdapter {
-  private subscriptions = new Map<string, any>();
+  private subscriptions = new Map<string, RealtimeChannel>();
 
   subscribe<T>(
     table: string,
@@ -325,12 +331,12 @@ export class SupabaseRealtimeAdapter implements RealtimeAdapter {
         table,
         filter: options.filter
       },
-      (payload: any) => {
+      (payload: RealtimePostgresChangesPayload<{ [key: string]: unknown }>) => {
         logger.debug('Realtime event received', { table, event: payload.eventType });
         callback({
           eventType: payload.eventType,
-          new: payload.new,
-          old: payload.old,
+          new: payload.new as T,
+          old: payload.old as T,
           schema: payload.schema,
           table: payload.table
         });

@@ -16,6 +16,12 @@ interface SendRequestBody {
   message_template?: string; // supports {first_name}
 }
 
+interface Preview {
+  member_id: string;
+  phone: string;
+  message: string;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -80,7 +86,7 @@ serve(async (req) => {
     const nowIso = new Date().toISOString();
 
     let queued = 0;
-    let previews: any[] = [];
+    const previews: Preview[] = [];
 
     for (const m of members ?? []) {
       const msg = template.replace("{first_name}", m.first_name ?? "there");
@@ -117,9 +123,10 @@ serve(async (req) => {
       }),
       { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
-  } catch (e: any) {
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : "Unknown error";
     console.error("capacity-sms-send error", e);
-    return new Response(JSON.stringify({ error: e?.message ?? "Unknown error" }), {
+    return new Response(JSON.stringify({ error: message }), {
       status: 500,
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });

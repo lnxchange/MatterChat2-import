@@ -21,7 +21,7 @@ export const DraftsPanel: React.FC<DraftsPanelProps> = ({ matterId }) => {
 
   const groups = useMemo(() => {
     const map = new Map<string, MatterDocument[]>();
-    drafts.forEach((d: any) => {
+    drafts.forEach((d) => {
       const key = d.parent_document_id || d.id; // group by parent if present
       const arr = map.get(key) || [];
       arr.push(d as MatterDocument);
@@ -113,7 +113,7 @@ export const DraftsPanel: React.FC<DraftsPanelProps> = ({ matterId }) => {
                             {new Date(v.uploaded_at).toLocaleString()} • {(v.profiles?.first_name || '')} {(v.profiles?.last_name || '')} • {(v.file_size ? Math.round(v.file_size/1024) + ' KB' : '')}
                           </div>
                         </div>
-                        <Button size="sm" variant="ghost" onClick={() => downloadDocument(v as any)} aria-label={`Download ${v.file_name}`}>
+                        <Button size="sm" variant="ghost" onClick={() => downloadDocument(v)} aria-label={`Download ${v.file_name}`}>
                           <Download className="w-4 h-4" />
                         </Button>
                       </div>

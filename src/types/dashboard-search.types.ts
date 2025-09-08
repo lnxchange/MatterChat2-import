@@ -5,7 +5,7 @@ export interface DashboardSearchResult {
   description?: string;
   context: string; // Additional relevant info
   navigateTo: string; // URL or tab to navigate to
-  metadata: any; // Entity-specific data
+  metadata: unknown; // Entity-specific data
   relevanceScore: number; // Calculated relevance score
   urgency?: string; // For invitations/negotiations that need immediate attention
   matchedFields?: string[]; // Which fields matched the search

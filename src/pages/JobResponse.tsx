@@ -13,6 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3 } from "lucide-react";
 
 import { acceptJobAsIs } from "@/utils/jobResponseActions";
+import { Job } from "@/types/domains/job.types";
+import { User as Profile } from "@/types/domains/user.types";
 
 const JobResponse = () => {
   const { jobId } = useParams();
@@ -20,9 +22,9 @@ const JobResponse = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   
-  const [job, setJob] = useState<any>(null);
-  const [jobPoster, setJobPoster] = useState<any>(null);
-  const [profile, setProfile] = useState<any>(null);
+  const [job, setJob] = useState<Job | null>(null);
+  const [jobPoster, setJobPoster] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [actionType, setActionType] = useState<"accept" | "counter" | null>("counter"); // Default to counter
@@ -42,9 +44,10 @@ const JobResponse = () => {
   useEffect(() => {
     if (!user || !jobId) return;
     fetchJobDetails();
-  }, [user, jobId]);
+  }, [user, jobId, fetchJobDetails]);
 
-  const fetchJobDetails = async () => {
+  const fetchJobDetails = useCallback(async () => {
+    if (!user || !jobId) return;
     try {
       // Fetch job data with milestones
       const { data: jobData, error: jobError } = await supabase
@@ -90,7 +93,7 @@ const JobResponse = () => {
       const { data: profileData, error: profileError } = await supabase
         .from("profiles")
         .select("*")
-        .eq("user_id", user?.id)
+        .eq("user_id", user.id)
         .maybeSingle();
 
       if (profileError) throw profileError;
@@ -122,7 +125,7 @@ const JobResponse = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, jobId, navigate, toast]);
 
   const handleInputChange = (field: string, value: string) => {
     setResponseData(prev => ({

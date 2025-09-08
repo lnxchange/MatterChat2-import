@@ -19,7 +19,7 @@ export interface PerformanceEntry {
   duration: number;
   success: boolean;
   error?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 class PerformanceMonitor {
@@ -143,7 +143,7 @@ export class PerformanceTimer {
   /**
    * End timing and record the result
    */
-  end(success = true, error?: string, metadata?: Record<string, any>): number {
+  end(success = true, error?: string, metadata?: Record<string, unknown>): number {
     const duration = performance.now() - this.startTime;
     
     this.monitor.recordEntry({
@@ -168,7 +168,7 @@ export class PerformanceTimer {
 /**
  * Repository operation decorator with performance monitoring
  */
-export function withMonitoring<T extends any[], R>(
+export function withMonitoring<T extends unknown[], R>(
   operationName: string,
   fn: (...args: T) => Promise<R>
 ) {
@@ -193,6 +193,7 @@ export function recordMemoryUsage(): void {
   if (!isFeatureEnabled('enablePerformanceMonitoring')) return;
   
   if ('memory' in performance) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const memory = (performance as any).memory;
     monitor.recordMetric({
       name: 'memory.used',

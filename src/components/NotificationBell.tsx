@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Bell, Check } from "lucide-react";
+import { RealtimeChannel } from "@supabase/supabase-js";
 
 interface Notification {
   id: string;
@@ -26,16 +27,49 @@ const NotificationBell = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    if (!user?.id) return;
-    
-    fetchNotifications();
-  }, [user?.id]);
+  const getUserProfileId = useCallback(async () => {
+    if (!user) return null;
+    const { data } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    return data?.id;
+  }, [user]);
+
+  const fetchNotifications = useCallback(async () => {
+    try {
+      const profileId = await getUserProfileId();
+      if (!profileId) return;
+
+      // Fetch notifications for both profile ID and auth user ID to handle mixed ID types
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .in('user_id', [profileId, user.id])
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      if (error) throw error;
+
+      setNotifications(data || []);
+      const unread = data?.filter(n => !n.read_at).length || 0;
+      setUnreadCount(unread);
+    } catch (error) {
+      console.error('Error fetching notifications:', error);
+    }
+  }, [user, getUserProfileId]);
 
   useEffect(() => {
     if (!user?.id) return;
     
-    let channel: any = null;
+    fetchNotifications();
+  }, [user?.id, fetchNotifications]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    
+    let channel: RealtimeChannel | null = null;
     
     const setupRealtimeSubscription = async () => {
       const profileId = await getUserProfileId();
@@ -78,40 +112,7 @@ const NotificationBell = () => {
         supabase.removeChannel(channel);
       }
     };
-  }, [user?.id]);
-
-  const getUserProfileId = async () => {
-    if (!user) return null;
-    const { data } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    return data?.id;
-  };
-
-  const fetchNotifications = async () => {
-    try {
-      const profileId = await getUserProfileId();
-      if (!profileId) return;
-
-      // Fetch notifications for both profile ID and auth user ID to handle mixed ID types
-      const { data, error } = await supabase
-        .from('notifications')
-        .select('*')
-        .in('user_id', [profileId, user.id])
-        .order('created_at', { ascending: false })
-        .limit(20);
-
-      if (error) throw error;
-
-      setNotifications(data || []);
-      const unread = data?.filter(n => !n.read_at).length || 0;
-      setUnreadCount(unread);
-    } catch (error) {
-      console.error('Error fetching notifications:', error);
-    }
-  };
+  }, [user?.id, fetchNotifications, getUserProfileId]);
 
   const markAsRead = async (notificationId: string) => {
     try {

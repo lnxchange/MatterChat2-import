@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { CreateJobRequest, Job } from "@/types/domains";
-import { Milestone, JobExpense } from "@/types/domains/milestone.types";
+import { Milestone, JobExpense, ExpensePolicy } from "@/types/domains/milestone.types";
 import { generateMilestonesForStrategy, prepareMilestonesForDatabase } from "@/utils/milestoneGenerator";
 import { BaseJobQueries } from "@/lib/api/queries/job/baseJobQueries";
 
@@ -86,7 +86,7 @@ export class JobService {
     jobData: CreateJobRequest & {
       milestones?: Milestone[];
       expenses?: JobExpense[];
-      expense_policy?: any;
+      expense_policy?: ExpensePolicy;
       estimated_expenses?: number;
     },
     postedBy: string
@@ -108,7 +108,7 @@ export class JobService {
 
     if (jobError) throw jobError;
 
-    const result: { job: Job; milestones?: any[]; expenses?: any[] } = { job };
+    const result: { job: Job; milestones?: Milestone[]; expenses?: JobExpense[] } = { job };
 
     // Generate milestones for fixed-price jobs
     if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {
@@ -172,7 +172,7 @@ export class JobService {
     return data;
   }
 
-  private static async createJobMilestones(jobId: string, milestones: Milestone[]) {
+  private static async createJobMilestones(jobId: string, milestones: Milestone[]): Promise<Milestone[]> {
     const milestonesData = prepareMilestonesForDatabase(jobId, milestones);
 
     const { data, error } = await supabase
@@ -181,10 +181,10 @@ export class JobService {
       .select();
 
     if (error) throw error;
-    return data;
+    return data as Milestone[];
   }
 
-  private static async createJobExpenses(jobId: string, expenses: JobExpense[]) {
+  private static async createJobExpenses(jobId: string, expenses: JobExpense[]): Promise<JobExpense[]> {
     const expensesData = expenses.map(expense => ({
       job_id: jobId,
       expense_type: expense.expense_type,
@@ -200,6 +200,6 @@ export class JobService {
       .select();
 
     if (error) throw error;
-    return data;
+    return data as JobExpense[];
   }
 }

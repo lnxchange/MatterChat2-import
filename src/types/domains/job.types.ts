@@ -118,8 +118,10 @@ export interface JobWithPoster extends Job {
   };
 }
 
+import { JobResponse } from "./negotiation.types";
+
 export interface JobWithResponses extends Job {
-  responses: any[]; // Will be properly typed when importing negotiation types
+  responses: JobResponse[];
   responseCount: number;
 }
 

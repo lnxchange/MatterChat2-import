@@ -30,7 +30,7 @@ export type ApprovalDecision = 'approved' | 'rejected';
 // Change Payload Types
 export interface ChangePayload {
   type: MatterChangeType;
-  changes: Record<string, any>;
+  changes: Record<string, unknown>;
   reason: string;
   impact_description?: string;
 }
@@ -98,8 +98,8 @@ export interface ApproveChangeRequestInput {
 // Visual Diff Types
 export interface ChangeDiff {
   field: string;
-  old_value: any;
-  new_value: any;
+  old_value: unknown;
+  new_value: unknown;
   change_type: 'added' | 'removed' | 'modified';
   display_name: string;
 }
@@ -108,7 +108,7 @@ export interface MilestoneChangeDiff {
   operation: 'insert' | 'update' | 'delete';
   milestone_id?: string;
   title: string;
-  old_data?: any;
-  new_data?: any;
+  old_data?: unknown;
+  new_data?: unknown;
   changes?: ChangeDiff[];
 }

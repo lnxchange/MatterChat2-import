@@ -82,7 +82,7 @@ export const DocumentManager: React.FC<DocumentManagerProps> = ({ matterId, view
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [matterId]);
+  }, [matterId, queryClient]);
 
 useEffect(() => {
   if (!selectedId && emails.length > 0) {
@@ -177,8 +177,9 @@ useEffect(() => {
       toast({ title: 'Deleted', description: 'Document removed successfully.' });
       if (selectedId && targetIds.includes(selectedId)) setSelectedId(null);
       await refetchDocs();
-    } catch (e: any) {
-      toast({ title: 'Delete failed', description: e.message || 'Unable to delete document.', variant: 'destructive' });
+    } catch (e) {
+      const error = e as { message: string };
+      toast({ title: 'Delete failed', description: error.message || 'Unable to delete document.', variant: 'destructive' });
     }
   };
 
@@ -202,14 +203,15 @@ useEffect(() => {
       if (error) throw error;
       toast({ title: 'Re-parse requested', description: 'Email metadata parsing started.' });
       await refetchDocs();
-    } catch (e: any) {
+    } catch (e) {
       setParsingDocuments(prev => {
         const updated = new Set(prev);
         updated.delete(emailId);
         return updated;
       });
       
-      const msg = (e && (e.message || e.error?.message)) || 'Unable to trigger parsing.';
+      const error = e as { message?: string; error?: { message?: string } };
+      const msg = (error && (error.message || error.error?.message)) || 'Unable to trigger parsing.';
       const extra = typeof msg === 'string' && msg.toLowerCase().includes('non-2xx')
         ? ' Ensure the file is .eml or .msg and under 50MB.'
         : '';

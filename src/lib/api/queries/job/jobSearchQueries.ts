@@ -1,6 +1,6 @@
 
 import { supabase } from "@/integrations/supabase/client";
-import { Job, JobSearchCriteria, PaginatedResponse } from "@/types/domains";
+import { Job, JobWithPoster, JobSearchCriteria, PaginatedResponse } from "@/types/domains";
 
 /**
  * Job search and filtering operations
@@ -9,7 +9,7 @@ export class JobSearchQueries {
   /**
    * Get all jobs with optional filters
    */
-  static async getJobs(criteria?: JobSearchCriteria): Promise<PaginatedResponse<Job>> {
+  static async getJobs(criteria?: JobSearchCriteria): Promise<PaginatedResponse<JobWithPoster>> {
     let query = supabase
       .from('jobs')
       .select('*', { count: 'exact' });
@@ -85,13 +85,13 @@ export class JobSearchQueries {
 
         // Attach poster profiles to jobs
         jobs.forEach(job => {
-          (job as any).poster = profiles?.find(p => p.user_id === job.posted_by) || null;
+          (job as JobWithPoster).poster = profiles?.find(p => p.user_id === job.posted_by) || null;
         });
       }
     }
 
     return {
-      data: jobs,
+      data: jobs as JobWithPoster[],
       total: count || 0,
       page: Math.floor(offset / limit) + 1,
       limit,
@@ -102,7 +102,7 @@ export class JobSearchQueries {
   /**
    * Search jobs with full-text search
    */
-  static async searchJobs(searchTerm: string, limit: number = 20): Promise<Job[]> {
+  static async searchJobs(searchTerm: string, limit: number = 20): Promise<JobWithPoster[]> {
     const { data, error } = await supabase
       .from('jobs')
       .select('*')
@@ -126,11 +126,11 @@ export class JobSearchQueries {
 
         // Attach poster profiles to jobs
         jobs.forEach(job => {
-          (job as any).poster = profiles?.find(p => p.user_id === job.posted_by) || null;
+          (job as JobWithPoster).poster = profiles?.find(p => p.user_id === job.posted_by) || null;
         });
       }
     }
 
-    return jobs;
+    return jobs as JobWithPoster[];
   }
 }

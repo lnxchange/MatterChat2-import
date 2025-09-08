@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -47,7 +47,7 @@ const visibleMilestones = useMemo(
   [showMilestoneClientPaidOnly, milestones]
 );
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       // Load timesheets awaiting submission/approval tied to this job
@@ -69,15 +69,16 @@ const visibleMilestones = useMemo(
         .order("due_date", { ascending: true });
       if (msError) throw msError;
       setMilestones(msData || []);
-    } catch (err: any) {
-      console.error("Failed to load approvals data", err);
-      toast({ title: "Error", description: err.message || "Failed to load approvals", variant: "destructive" });
+    } catch (err) {
+      const error = err as { message: string };
+      console.error("Failed to load approvals data", error);
+      toast({ title: "Error", description: error.message || "Failed to load approvals", variant: "destructive" });
     } finally {
       setLoading(false);
     }
-  };
+  }, [jobId, toast]);
 
-  useEffect(() => { fetchData(); }, [jobId]);
+  useEffect(() => { fetchData(); }, [jobId, fetchData]);
 
   const submitTimesheet = async (id: string) => {
     try {
@@ -85,9 +86,10 @@ const visibleMilestones = useMemo(
       if (error) throw error;
       toast({ title: "Timesheet submitted" });
       await fetchData();
-    } catch (err: any) {
-      console.error(err);
-      toast({ title: "Submit failed", description: err.message, variant: "destructive" });
+    } catch (err) {
+      const error = err as { message: string };
+      console.error(error);
+      toast({ title: "Submit failed", description: error.message, variant: "destructive" });
     }
   };
 
@@ -97,9 +99,10 @@ const visibleMilestones = useMemo(
       if (error) throw error;
       toast({ title: "Timesheet approved" });
       await fetchData();
-    } catch (err: any) {
-      console.error(err);
-      toast({ title: "Approval failed", description: err.message, variant: "destructive" });
+    } catch (err) {
+      const error = err as { message: string };
+      console.error(error);
+      toast({ title: "Approval failed", description: error.message, variant: "destructive" });
     }
   };
 
@@ -107,14 +110,15 @@ const visibleMilestones = useMemo(
     try {
       const { error } = await supabase
         .from("timesheets")
-        .update({ client_payment_confirmed_at: new Date().toISOString() } as any)
+        .update({ client_payment_confirmed_at: new Date().toISOString() })
         .eq("id", id);
       if (error) throw error;
       toast({ title: "Client payment confirmed" });
       await fetchData();
-    } catch (err: any) {
-      console.error(err);
-      toast({ title: "Update failed", description: err.message, variant: "destructive" });
+    } catch (err) {
+      const error = err as { message: string };
+      console.error(error);
+      toast({ title: "Update failed", description: error.message, variant: "destructive" });
     }
   };
 
@@ -124,9 +128,10 @@ const visibleMilestones = useMemo(
       if (error) throw error;
       toast({ title: "Milestone approved" });
       await fetchData();
-    } catch (err: any) {
-      console.error(err);
-      toast({ title: "Approval failed", description: err.message, variant: "destructive" });
+    } catch (err) {
+      const error = err as { message: string };
+      console.error(error);
+      toast({ title: "Approval failed", description: error.message, variant: "destructive" });
     }
   };
 
@@ -136,9 +141,10 @@ const visibleMilestones = useMemo(
       if (error) throw error;
       toast({ title: "Milestone rejected" });
       await fetchData();
-    } catch (err: any) {
-      console.error(err);
-      toast({ title: "Rejection failed", description: err.message, variant: "destructive" });
+    } catch (err) {
+      const error = err as { message: string };
+      console.error(error);
+      toast({ title: "Rejection failed", description: error.message, variant: "destructive" });
     }
   };
 
@@ -146,14 +152,15 @@ const confirmClientPaidMilestone = async (id: string) => {
   try {
     const { error } = await supabase
       .from("matter_milestones")
-      .update({ client_payment_confirmed_at: new Date().toISOString() } as any)
+      .update({ client_payment_confirmed_at: new Date().toISOString() })
       .eq("id", id);
     if (error) throw error;
     toast({ title: "Client payment confirmed" });
     await fetchData();
-  } catch (err: any) {
-    console.error(err);
-    toast({ title: "Update failed", description: err.message, variant: "destructive" });
+  } catch (err) {
+    const error = err as { message: string };
+    console.error(error);
+    toast({ title: "Update failed", description: error.message, variant: "destructive" });
   }
 };
 

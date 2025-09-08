@@ -8,7 +8,7 @@ export class AppError extends Error {
     message: string,
     public code: string,
     public statusCode: number = 500,
-    public context?: Record<string, any>
+    public context?: Record<string, unknown>
   ) {
     super(message);
     this.name = 'AppError';
@@ -16,28 +16,28 @@ export class AppError extends Error {
 }
 
 export class ValidationError extends AppError {
-  constructor(message: string, field?: string, context?: Record<string, any>) {
+  constructor(message: string, field?: string, context?: Record<string, unknown>) {
     super(message, 'VALIDATION_ERROR', 400, { field, ...context });
     this.name = 'ValidationError';
   }
 }
 
 export class AuthenticationError extends AppError {
-  constructor(message: string = 'Authentication required', context?: Record<string, any>) {
+  constructor(message: string = 'Authentication required', context?: Record<string, unknown>) {
     super(message, 'AUTHENTICATION_ERROR', 401, context);
     this.name = 'AuthenticationError';
   }
 }
 
 export class AuthorizationError extends AppError {
-  constructor(message: string = 'Permission denied', context?: Record<string, any>) {
+  constructor(message: string = 'Permission denied', context?: Record<string, unknown>) {
     super(message, 'AUTHORIZATION_ERROR', 403, context);
     this.name = 'AuthorizationError';
   }
 }
 
 export class NotFoundError extends AppError {
-  constructor(resource: string, id?: string, context?: Record<string, any>) {
+  constructor(resource: string, id?: string, context?: Record<string, unknown>) {
     const message = id ? `${resource} with id '${id}' not found` : `${resource} not found`;
     super(message, 'NOT_FOUND_ERROR', 404, { resource, id, ...context });
     this.name = 'NotFoundError';
@@ -45,14 +45,14 @@ export class NotFoundError extends AppError {
 }
 
 export class NetworkError extends AppError {
-  constructor(message: string = 'Network request failed', context?: Record<string, any>) {
+  constructor(message: string = 'Network request failed', context?: Record<string, unknown>) {
     super(message, 'NETWORK_ERROR', 0, context);
     this.name = 'NetworkError';
   }
 }
 
 export class DatabaseError extends AppError {
-  constructor(message: string, operation?: string, context?: Record<string, any>) {
+  constructor(message: string, operation?: string, context?: Record<string, unknown>) {
     super(message, 'DATABASE_ERROR', 500, { operation, ...context });
     this.name = 'DatabaseError';
   }
@@ -171,7 +171,7 @@ export function getErrorCode(error: unknown): string {
 /**
  * Formats error for logging
  */
-export function formatErrorForLogging(error: unknown): Record<string, any> {
+export function formatErrorForLogging(error: unknown): Record<string, unknown> {
   const normalizedError = normalizeError(error);
   
   return {

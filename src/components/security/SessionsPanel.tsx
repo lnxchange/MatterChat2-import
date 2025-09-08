@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ interface UserSessionRow {
   session_label: string | null;
   user_agent: string | null;
   ip_address: string | null;
-  device_info: any;
+  device_info: Record<string, unknown> | null;
   created_at: string;
   last_active_at: string;
   is_active: boolean;
@@ -27,29 +27,30 @@ export function SessionsPanel() {
   const [loading, setLoading] = useState<boolean>(true);
   const [revoking, setRevoking] = useState<string | null>(null);
 
-  const loadSessions = async () => {
+  const loadSessions = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("user_sessions")
         .select("*")
         .eq("user_id", user.id)
         .order("last_active_at", { ascending: false });
 
       if (error) throw error;
-      setSessions((data as any) || []);
-    } catch (e: any) {
-      console.error("Failed to load sessions", e);
+      setSessions(data || []);
+    } catch (e) {
+      const error = e as { message: string };
+      console.error("Failed to load sessions", error);
       toast({
         title: "Could not load sessions",
-        description: e?.message || "Please try again.",
+        description: error?.message || "Please try again.",
         variant: "destructive",
       });
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, toast]);
 
   const revokeSession = async (sessionId: string) => {
     setRevoking(sessionId);
@@ -62,9 +63,10 @@ export function SessionsPanel() {
       if (error) throw error;
       toast({ title: "Session revoked" });
       await loadSessions();
-    } catch (e: any) {
-      console.error("Failed to revoke session", e);
-      toast({ title: "Revoke failed", description: e?.message || "", variant: "destructive" });
+    } catch (e) {
+      const error = e as { message: string };
+      console.error("Failed to revoke session", error);
+      toast({ title: "Revoke failed", description: error?.message || "", variant: "destructive" });
     } finally {
       setRevoking(null);
     }
@@ -82,9 +84,10 @@ export function SessionsPanel() {
       if (error) throw error;
       toast({ title: "Other sessions revoked" });
       await loadSessions();
-    } catch (e: any) {
-      console.error("Failed to revoke other sessions", e);
-      toast({ title: "Action failed", description: e?.message || "", variant: "destructive" });
+    } catch (e) {
+      const error = e as { message: string };
+      console.error("Failed to revoke other sessions", error);
+      toast({ title: "Action failed", description: error?.message || "", variant: "destructive" });
     }
   };
 
@@ -98,7 +101,7 @@ export function SessionsPanel() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user?.id]);
+  }, [user?.id, loadSessions]);
 
   return (
     <Card>

@@ -18,8 +18,8 @@ export const MatterDocumentsFeed: React.FC<MatterDocumentsFeedProps> = ({ matter
 
   const items = useMemo(() => {
     const combined: Array<MatterDocument & { __category: 'correspondence' | 'drafts' }> = [
-      ...correspondence.map((d: any) => ({ ...(d as MatterDocument), __category: 'correspondence' as const })),
-      ...drafts.map((d: any) => ({ ...(d as MatterDocument), __category: 'drafts' as const })),
+      ...correspondence.map((d) => ({ ...(d as MatterDocument), __category: 'correspondence' as const })),
+      ...drafts.map((d) => ({ ...(d as MatterDocument), __category: 'drafts' as const })),
     ];
     return combined
       .sort((a, b) => new Date(b.uploaded_at).getTime() - new Date(a.uploaded_at).getTime())

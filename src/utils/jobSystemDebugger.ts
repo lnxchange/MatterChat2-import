@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { JobResponse } from "@/types/domains/negotiation.types";
 
 /**
  * Debug utilities for the job system
@@ -51,7 +52,7 @@ export class JobSystemDebugger {
           if (!acc[r.lawyer_id]) acc[r.lawyer_id] = [];
           acc[r.lawyer_id].push(r);
           return acc;
-        }, {} as Record<string, any[]>);
+        }, {} as Record<string, JobResponse[]>);
 
         Object.entries(responsesByLawyer).forEach(([lawyerId, lawyerResponses]) => {
           if (lawyerResponses.length > 1) {

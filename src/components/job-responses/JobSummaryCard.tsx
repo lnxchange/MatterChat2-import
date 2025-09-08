@@ -3,8 +3,27 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link } from "react-router-dom";
 
+interface Poster {
+  profile_picture: string;
+  first_name: string;
+  last_name: string;
+  practice_name: string | null;
+}
+
+interface Job {
+  job_title: string;
+  posted_by: string;
+  poster: Poster | null;
+  practice_area_required: string;
+  urgency_level: 'urgent' | 'high' | 'standard';
+  payment_type: 'hourly' | 'fixed_price' | 'open_to_offer';
+  hourly_rate: number | null;
+  fixed_budget: number | null;
+  payment_terms: string | null;
+}
+
 interface JobSummaryCardProps {
-  job: any;
+  job: Job;
   responseCount: number;
 }
 

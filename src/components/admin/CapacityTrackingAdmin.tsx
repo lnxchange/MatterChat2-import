@@ -26,6 +26,7 @@ export function CapacityTrackingAdmin() {
   const loadStats = async () => {
     try {
       // Count opted-in members
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { count: c1, error: e1 } = await (supabase as any)
         .from("profiles")
         .select("id", { count: "exact", head: true })
@@ -35,6 +36,7 @@ export function CapacityTrackingAdmin() {
       setOptedInCount(c1 ?? 0);
 
       // Count eligible (never sent OR last sent < sinceISO)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { count: c2, error: e2 } = await (supabase as any)
         .from("profiles")
         .select("id", { count: "exact", head: true })
@@ -43,9 +45,10 @@ export function CapacityTrackingAdmin() {
         .or(`capacity_last_sms_sent.is.null,capacity_last_sms_sent.lt.${sinceISO}`);
       if (e2) throw e2;
       setEligibleCount(c2 ?? 0);
-    } catch (err: any) {
+    } catch (err) {
       console.error("loadStats error", err);
-      toast({ title: "Error", description: err.message || "Failed to load capacity stats", variant: "destructive" });
+      const error = err as { message: string };
+      toast({ title: "Error", description: error.message || "Failed to load capacity stats", variant: "destructive" });
     }
   };
 
@@ -77,9 +80,10 @@ export function CapacityTrackingAdmin() {
           : `Queued ${data?.queued ?? 0} messages (targeted ${data?.targeted ?? 0})`
       });
       await loadStats();
-    } catch (err: any) {
+    } catch (err) {
       console.error("invokeSend error", err);
-      toast({ title: "Error", description: err?.message || "Failed to send capacity messages", variant: "destructive" });
+      const error = err as { message: string };
+      toast({ title: "Error", description: error?.message || "Failed to send capacity messages", variant: "destructive" });
     } finally {
       setLoading(false);
     }

@@ -28,7 +28,7 @@ export const useCreateLegalDraft = () => {
       summary?: string | null;
       change_notes?: string | null;
       effective_at: string;
-    }) => legalQueries.createDraft(doc as any),
+    }) => legalQueries.createDraft(doc),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ["legal"] });
     },

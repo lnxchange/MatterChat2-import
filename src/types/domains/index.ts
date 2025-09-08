@@ -25,7 +25,7 @@ export interface SearchResult<T> {
   results: T[];
   total_count: number;
   query: string;
-  filters_applied: Record<string, any>;
+  filters_applied: Record<string, unknown>;
   execution_time_ms: number;
 }
 
@@ -70,6 +70,6 @@ export interface DomainEvent {
   entity_type: 'job' | 'response' | 'message' | 'user';
   entity_id: string;
   user_id: string;
-  data: Record<string, any>;
+  data: Record<string, unknown>;
   timestamp: string;
 }

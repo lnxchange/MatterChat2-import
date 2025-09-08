@@ -15,6 +15,8 @@ import { ArrowLeft, Send, DollarSign, Clock, Calendar, Check, Edit3, AlertCircle
 import { ProfileImage } from "@/components/ProfileImage";
 import { getDisplayName, getProfileLink } from "@/utils/displayHelpers";
 import { acceptJobAsIs } from "@/utils/jobResponseActions";
+import { Job } from "@/types/domains/job.types";
+import { User as Profile } from "@/types/domains/user.types";
 
 const JobNegotiation = () => {
   const { jobId, responseId } = useParams();
@@ -22,8 +24,8 @@ const JobNegotiation = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   
-  const [job, setJob] = useState<any>(null);
-  const [profile, setProfile] = useState<any>(null);
+  const [job, setJob] = useState<Job | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [actionType, setActionType] = useState<"accept" | "counter" | null>(null);
@@ -43,9 +45,9 @@ const JobNegotiation = () => {
   useEffect(() => {
     if (!user || !jobId || !responseId) return;
     fetchJobAndResponseDetails();
-  }, [user, jobId, responseId]);
+  }, [user, jobId, responseId, fetchJobAndResponseDetails]);
 
-  const fetchJobAndResponseDetails = async () => {
+  const fetchJobAndResponseDetails = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -147,7 +149,7 @@ const JobNegotiation = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [jobId, responseId, navigate, toast]);
 
   const handleInputChange = (field: string, value: string) => {
     setResponseData(prev => ({

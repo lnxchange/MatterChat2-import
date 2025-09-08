@@ -22,6 +22,9 @@ import { MessageService } from "@/services/messageService";
 import { MatterDocumentsSection } from "@/components/documents/MatterDocumentsSection";
 import { MatterDocumentsFeed } from "@/components/documents/MatterDocumentsFeed";
 import { getDisplayName, getProfileLink } from "@/utils/displayHelpers";
+import { Job } from "@/types/domains/job.types";
+import { User as Profile } from "@/types/domains/user.types";
+import { ChangeRequestWithApprovals } from "@/types/domains/matter-change.types";
 
 interface MatterData {
   id: string;
@@ -30,31 +33,7 @@ interface MatterData {
   status: string;
   start_date: string;
   last_activity_at: string;
-  jobs: {
-    id: string;
-    job_title: string;
-    job_description: string;
-    practice_area_required: string;
-    payment_type: string;
-    hourly_rate?: number;
-    fixed_budget?: number;
-    payment_terms?: string;
-    urgency_level: string;
-    confidentiality_level: string;
-    timeline_deadline?: string;
-    estimated_hours?: number;
-    matter_complexity: string;
-    milestones: Array<{
-      id: string;
-      title: string;
-      description: string | null;
-      amount: number;
-      due_date: string | null;
-      order_index: number;
-      milestone_type: string;
-      status: string;
-    }>;
-  };
+  jobs: Job & { poster?: Profile };
   matter_participants: Array<{
     id: string;
     role: string;
@@ -116,10 +95,10 @@ const MatterDetails = () => {
   const [documentsLoading, setDocumentsLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [messageDialogOpen, setMessageDialogOpen] = useState(false);
-  const [selectedParticipant, setSelectedParticipant] = useState<any>(null);
+  const [selectedParticipant, setSelectedParticipant] = useState<MatterData['matter_participants'][0] | null>(null);
   const [proposeChangeOpen, setProposeChangeOpen] = useState(false);
   const [approvalDialogOpen, setApprovalDialogOpen] = useState(false);
-  const [selectedChangeRequest, setSelectedChangeRequest] = useState<any>(null);
+  const [selectedChangeRequest, setSelectedChangeRequest] = useState<ChangeRequestWithApprovals | null>(null);
   
   const { startNewMessage, sendingMessage } = useMessages();
   
@@ -134,7 +113,7 @@ const MatterDetails = () => {
     }
     loadMatterDetails();
     loadDocuments();
-  }, [user, matterId]);
+  }, [user, matterId, loadMatterDetails, loadDocuments]);
 
   // Scroll to documents section if highlighted
   useEffect(() => {
@@ -148,10 +127,11 @@ const MatterDetails = () => {
     }
   }, [highlightDocuments, matter]);
 
-  const loadMatterDetails = async () => {
+  const loadMatterDetails = useCallback(async () => {
+    if (!matterId) return;
     try {
       setLoading(true);
-      const data = await MatterQueries.getMatterDetails(matterId!);
+      const data = await MatterQueries.getMatterDetails(matterId);
       setMatter(data);
     } catch (error) {
       console.error('Error loading matter details:', error);
@@ -164,12 +144,13 @@ const MatterDetails = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [matterId, toast]);
 
-  const loadDocuments = async () => {
+  const loadDocuments = useCallback(async () => {
+    if (!matterId) return;
     try {
       setDocumentsLoading(true);
-      const data = await MatterQueries.getMatterDocuments(matterId!);
+      const data = await MatterQueries.getMatterDocuments(matterId);
       setDocuments(data);
     } catch (error) {
       console.error('Error loading documents:', error);
@@ -181,7 +162,7 @@ const MatterDetails = () => {
     } finally {
       setDocumentsLoading(false);
     }
-  };
+  }, [matterId, toast]);
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -280,7 +261,7 @@ const MatterDetails = () => {
   const userRole = getUserRole();
   const isPoster = matter.matter_participants.some(p => p.profiles.email === user.email && p.role === 'lead_lawyer');
 
-  const handleMessageParticipant = (participant: any) => {
+  const handleMessageParticipant = (participant: MatterData['matter_participants'][0]) => {
     setSelectedParticipant(participant);
     setMessageDialogOpen(true);
   };
@@ -381,20 +362,20 @@ const MatterDetails = () => {
                 <CardDescription className="text-base">
                   {matter.description}
                 </CardDescription>
-                {(matter.jobs as any).poster && (
+                {matter.jobs.poster && (
                   <div className="flex items-center gap-2 mt-3">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={(matter.jobs as any).poster.profile_picture} />
+                      <AvatarImage src={matter.jobs.poster.profile_picture} />
                       <AvatarFallback className="text-sm">
-                        {(matter.jobs as any).poster.first_name?.[0] || '?'}{(matter.jobs as any).poster.last_name?.[0] || '?'}
+                        {matter.jobs.poster.first_name?.[0] || '?'}{matter.jobs.poster.last_name?.[0] || '?'}
                       </AvatarFallback>
                     </Avatar>
                     <span className="text-sm text-muted-foreground">
-                      Posted by {(matter.jobs as any).poster.first_name || 'Unknown'} {(matter.jobs as any).poster.last_name || 'User'}
-                      {(matter.jobs as any).poster.practice_name && ` • ${(matter.jobs as any).poster.practice_name}`}
+                      Posted by {matter.jobs.poster.first_name || 'Unknown'} {matter.jobs.poster.last_name || 'User'}
+                      {matter.jobs.poster.practice_name && ` • ${matter.jobs.poster.practice_name}`}
                     </span>
                     <Link 
-                      to={`/members/${(matter.jobs as any).posted_by}`} 
+                      to={`/members/${matter.jobs.posted_by}`}
                       className="text-sm text-primary hover:underline"
                     >
                       View profile

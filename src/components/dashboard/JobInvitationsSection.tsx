@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,13 +17,8 @@ export const JobInvitationsSection = ({ refreshToken }: { refreshToken?: number 
   const [invitations, setInvitations] = useState<JobInvitation[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (user) {
-      loadJobInvitations();
-    }
-  }, [user, refreshToken]);
-
-  const loadJobInvitations = async () => {
+  const loadJobInvitations = useCallback(async () => {
+    if (!user) return;
     try {
       setLoading(true);
       const data = await DashboardQueries.getJobInvitations(user!.id, 20);
@@ -38,7 +33,13 @@ export const JobInvitationsSection = ({ refreshToken }: { refreshToken?: number 
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, toast]);
+
+  useEffect(() => {
+    if (user) {
+      loadJobInvitations();
+    }
+  }, [user, refreshToken, loadJobInvitations]);
 
   const getInvitationStatus = (invitation: JobInvitation) => {
     if (invitation.responded_at) return { status: "Responded", variant: "default" as const };

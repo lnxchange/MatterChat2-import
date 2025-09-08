@@ -10,8 +10,20 @@ import { legalQueries } from '@/lib/api/queries/legalQueries';
 import { buildAgreedJobTermsPdf } from '@/lib/pdf/agreedTermsPdf';
 import { FileDown } from 'lucide-react';
 
+interface Matter {
+  id: string;
+  title: string;
+  start_date: string;
+  created_at: string;
+  instructing_lawyer_id: string;
+  responding_lawyer_id: string;
+  jobs: {
+    job_title: string;
+  } | null;
+}
+
 interface AgreedJobTermsCardProps {
-  matter: any;
+  matter: Matter;
 }
 
 export function AgreedJobTermsCard({ matter }: AgreedJobTermsCardProps) {
@@ -33,10 +45,16 @@ export function AgreedJobTermsCard({ matter }: AgreedJobTermsCardProps) {
 
       const attachments = await MatterQueries.getJobInitialAttachments(matter.id);
 
-      let tos: any = null;
+      interface TOS {
+        title: string;
+        version: string;
+        effective_at: string;
+        content_md: string;
+      }
+      let tos: TOS | null = null;
       if (includeTos) {
         const at = matter?.start_date || matter?.created_at || new Date().toISOString();
-        tos = await legalQueries.getAt('terms_of_service', at as string);
+        tos = await legalQueries.getAt('terms_of_service', at);
       }
 
       const bytes = await buildAgreedJobTermsPdf({ matter, attachments, tos });
@@ -44,7 +62,7 @@ export function AgreedJobTermsCard({ matter }: AgreedJobTermsCardProps) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      const safeTitle = (matter?.title || matter?.jobs?.job_title || 'agreed-job-terms').toString().replace(/[^a-z0-9\-\_]+/gi, '-').toLowerCase();
+      const safeTitle = (matter?.title || matter?.jobs?.job_title || 'agreed-job-terms').toString().replace(/[^a-z0-9\-_]+/gi, '-').toLowerCase();
       a.download = `${safeTitle}.pdf`;
       document.body.appendChild(a);
       a.click();

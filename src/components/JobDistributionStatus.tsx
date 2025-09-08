@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,13 +29,7 @@ const JobDistributionStatus = ({ jobId }: JobDistributionStatusProps) => {
   const [distributions, setDistributions] = useState<JobDistribution[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (jobId) {
-      fetchDistributions();
-    }
-  }, [jobId]);
-
-  const fetchDistributions = async () => {
+  const fetchDistributions = useCallback(async () => {
     try {
       // 1) Fetch distributions for the job
       const { data: dists, error } = await supabase
@@ -50,23 +44,32 @@ const JobDistributionStatus = ({ jobId }: JobDistributionStatusProps) => {
 
       // 2) Collect member profile IDs and fetch their profiles separately (no FK join required)
       const memberIds = Array.from(
-        new Set(distributionsRaw.map((d: any) => d.member_id).filter(Boolean))
+        new Set(distributionsRaw.map((d) => d.member_id).filter(Boolean))
       );
 
-      let profilesMap: Record<string, any> = {};
+      type Profile = {
+        id: string;
+        first_name: string;
+        last_name: string;
+        email: string;
+        profile_picture: string;
+        practice_name: string;
+      };
+
+      const profilesMap: Record<string, Profile> = {};
       if (memberIds.length > 0) {
         const { data: profilesData } = await supabase
           .from('profiles')
           .select('id, first_name, last_name, email, profile_picture, practice_name')
           .in('id', memberIds);
 
-        (profilesData || []).forEach((p: any) => {
+        (profilesData || []).forEach((p: Profile) => {
           profilesMap[p.id] = p;
         });
       }
 
       // 3) Merge profiles into distributions to satisfy the component typing
-      const merged: JobDistribution[] = distributionsRaw.map((d: any) => {
+      const merged: JobDistribution[] = distributionsRaw.map((d) => {
         const p = profilesMap[d.member_id] || {};
         return {
           id: d.id,
@@ -90,7 +93,13 @@ const JobDistributionStatus = ({ jobId }: JobDistributionStatusProps) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [jobId]);
+
+  useEffect(() => {
+    if (jobId) {
+      fetchDistributions();
+    }
+  }, [jobId, fetchDistributions]);
 
   const getStatusInfo = (distribution: JobDistribution) => {
     if (distribution.responded_at) {

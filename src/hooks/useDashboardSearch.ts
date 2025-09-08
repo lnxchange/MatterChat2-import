@@ -116,8 +116,27 @@ async function searchInvitations(query: string, userId: string): Promise<Dashboa
     // Filter and score results
     const results: DashboardSearchResult[] = [];
     
-    for (const item of data || []) {
-      const job = item.jobs as any;
+    interface InvitationItem {
+      id: string;
+      job_id: string;
+      sent_at: string;
+      viewed_at: string | null;
+      responded_at: string | null;
+      jobs: {
+        id: string;
+        job_title: string;
+        job_description: string;
+        practice_area_required: string;
+        urgency_level: string;
+        client_name_coded: string;
+        matter_type: string;
+        client_industry: string;
+        posted_by: string;
+      } | null;
+    }
+
+    for (const item of (data as InvitationItem[]) || []) {
+      const job = item.jobs;
       if (!job) continue;
 
       const searchText = [
@@ -205,8 +224,27 @@ async function searchNegotiations(query: string, userId: string): Promise<Dashbo
 
     const results: DashboardSearchResult[] = [];
     
-    for (const item of data || []) {
-      const job = item.jobs as any;
+    interface NegotiationItem {
+      id: string;
+      job_id: string;
+      status: string;
+      negotiation_round: number;
+      updated_at: string;
+      counter_terms: string | null;
+      change_summary: string | null;
+      jobs: {
+        id: string;
+        job_title: string;
+        job_description: string;
+        practice_area_required: string;
+        urgency_level: string;
+        client_name_coded: string;
+        matter_type: string;
+      } | null;
+    }
+
+    for (const item of (data as NegotiationItem[]) || []) {
+      const job = item.jobs;
       if (!job) continue;
 
       const searchText = [
@@ -346,8 +384,23 @@ async function searchMatters(query: string, userId: string): Promise<DashboardSe
 
     const results: DashboardSearchResult[] = [];
     
-    for (const matter of data || []) {
-      const job = matter.jobs as any;
+    interface MatterItem {
+      id: string;
+      title: string;
+      description: string | null;
+      status: string;
+      last_activity_at: string;
+      job_id: string;
+      jobs: {
+        job_title: string;
+        job_description: string;
+        practice_area_required: string;
+        client_name_coded: string;
+      } | null;
+    }
+
+    for (const matter of (data as MatterItem[]) || []) {
+      const job = matter.jobs;
       const searchText = [
         matter.title,
         matter.description,
@@ -395,7 +448,13 @@ function calculateRelevanceScore(
   query: string,
   content: string,
   entityType: 'invitation' | 'negotiation' | 'posting' | 'matter',
-  context: any
+  context: {
+    isUnresponded?: boolean;
+    isActive?: boolean;
+    negotiationRound?: number;
+    urgency?: string;
+    recency: string;
+  }
 ): number {
   let score = 0;
 

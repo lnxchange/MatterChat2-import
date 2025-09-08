@@ -49,7 +49,7 @@ export interface QueryOptions extends DatabaseOptions {
 }
 
 // Form validation types
-export interface FormValidationRule<T = any> {
+export interface FormValidationRule<T = unknown> {
   required?: boolean;
   pattern?: RegExp;
   minLength?: number;
@@ -59,14 +59,14 @@ export interface FormValidationRule<T = any> {
   custom?: (value: T) => boolean | string;
 }
 
-export interface FormField<T = any> {
+export interface FormField<T = unknown> {
   name: string;
   label: string;
   type: 'text' | 'email' | 'password' | 'number' | 'textarea' | 'select' | 'checkbox' | 'file' | 'date';
   defaultValue?: T;
   placeholder?: string;
   rules?: FormValidationRule<T>;
-  options?: { value: any; label: string }[];
+  options?: { value: string | number | boolean; label: string }[];
   disabled?: boolean;
   hidden?: boolean;
 }
@@ -92,13 +92,16 @@ export interface ComponentSize {
   xl: string;
 }
 
+import { User } from './domains';
+import { ToastNotification } from '../lib/notifications';
+
 // Application state types
 export interface AppState {
-  user: any | null;
+  user: User | null;
   isLoading: boolean;
   error: string | null;
   theme: 'light' | 'dark' | 'system';
-  notifications: any[];
+  notifications: ToastNotification[];
 }
 
 // Navigation types
@@ -178,5 +181,5 @@ export interface FeatureFlag {
   enabled: boolean;
   description?: string;
   rolloutPercentage?: number;
-  conditions?: Record<string, any>;
+  conditions?: Record<string, unknown>;
 }

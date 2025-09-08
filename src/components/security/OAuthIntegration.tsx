@@ -18,6 +18,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/components/ui/use-toast';
+import { Provider } from '@supabase/supabase-js';
 
 interface OAuthProvider {
   id: string;
@@ -64,7 +65,7 @@ export function OAuthIntegration() {
     
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: providerId as any,
+        provider: providerId as Provider,
         options: {
           redirectTo: `${window.location.origin}/dashboard`,
           queryParams: {
@@ -86,9 +87,10 @@ export function OAuthIntegration() {
       );
 
       toast({ title: "Success", description: `Successfully connected ${providerId}` });
-    } catch (error: any) {
-      console.error('OAuth connection error:', error);
-      toast({ title: "Error", description: `Failed to connect ${providerId}: ${error.message}`, variant: "destructive" });
+    } catch (error) {
+      const err = error as { message: string };
+      console.error('OAuth connection error:', err);
+      toast({ title: "Error", description: `Failed to connect ${providerId}: ${err.message}`, variant: "destructive" });
     } finally {
       setIsConnecting(null);
     }
@@ -108,9 +110,10 @@ export function OAuthIntegration() {
             : p
         )
       );
-    } catch (error: any) {
-      console.error('OAuth disconnection error:', error);
-      toast({ title: "Error", description: `Failed to disconnect ${providerId}`, variant: "destructive" });
+    } catch (error) {
+      const err = error as { message: string };
+      console.error('OAuth disconnection error:', err);
+      toast({ title: "Error", description: `Failed to disconnect ${providerId}: ${err.message}`, variant: "destructive" });
     }
   };
 

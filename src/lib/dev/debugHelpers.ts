@@ -19,7 +19,7 @@ interface DebugWindow extends Window {
 interface DebugState {
   componentRenders: Map<string, number>;
   lastErrors: Error[];
-  queryCache: Map<string, any>;
+  queryCache: Map<string, unknown>;
 }
 
 class DevDebugHelpers {
@@ -60,8 +60,7 @@ class DevDebugHelpers {
       if (this.state.lastErrors.length > 10) {
         this.state.lastErrors = this.state.lastErrors.slice(-10);
       }
-      logger.error('Global error caught', { 
-        error: event.error,
+      logger.error('Global error caught', event.error, {
         filename: event.filename,
         lineno: event.lineno 
       });
@@ -70,7 +69,7 @@ class DevDebugHelpers {
     window.addEventListener('unhandledrejection', (event) => {
       const error = new Error(`Unhandled promise rejection: ${event.reason}`);
       this.state.lastErrors.push(error);
-      logger.error('Unhandled promise rejection', { reason: event.reason });
+      logger.error('Unhandled promise rejection', error, { reason: event.reason });
     });
   }
 
@@ -109,14 +108,14 @@ class DevDebugHelpers {
   /**
    * Log component props changes
    */
-  logPropsChange(componentName: string, prevProps: any, nextProps: any): void {
+  logPropsChange(componentName: string, prevProps: unknown, nextProps: unknown): void {
     if (!this.isDevMode()) return;
     
-    const changes: Record<string, { prev: any; next: any }> = {};
+    const changes: Record<string, { prev: unknown; next: unknown }> = {};
     
-    Object.keys(nextProps).forEach(key => {
-      if (prevProps[key] !== nextProps[key]) {
-        changes[key] = { prev: prevProps[key], next: nextProps[key] };
+    Object.keys(nextProps as Record<string, unknown>).forEach(key => {
+      if ((prevProps as Record<string, unknown>)[key] !== (nextProps as Record<string, unknown>)[key]) {
+        changes[key] = { prev: (prevProps as Record<string, unknown>)[key], next: (nextProps as Record<string, unknown>)[key] };
       }
     });
     
@@ -128,7 +127,7 @@ class DevDebugHelpers {
   /**
    * Cache query results for debugging
    */
-  cacheQuery(key: string, result: any): void {
+  cacheQuery(key: string, result: unknown): void {
     if (!this.isDevMode()) return;
     this.state.queryCache.set(key, {
       result,
@@ -143,8 +142,8 @@ class DevDebugHelpers {
   getDebugInfo(): {
     renders: Record<string, number>;
     errors: Error[];
-    queries: Record<string, any>;
-    performance: any;
+    queries: Record<string, unknown>;
+    performance: unknown;
   } {
     return {
       renders: Object.fromEntries(this.state.componentRenders),
@@ -186,7 +185,7 @@ class DevDebugHelpers {
     if (!this.isDevMode()) return;
     
     const originalFetch = window.fetch;
-    window.fetch = async (...args) => {
+    window.fetch = async (...args: [RequestInfo, RequestInit?]) => {
       await new Promise(resolve => setTimeout(resolve, delay));
       return originalFetch.apply(window, args);
     };
@@ -206,10 +205,15 @@ class DevDebugHelpers {
   detectMemoryLeaks(): void {
     if (!this.isDevMode() || !('memory' in performance)) return;
     
-    const initialMemory = (performance as any).memory.usedJSHeapSize;
+    interface PerformanceWithMemory extends Performance {
+      memory: {
+        usedJSHeapSize: number;
+      };
+    }
+    const initialMemory = (performance as PerformanceWithMemory).memory.usedJSHeapSize;
     
     setTimeout(() => {
-      const currentMemory = (performance as any).memory.usedJSHeapSize;
+      const currentMemory = (performance as PerformanceWithMemory).memory.usedJSHeapSize;
       const growth = currentMemory - initialMemory;
       const growthMB = growth / (1024 * 1024);
       
@@ -234,7 +238,7 @@ export function useDebugRender(componentName: string): void {
 /**
  * Performance debugging decorator
  */
-export function debugPerformance<T extends any[], R>(
+export function debugPerformance<T extends unknown[], R>(
   name: string,
   fn: (...args: T) => R
 ): (...args: T) => R {
@@ -255,7 +259,7 @@ export function debugPerformance<T extends any[], R>(
       return result;
     } catch (error) {
       const duration = performance.now() - start;
-      logger.error(`Function ${name} failed after ${duration.toFixed(2)}ms`, { error });
+      logger.error(`Function ${name} failed after ${duration.toFixed(2)}ms`, error as Error);
       throw error;
     }
   };

@@ -2,6 +2,7 @@
 // This file contains utilities for managing the transition from the old payment system to the new one
 
 import { InvoicePaymentTerms, MilestoneBreakdownStrategy } from '@/types/domains/job-form.types';
+import { Milestone } from '@/types/domains/milestone.types';
 
 /**
  * Maps legacy payment_terms to new payment system fields
@@ -124,7 +125,7 @@ export const validatePaymentConfiguration = (
   budget_type: string,
   milestone_breakdown_strategy?: string,
   upfront_percentage?: number,
-  milestones?: any[]
+  milestones?: Milestone[]
 ): { isValid: boolean; errors: string[] } => {
   const errors: string[] = [];
 

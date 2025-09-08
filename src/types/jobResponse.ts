@@ -41,9 +41,11 @@ export interface JobResponse {
   };
 }
 
+import { Job } from './domains';
+
 export interface JobResponseCardProps {
   response: JobResponse;
-  job?: any; // Job data for payment comparison
+  job?: Job; // Job data for payment comparison
   onAccept: (responseId: string, lawyerId: string) => void;
   onReject: (responseId: string) => void;
   onCounterOffer: (response: JobResponse) => void;

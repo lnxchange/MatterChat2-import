@@ -214,7 +214,7 @@ export class JobMutations {
   /**
    * Create milestones for a job
    */
-  static async createJobMilestones(jobId: string, milestones: Milestone[]) {
+  static async createJobMilestones(jobId: string, milestones: Milestone[]): Promise<Milestone[]> {
     const milestonesData = prepareMilestonesForDatabase(jobId, milestones);
 
     const { data, error } = await supabase
@@ -223,13 +223,13 @@ export class JobMutations {
       .select();
 
     if (error) throw error;
-    return data;
+    return data as Milestone[];
   }
 
   /**
    * Create job expenses
    */
-  static async createJobExpenses(jobId: string, expenses: JobExpense[]) {
+  static async createJobExpenses(jobId: string, expenses: JobExpense[]): Promise<JobExpense[]> {
     const expensesData = expenses.map(expense => ({
       job_id: jobId,
       expense_type: expense.expense_type,
@@ -245,7 +245,7 @@ export class JobMutations {
       .select();
 
     if (error) throw error;
-    return data;
+    return data as JobExpense[];
   }
 
   /**
@@ -253,15 +253,16 @@ export class JobMutations {
    */
   static async createJobWithMilestonesAndExpenses(
     jobData: CreateJobRequest & {
+      matter_id?: string;
       milestones?: Milestone[];
       expenses?: JobExpense[];
       expense_policy?: ExpensePolicy;
       estimated_expenses?: number;
     },
     postedBy: string
-  ): Promise<{ job: Job; milestones?: any[]; expenses?: any[] }> {
+  ): Promise<{ job: Job; milestones?: Milestone[]; expenses?: JobExpense[] }> {
     // Create the job first
-    const { milestones, expenses, expense_policy, estimated_expenses, ...coreJobData } = jobData;
+    const { milestones, expenses, expense_policy, estimated_expenses, matter_id, ...coreJobData } = jobData;
     
     const { data: job, error: jobError } = await supabase
       .from('jobs')
@@ -278,7 +279,7 @@ export class JobMutations {
 
     if (jobError) throw jobError;
 
-    const result: { job: Job; milestones?: any[]; expenses?: any[] } = { job };
+    const result: { job: Job; milestones?: Milestone[]; expenses?: JobExpense[] } = { job };
 
     // Generate milestones for fixed-price jobs
     if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {
@@ -369,7 +370,7 @@ export class JobMutations {
    * Generate missing milestones for existing fixed-price jobs
    * This is a utility method to fix jobs that were created before milestone generation was implemented
    */
-  static async generateMissingMilestones(jobId: string): Promise<any[]> {
+  static async generateMissingMilestones(jobId: string): Promise<Milestone[]> {
     // Get the job details
     const { data: job, error: jobError } = await supabase
       .from('jobs')

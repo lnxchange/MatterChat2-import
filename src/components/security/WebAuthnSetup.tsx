@@ -160,9 +160,10 @@ export function WebAuthnSetup() {
       }
 
       toast.success('Hardware key registered successfully!');
-    } catch (error: any) {
-      console.error('WebAuthn registration error:', error);
-      toast.error(`Registration failed: ${error.message}`);
+    } catch (error) {
+      const err = error as { message: string };
+      console.error('WebAuthn registration error:', err);
+      toast.error(`Registration failed: ${err.message}`);
     } finally {
       setIsRegistering(false);
     }
@@ -222,9 +223,10 @@ export function WebAuthnSetup() {
       });
 
       toast.success('Hardware key authentication successful!');
-    } catch (error: any) {
-      console.error('WebAuthn authentication error:', error);
-      toast.error(`Authentication failed: ${error.message}`);
+    } catch (error) {
+      const err = error as { message: string };
+      console.error('WebAuthn authentication error:', err);
+      toast.error(`Authentication failed: ${err.message}`);
     } finally {
       setIsAuthenticating(false);
     }

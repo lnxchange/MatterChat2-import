@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -6,7 +6,7 @@ interface SecurityMetric {
   id: string;
   metric_type: string;
   metric_value: number;
-  metric_data: any;
+  metric_data: Record<string, unknown> | null;
   period_start: string;
   period_type: string;
   recorded_at: string;
@@ -17,7 +17,7 @@ export function useSecurityMetrics() {
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth();
 
-  const loadMetrics = async () => {
+  const loadMetrics = useCallback(async () => {
     if (!user) return;
 
     try {
@@ -39,7 +39,7 @@ export function useSecurityMetrics() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user]);
 
   const calculateMetrics = async (periodType: 'hour' | 'day' | 'week' | 'month' = 'hour') => {
     try {
@@ -74,7 +74,7 @@ export function useSecurityMetrics() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [user, loadMetrics]);
 
   return {
     metrics,

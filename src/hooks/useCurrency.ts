@@ -25,7 +25,10 @@ export function useCurrency(): UseCurrencyReturn {
         // Silent fallback to AUD
         setCode("AUD");
       } else {
-        const c = (data?.value as any)?.code || "AUD";
+        interface CurrencySetting {
+          code: string;
+        }
+        const c = (data?.value as CurrencySetting)?.code || "AUD";
         setCode(c);
       }
     } catch (e) {
@@ -52,8 +55,9 @@ export function useCurrency(): UseCurrencyReturn {
 
       setCode(newCode);
       return { success: true };
-    } catch (e: any) {
-      return { success: false, error: e?.message || "Unknown error" };
+    } catch (e) {
+      const error = e as { message: string };
+      return { success: false, error: error?.message || "Unknown error" };
     }
   };
 

@@ -55,11 +55,11 @@ const Jobs = () => {
     if (user) {
       loadJobs();
     }
-  }, [user]);
+  }, [user, loadJobs]);
 
   useEffect(() => {
     loadJobs();
-  }, [finalCriteria]);
+  }, [finalCriteria, loadJobs]);
 
   useEffect(() => {
     if (isNegotiationsView) {
@@ -69,19 +69,15 @@ const Jobs = () => {
     }
   }, [isNegotiationsView]);
 
-  const loadJobs = async () => {
+  const loadJobs = useCallback(async () => {
     try {
       setLoading(true);
       setDiag(null); // Clear any previous diagnostics
       
       const result = await withNetworkBackoff(() => JobQueries.getJobs(finalCriteria));
       setJobs(result.data);
-    } catch (error: any) {
-      console.error('Jobs Fetch/network error', {
-        code: error.code,
-        status: (error as any).status,
-        message: error.message
-      });
+    } catch (error: unknown) {
+      console.error('Jobs Fetch/network error', error);
       
       const report = await runSupabaseDiagnostics();
       setDiag(report);
@@ -94,7 +90,7 @@ const Jobs = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [finalCriteria, toast, setDiag]);
 
   const handleStatusChange = (status: JobStatus, checked: boolean) => {
     const currentAdditional = criteria.status?.filter(s => s !== "posted") || [];

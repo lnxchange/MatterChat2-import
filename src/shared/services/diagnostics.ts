@@ -11,7 +11,7 @@ export interface DiagnosticsReport {
   summary: string;
   details: string;
   suggestions: string[];
-  error?: any;
+  error?: unknown;
   // Additional technical diagnostics from main branch
   ok: boolean;
   preflightOk: boolean;
@@ -56,8 +56,8 @@ export async function runSupabaseDiagnostics(): Promise<DiagnosticsReport> {
       authHeadersPresent: true,
     };
     
-  } catch (error: any) {
-    const msg = error?.message || String(error);
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
     
     return {
       timestamp,

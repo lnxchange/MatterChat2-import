@@ -246,9 +246,16 @@ export class JobSystemDataFixer {
       if (dupError) throw dupError;
 
       // Group by job_id + lawyer_id to find duplicates
-      const responsesByLawyer = new Map<string, any[]>();
+      interface ResponseSummary {
+        id: string;
+        job_id: string;
+        lawyer_id: string;
+        created_at: string;
+        is_active: boolean;
+      }
+      const responsesByLawyer = new Map<string, ResponseSummary[]>();
       
-      for (const response of duplicateActiveResponses || []) {
+      for (const response of duplicateActiveResponses as ResponseSummary[] || []) {
         const key = `${response.job_id}_${response.lawyer_id}`;
         if (!responsesByLawyer.has(key)) {
           responsesByLawyer.set(key, []);

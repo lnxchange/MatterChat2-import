@@ -59,7 +59,7 @@ export function useCreateChangeRequest() {
         queryKey: matterChangeRequestKeys.matter(variables.matter_id)
       });
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast({
         title: "Error Creating Change Request",
         description: error.message || "Failed to create change request. Please try again.",
@@ -92,7 +92,7 @@ export function useApproveChangeRequest() {
         queryKey: matterChangeRequestKeys.pendingForUser()
       });
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast({
         title: "Error Submitting Approval",
         description: error.message || "Failed to submit approval. Please try again.",
@@ -129,7 +129,7 @@ export function useImplementChangeRequest() {
         queryKey: matterChangeRequestKeys.pendingForUser()
       });
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast({
         title: "Error Implementing Change",
         description: error.message || "Failed to implement change request. Please try again.",

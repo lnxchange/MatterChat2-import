@@ -4,8 +4,25 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CheckCircle, Shield } from "lucide-react";
 import { Link } from "react-router-dom";
 
+interface Poster {
+  profile_picture: string;
+  first_name: string;
+  last_name: string;
+  practice_name: string | null;
+}
+
+interface Job {
+  job_title: string;
+  client_name_coded: string | null;
+  client_industry: string;
+  posted_by: string;
+  poster: Poster | null;
+  urgency_level: string;
+  confidentiality_level: string;
+}
+
 interface JobDetailsHeaderProps {
-  job: any;
+  job: Job;
   isJobAccepted: boolean;
   getUrgencyColor: (urgency: string) => string;
   getConfidentialityColor: (level: string) => string;

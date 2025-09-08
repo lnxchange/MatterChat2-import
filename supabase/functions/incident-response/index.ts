@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3'
+import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,8 +12,23 @@ interface IncidentData {
   description: string
   affected_systems: string[]
   affected_users: string[]
-  indicators: any[]
+  indicators: Indicator[]
   remediation_steps: string[]
+}
+
+interface Indicator {
+  risk_score: number;
+  event_type: string;
+}
+
+interface IncidentDetails extends IncidentData {
+  classification: {
+    category: string;
+    severity: string;
+    confidence: number;
+  };
+  response_plan: string[];
+  auto_assigned: boolean;
 }
 
 interface IncidentResponse {
@@ -24,7 +39,7 @@ interface IncidentResponse {
   assigned_to: string | null
   created_at: string
   updated_at: string
-  incident_details: any
+  incident_details: IncidentDetails
   timeline: IncidentTimelineEntry[]
 }
 
@@ -93,7 +108,7 @@ const responsePlaybooks = {
 }
 
 // Automatic incident classification
-function classifyIncident(indicators: any[]): { category: string, severity: string, confidence: number } {
+function classifyIncident(indicators: Indicator[]): { category: string, severity: string, confidence: number } {
   let category = 'policy_violation'
   let severity = 'low'
   let confidence = 0.5
@@ -164,7 +179,7 @@ function autoAssignIncident(severity: string, category: string): string | null {
 }
 
 // Send notifications based on severity
-async function sendNotifications(incident: IncidentResponse, supabaseClient: any) {
+async function sendNotifications(incident: IncidentResponse, supabaseClient: SupabaseClient) {
   const notifications = []
 
   if (incident.severity === 'critical') {

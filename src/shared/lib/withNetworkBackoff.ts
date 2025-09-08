@@ -19,9 +19,14 @@ const defaultOptions: Required<RetryOptions> = {
   jitter: 150,
 };
 
-function isRetryableError(error: any): boolean {
+function isRetryableError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const err = error as { message?: string; code?: string };
+
   // Network failures that might be temporary
-  if (error instanceof TypeError && error.message.includes('fetch')) {
+  if (error instanceof TypeError && err.message?.includes('fetch')) {
     return true;
   }
 
@@ -58,7 +63,7 @@ export async function withNetworkBackoff<T>(
   options: RetryOptions = {}
 ): Promise<T> {
   const config = { ...defaultOptions, ...options };
-  let lastError: any;
+  let lastError: unknown;
 
   // Enhanced retry policy for auth endpoints
   const opString = operation.toString();

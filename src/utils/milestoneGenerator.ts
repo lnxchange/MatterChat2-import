@@ -41,7 +41,7 @@ export const generateMilestonesForStrategy = (options: MilestoneGenerationOption
       });
       break;
       
-    case 'upfront_and_completion_split':
+    case 'upfront_and_completion_split': {
       const upfrontPct = upfrontPercentage || 50;
       const upfrontAmount = fixedBudget * (upfrontPct / 100);
       const completionAmount = fixedBudget - upfrontAmount;
@@ -62,6 +62,7 @@ export const generateMilestonesForStrategy = (options: MilestoneGenerationOption
         milestone_type: 'deliverable'
       });
       break;
+    }
       
     case 'custom_milestones':
       // Custom milestones should be provided separately, not generated

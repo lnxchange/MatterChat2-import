@@ -1,8 +1,15 @@
 
 import { JobResponse } from "@/types/jobResponse";
 
+interface Job {
+  payment_type: 'hourly' | 'fixed_price' | 'open_to_offer';
+  hourly_rate: number | null;
+  fixed_budget: number | null;
+  payment_terms: string | null;
+}
+
 interface PaymentComparisonSectionProps {
-  job: any;
+  job: Job;
   response: JobResponse;
 }
 
