@@ -74,12 +74,6 @@ const Dashboard = () => {
     postings: 'My Postings',
     matters: 'Matters',
   };
-  useEffect(() => {
-    if (user) {
-      loadCurrentMatters();
-      loadDashboardStats();
-    }
-  }, [user, loadCurrentMatters, loadDashboardStats]);
 
   const handleSearchResultSelect = (result: DashboardSearchResult) => {
     if (result.navigateTo.startsWith('/dashboard?tab=')) {
@@ -243,6 +237,14 @@ const Dashboard = () => {
       setMattersLoading(false);
     }
   }, [user, toast]);
+
+  useEffect(() => {
+    if (user) {
+      loadCurrentMatters();
+      loadDashboardStats();
+    }
+  }, [user, loadCurrentMatters, loadDashboardStats]);
+
   const refreshToken = useRealtimeSync(user?.id, loadDashboardStats);
 
   if (!user) return null;
