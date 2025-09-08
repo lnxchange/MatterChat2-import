@@ -70,7 +70,13 @@ const JobDistributionStatus = ({ jobId }: JobDistributionStatusProps) => {
 
       // 3) Merge profiles into distributions to satisfy the component typing
       const merged: JobDistribution[] = distributionsRaw.map((d) => {
-        const p = profilesMap[d.member_id] || {};
+        const p = profilesMap[d.member_id] || {
+          first_name: '',
+          last_name: '',
+          email: '',
+          profile_picture: '',
+          practice_name: ''
+        };
         return {
           id: d.id,
           member_id: d.member_id,
@@ -78,11 +84,11 @@ const JobDistributionStatus = ({ jobId }: JobDistributionStatusProps) => {
           viewed_at: d.viewed_at,
           responded_at: d.responded_at,
           profiles: {
-            first_name: p.first_name || '',
-            last_name: p.last_name || '',
-            email: p.email || '',
-            profile_picture: p.profile_picture || '',
-            practice_name: p.practice_name || ''
+            first_name: p.first_name,
+            last_name: p.last_name,
+            email: p.email,
+            profile_picture: p.profile_picture,
+            practice_name: p.practice_name
           }
         };
       });

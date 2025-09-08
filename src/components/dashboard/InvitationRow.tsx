@@ -8,15 +8,17 @@ import { getDisplayName, getProfileInitials } from '@/utils/displayHelpers'
 import { formatDistanceToNow } from 'date-fns'
 
 interface Profile {
-  avatar_url: string;
-  first_name?: string;
-  last_name?: string;
+  user_id?: string;
+  profile_picture?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  practice_name?: string | null;
 }
 
 interface Job {
   job_title: string;
   timeline_deadline: string | null;
-  payment_type: 'hourly' | 'fixed_price';
+  payment_type: 'hourly' | 'fixed_price' | 'open_to_offer';
   hourly_rate: number | null;
   fixed_budget: number | null;
   practice_area_required: string | null;
@@ -28,7 +30,7 @@ interface Invitation {
   sent_at: string;
   job_id: string;
   job: Job | null;
-  poster_profile: Profile | null;
+  poster_profile?: Profile | null;
 }
 
 interface InvitationRowProps {
@@ -89,7 +91,7 @@ export function InvitationRow({ invitation, onView }: InvitationRowProps) {
       {/* Header Row: Avatar, Title, Status, Action */}
       <div className="flex items-start gap-3">
         <Avatar className="h-10 w-10 flex-shrink-0">
-          <AvatarImage src={invitation.poster_profile?.avatar_url} />
+          <AvatarImage src={invitation.poster_profile?.profile_picture} />
           <AvatarFallback className="text-xs">
             {getProfileInitials(invitation.poster_profile)}
           </AvatarFallback>

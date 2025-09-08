@@ -10,15 +10,17 @@ import { useQuery } from '@tanstack/react-query'
 import { getDisplayName } from '@/utils/displayHelpers'
 
 interface Profile {
-  avatar_url: string;
-  first_name?: string;
-  last_name?: string;
+  user_id?: string;
+  profile_picture?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  practice_name?: string | null;
 }
 
 interface Job {
   job_title: string;
   timeline_deadline: string | null;
-  payment_type: 'hourly' | 'fixed_price';
+  payment_type: 'hourly' | 'fixed_price' | 'open_to_offer';
   hourly_rate: number | null;
   fixed_budget: number | null;
   practice_area_required: string | null;
@@ -31,7 +33,7 @@ interface Invitation {
   sent_at: string;
   job_id: string;
   job: Job | null;
-  poster_profile: Profile | null;
+  poster_profile?: Profile | null;
 }
 
 export function InvitationsList() {
@@ -41,11 +43,14 @@ export function InvitationsList() {
   const [sortBy, setSortBy] = useState('newest')
   const [filterStatus, setFilterStatus] = useState('all')
   
-  const { data: invitations = [], isLoading } = useQuery<Invitation[]>({
+  const { data: rawInvitations = [], isLoading } = useQuery({
     queryKey: ['job-invitations', user?.id],
     queryFn: () => DashboardQueries.getJobInvitations(user!.id, 20),
     enabled: !!user
   })
+
+  // Transform the data to match our local Invitation interface
+  const invitations: Invitation[] = rawInvitations
   
   const handleViewInvitation = async (invitation: Invitation) => {
     if (!invitation.viewed_at) {

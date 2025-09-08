@@ -17,7 +17,7 @@ export interface Job {
   // Budget & Payment - Streamlined (legacy fields removed)
   hourly_rate: number | null;
   fixed_budget: number | null;
-  payment_type: string | null;
+  payment_type: "hourly" | "fixed_price" | "open_to_offer" | null;
   payment_terms: string | null; // Legacy - use invoice_payment_terms and milestone_breakdown_strategy
   // New payment system fields
   invoice_payment_terms: string | null;
@@ -74,7 +74,7 @@ export interface CreateJobRequest {
   // Legacy fields removed: budget_range_min/max, hourly_rate_min/max
   hourly_rate?: number;
   fixed_budget?: number;
-  payment_type?: string;
+  payment_type?: "hourly" | "fixed_price" | "open_to_offer";
   payment_terms?: string; // Legacy field for backwards compatibility
   // New payment system fields
   invoice_payment_terms?: string;
