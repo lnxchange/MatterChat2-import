@@ -1,8 +1,8 @@
 import { Calendar } from "lucide-react";
-import { JobResponse } from "@/types/jobResponse";
+import { JobResponseWithLawyer } from "@/types/domains/negotiation.types";
 
 interface TimelineSectionProps {
-  response: JobResponse;
+  response: JobResponseWithLawyer;
 }
 
 const TimelineSection = ({ response }: TimelineSectionProps) => {

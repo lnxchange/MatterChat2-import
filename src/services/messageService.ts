@@ -1,4 +1,5 @@
 // @ts-nocheck
+// Message service - TODO: implement proper types in Phase 4
 import { supabase } from "@/integrations/supabase/client";
 
 export interface Message {

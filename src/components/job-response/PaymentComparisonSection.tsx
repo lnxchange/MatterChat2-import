@@ -1,5 +1,5 @@
 
-import { JobResponse } from "@/types/jobResponse";
+import { JobResponseWithLawyer } from "@/types/domains/negotiation.types";
 
 interface Job {
   payment_type: 'hourly' | 'fixed_price' | 'open_to_offer';
@@ -9,11 +9,14 @@ interface Job {
 }
 
 interface PaymentComparisonSectionProps {
-  job: Job;
-  response: JobResponse;
+  response: JobResponseWithLawyer;
+  job?: Job; // Job data for comparison
 }
 
-const PaymentComparisonSection = ({ job, response }: PaymentComparisonSectionProps) => {
+const PaymentComparisonSection = ({ response, job }: PaymentComparisonSectionProps) => {
+  if (!job) {
+    return null;
+  }
   return (
     <div className="bg-muted/50 p-4 rounded-lg">
       <h4 className="font-medium mb-3">Payment Comparison</h4>

@@ -1,7 +1,7 @@
-import { JobResponse } from "@/types/jobResponse";
+import { JobResponseWithLawyer } from "@/types/domains/negotiation.types";
 
 interface PaymentProposalSectionProps {
-  response: JobResponse;
+  response: JobResponseWithLawyer;
 }
 
 const PaymentProposalSection = ({ response }: PaymentProposalSectionProps) => {

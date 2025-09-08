@@ -1,7 +1,20 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { History } from "lucide-react";
-import { JobResponse, JobResponseCardProps } from "@/types/jobResponse";
+import { JobResponseWithLawyer } from "@/types/domains/negotiation.types";
+import { Job } from "@/types/domains/job.types";
+
+interface JobResponseCardProps {
+  response: JobResponseWithLawyer;
+  job?: Job;
+  onAccept: (responseId: string, lawyerId: string) => void;
+  onReject: (responseId: string) => void;
+  onCounterOffer: (response: JobResponseWithLawyer) => void;
+  onMessage: (response: JobResponseWithLawyer) => void;
+  onViewProfile: (response: JobResponseWithLawyer) => void;
+  processingResponse: string | null;
+  onFinalizeJob?: (responseId: string, lawyerId: string) => void;
+}
 import ResponseStatusBadge from "./job-response/ResponseStatusBadge";
 import PaymentProposalSection from "./job-response/PaymentProposalSection";
 import PaymentComparisonSection from "./job-response/PaymentComparisonSection";
@@ -28,20 +41,19 @@ const JobResponseCard = ({
   
   
   const getFallbackText = () => {
-    const { first_name, last_name, practice_name, email } = response.profiles;
+    const { first_name, last_name, practice_name } = response.lawyer;
     
     if (first_name || last_name) {
       return `${first_name || ''} ${last_name || ''}`.trim();
     }
     
     if (practice_name) return practice_name;
-    if (email) return email;
     return 'Anonymous User';
   };
 
   const handleProfileClick = () => {
-    const userId = getProfileLink(response.profiles);
-    console.log('Profile click - userId:', userId, 'profiles:', response.profiles);
+    const userId = response.lawyer.user_id;
+    console.log('Profile click - userId:', userId, 'lawyer:', response.lawyer);
     if (userId) {
       navigate(`/members/${userId}`);
     } else {
@@ -54,8 +66,8 @@ const JobResponseCard = ({
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-3">
             <ProfileImage
-              src={response.profiles.profile_picture}
-              alt={`${getDisplayName(response.profiles)} profile picture`}
+              src={response.lawyer.profile_picture}
+              alt={`${getDisplayName(response.lawyer)} profile picture`}
               fallbackText={getFallbackText()}
               size="md"
               onClick={handleProfileClick}
@@ -66,7 +78,7 @@ const JobResponseCard = ({
                   onClick={handleProfileClick}
                   className="text-left hover:text-primary transition-colors"
                 >
-                  {getDisplayName(response.profiles)}
+                  {getDisplayName(response.lawyer)}
                 </button>
               </CardTitle>
               <div className="space-y-1">
@@ -74,12 +86,7 @@ const JobResponseCard = ({
                   Latest: {new Date(response.created_at).toLocaleDateString()}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
-                  {response.threadCount && response.threadCount > 1 && (
-                    <Badge variant="outline" className="text-xs">
-                      <History className="h-3 w-3 mr-1" />
-                      {response.threadCount} exchanges
-                    </Badge>
-                  )}
+                  {/* threadCount removed - not available in domain types */}
                   <Badge variant="secondary" className="text-xs">
                     Current Position
                   </Badge>

@@ -1,19 +1,19 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, UserCheck, Ban, DollarSign, User, Eye, CheckCircle } from "lucide-react";
-import { JobResponse } from "@/types/jobResponse";
+import { JobResponseWithLawyer } from "@/types/domains/negotiation.types";
 import { useNavigate } from "react-router-dom";
 
 interface ResponseActionsSectionProps {
-  response: JobResponse;
+  response: JobResponseWithLawyer;
   onAccept: (responseId: string, lawyerId: string) => void;
   onReject: (responseId: string) => void;
-  onCounterOffer: (response: JobResponse) => void;
-  onMessage: (response: JobResponse) => void;
-  onViewProfile: (response: JobResponse) => void;
+  onCounterOffer: (response: JobResponseWithLawyer) => void;
+  onMessage: (response: JobResponseWithLawyer) => void;
+  onViewProfile: (response: JobResponseWithLawyer) => void;
   processingResponse: string | null;
-  showViewNegotiation?: boolean;
   onFinalizeJob?: (responseId: string, lawyerId: string) => void;
+  showViewNegotiation?: boolean; // legacy prop, handled in parent
 }
 
 const ResponseActionsSection = ({
@@ -24,107 +24,107 @@ const ResponseActionsSection = ({
   onMessage,
   onViewProfile,
   processingResponse,
-  showViewNegotiation = false,
-  onFinalizeJob
+  onFinalizeJob,
 }: ResponseActionsSectionProps) => {
   const navigate = useNavigate();
 
+  const isProcessing = processingResponse === response.id;
+  
+  const handleViewNegotiation = () => {
+    navigate(`/jobs/${response.job_id}/negotiation/${response.lawyer_id}`);
+  };
+
+  // Simplified status check based on domain types
+  const canAccept = response.status === 'submitted' && response.is_active;
+  const canCounter = response.status === 'submitted' && response.is_active;
+  const isAccepted = response.status === 'accepted';
+
   return (
-    <div className="space-y-3 pt-4 border-t">
+    <div className="border-t pt-4">
       <div className="flex flex-wrap gap-2">
-        {(showViewNegotiation || response.showViewNegotiation) ? (
+        {canAccept && (
           <Button
-            variant="default"
+            onClick={() => onAccept(response.id, response.lawyer_id)}
+            disabled={isProcessing}
             size="sm"
-            onClick={() => navigate(`/jobs/${response.job_id}/negotiate/${response.id}`)}
-            disabled={processingResponse === response.id}
+            className="flex-1 sm:flex-none"
           >
-            <Eye className="h-4 w-4 mr-2" />
-            View Negotiation
+            <UserCheck className="h-4 w-4 mr-1" />
+            Accept
           </Button>
-        ) : response.negotiationStatus === 'accepted_awaiting_finalization' && onFinalizeJob ? (
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => onFinalizeJob(response.id, response.lawyer_id)}
-              disabled={processingResponse === response.id}
-              className="flex flex-col items-center justify-center h-auto py-2 px-3"
-            >
-              <div className="flex items-center gap-2">
-                <CheckCircle className="h-4 w-4" />
-                <span>Accept Job</span>
-              </div>
-              <span className="text-xs text-foreground/80 mt-1">Accept negotiated terms and begin work</span>
-            </Button>
+        )}
+        
+        {canCounter && (
+          <Button
+            onClick={() => onCounterOffer(response)}
+            variant="outline"
+            disabled={isProcessing}
+            size="sm"
+            className="flex-1 sm:flex-none"
+          >
+            <DollarSign className="h-4 w-4 mr-1" />
+            Counter Offer
+          </Button>
+        )}
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onCounterOffer(response)}
-              disabled={processingResponse === response.id}
-              className="flex flex-col items-center justify-center h-auto py-2 px-3"
-            >
-              <div className="flex items-center gap-2">
-                <DollarSign className="h-4 w-4" />
-                <span>Counter-offer</span>
-              </div>
-              <span className="text-xs text-muted-foreground mt-1">Propose different terms</span>
-            </Button>
-          </div>
-        ) : (
-          <>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <Button
-                variant="default"
-                size="sm"
-                onClick={() => onAccept(response.id, response.lawyer_id)}
-                disabled={processingResponse === response.id}
-                className="flex flex-col items-center justify-center h-auto py-2 px-3"
-              >
-                <div className="flex items-center gap-2">
-                  <UserCheck className="h-4 w-4" />
-                  <span>Accept Job - As-Is</span>
-                </div>
-                <span className="text-xs text-foreground/80 mt-1">Accept with original terms</span>
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onCounterOffer(response)}
-                disabled={processingResponse === response.id}
-                className="flex flex-col items-center justify-center h-auto py-2 px-3"
-              >
-                <div className="flex items-center gap-2">
-                  <DollarSign className="h-4 w-4" />
-                  <span>Submit Counter-Offer</span>
-                </div>
-                <span className="text-xs text-muted-foreground mt-1">Propose different terms</span>
-              </Button>
-            </div>
-          </>
+        {isAccepted && onFinalizeJob && (
+          <Button
+            onClick={() => onFinalizeJob(response.id, response.lawyer_id)}
+            disabled={isProcessing}
+            size="sm"
+            className="flex-1 sm:flex-none"
+          >
+            <CheckCircle className="h-4 w-4 mr-1" />
+            Finalize
+          </Button>
         )}
 
         <Button
-          variant="outline"
-          size="sm"
           onClick={() => onMessage(response)}
-          disabled={processingResponse === response.id}
+          variant="outline"
+          disabled={isProcessing}
+          size="sm"
+          className="flex-1 sm:flex-none"
         >
-          <MessageSquare className="h-4 w-4 mr-2" />
+          <MessageSquare className="h-4 w-4 mr-1" />
           Message
         </Button>
 
         <Button
-          variant="outline"
-          size="sm"
           onClick={() => onViewProfile(response)}
-          disabled={processingResponse === response.id}
+          variant="outline"
+          disabled={isProcessing}
+          size="sm"
+          className="flex-1 sm:flex-none"
         >
-          <User className="h-4 w-4 mr-2" />
+          <User className="h-4 w-4 mr-1" />
           View Profile
         </Button>
+
+        {response.negotiation_round > 1 && (
+          <Button
+            onClick={handleViewNegotiation}
+            variant="outline"
+            size="sm"
+            className="flex-1 sm:flex-none"
+          >
+            <Eye className="h-4 w-4 mr-1" />
+            View Negotiation
+          </Button>
+        )}
+
+        {!isAccepted && (
+          <Button
+            onClick={() => onReject(response.id)}
+            variant="destructive"
+            disabled={isProcessing}
+            size="sm"
+            className="flex-1 sm:flex-none"
+          >
+            <Ban className="h-4 w-4 mr-1" />
+            Reject
+          </Button>
+        )}
       </div>
     </div>
   );

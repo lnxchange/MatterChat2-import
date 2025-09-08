@@ -1,4 +1,4 @@
-// @ts-nocheck
+// Types index - clean types with proper domains structure
 /**
  * Centralized type exports
  * Re-exports all types for easy importing across the application
@@ -10,15 +10,24 @@ export * from './domains';
 // Dashboard types
 export * from './dashboard-search.types';
 
-// Legacy types (for backward compatibility)
-export type { JobResponse as LegacyJobResponse } from './jobResponse';
+// Legacy types (for backward compatibility) - deprecated jobResponse.ts removed
 export * from './guild/email';
 
-// Result types
-export * from '../lib/types/result';
+// Result types (with explicit re-exports to avoid conflicts)
+export type { Result, Success, Failure } from '../lib/types/result';
 
-// Repository contracts
-export * from '../lib/contracts/repositories';
+// Repository contracts (with explicit re-exports to avoid conflicts)
+export type { 
+  BaseRepository, 
+  JobRepository, 
+  UserRepository as RepoUserInterface, 
+  MatterRepository,
+  RepositoryFactory,
+  DatabaseAdapter,
+  AuthAdapter,
+  StorageAdapter,
+  RealtimeAdapter
+} from '../lib/contracts/repositories';
 
 // Configuration types
 export type { FeatureConfig } from '../lib/config/features';
@@ -26,8 +35,8 @@ export type { FeatureConfig } from '../lib/config/features';
 // Notification types
 export type { NotificationOptions, ToastNotification } from '../lib/notifications';
 
-// Error types
-export * from '../lib/errors';
+// Error types (simplified to avoid conflicts)
+export type { ValidationError as AppValidationError } from '../lib/errors';
 
 // Common utility types
 export type Optional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;

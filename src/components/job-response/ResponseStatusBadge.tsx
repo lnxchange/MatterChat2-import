@@ -1,44 +1,49 @@
 import { Badge } from "@/components/ui/badge";
 import { Clock } from "lucide-react";
-import { JobResponse } from "@/types/jobResponse";
+import { JobResponseWithLawyer } from "@/types/domains/negotiation.types";
 
 interface ResponseStatusBadgeProps {
-  response: JobResponse;
+  response: JobResponseWithLawyer;
 }
 
 interface StatusInfo {
-  variant: 'default' | 'destructive' | 'outline' | 'secondary';
-  text: string;
+  label: string;
+  variant: "default" | "secondary" | "destructive" | "outline";
 }
 
 const ResponseStatusBadge = ({ response }: ResponseStatusBadgeProps) => {
-  const getStatusBadge = (): StatusInfo => {
-    if (response.status === 'accepted') return { variant: 'default', text: 'Accepted' };
-    if (response.status === 'rejected') return { variant: 'destructive', text: 'Rejected' };
-    
-    switch (response.negotiationStatus) {
-      case 'accepted_awaiting_finalization':
-        return { variant: 'default', text: 'Your Turn' };
-      case 'awaiting_your_response':
-        return { variant: 'default', text: 'Your Turn' };
-      case 'awaiting_lawyer_response':
-        return { variant: 'secondary', text: 'Awaiting Lawyer Response' };
-      case 'new_response':
-        return { variant: 'outline', text: 'New Response' };
+  // Use the actual domain status instead of deprecated negotiationStatus
+  const getStatusInfo = (status: string): StatusInfo => {
+    switch (status) {
+      case 'submitted':
+        return { label: 'Submitted', variant: 'default' };
+      case 'under_review':
+        return { label: 'Under Review', variant: 'secondary' };
+      case 'accepted':
+        return { label: 'Accepted', variant: 'default' };
+      case 'rejected':
+        return { label: 'Rejected', variant: 'destructive' };
+      case 'expired':
+        return { label: 'Expired', variant: 'outline' };
       default:
-        return { variant: 'outline', text: 'Submitted' };
+        return { label: 'Unknown', variant: 'outline' };
     }
   };
 
-  const statusInfo = getStatusBadge();
+  const statusInfo = getStatusInfo(response.status);
 
   return (
-    <Badge variant={statusInfo.variant}>
-      {(response.negotiationStatus === 'awaiting_your_response' || response.negotiationStatus === 'accepted_awaiting_finalization') && (
+    <div className="flex items-center gap-2">
+      <Badge variant={statusInfo.variant} className="text-xs">
         <Clock className="h-3 w-3 mr-1" />
+        {statusInfo.label}
+      </Badge>
+      {response.negotiation_round > 1 && (
+        <Badge variant="outline" className="text-xs">
+          Round {response.negotiation_round}
+        </Badge>
       )}
-      {statusInfo.text}
-    </Badge>
+    </div>
   );
 };
 

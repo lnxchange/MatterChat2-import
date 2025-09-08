@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import JobResponseCard from "@/components/JobResponseCard";
-import { JobResponse } from "@/types/jobResponse";
+import { JobResponseWithLawyer } from "@/types/domains/negotiation.types";
 import { Job } from "@/types/domains";
 
 interface PaymentComparableJob {
@@ -11,13 +11,13 @@ interface PaymentComparableJob {
 }
 
 interface ResponsesListProps {
-  responses: JobResponse[];
+  responses: JobResponseWithLawyer[];
   job?: PaymentComparableJob; // Job data for payment comparison
   onAccept: (responseId: string, lawyerId: string) => void;
   onReject: (responseId: string) => void;
-  onCounterOffer: (response: JobResponse) => void;
-  onMessage: (response: JobResponse) => void;
-  onViewProfile: (response: JobResponse) => void;
+  onCounterOffer: (response: JobResponseWithLawyer) => void;
+  onMessage: (response: JobResponseWithLawyer) => void;
+  onViewProfile: (response: JobResponseWithLawyer) => void;
   processingResponse: string | null;
   onFinalizeJob?: (responseId: string, lawyerId: string) => void;
 }
