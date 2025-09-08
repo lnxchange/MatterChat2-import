@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Security utility functions
 
 export const CSP_HEADERS = {

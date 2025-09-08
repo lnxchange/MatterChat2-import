@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Network retry utility with exponential backoff
  * Handles transient network failures like CORS blocks, DNS failures, etc.

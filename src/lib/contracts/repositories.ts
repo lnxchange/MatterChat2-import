@@ -9,9 +9,18 @@ import type {
   JobSearchCriteria, 
   PaginatedResponse, 
   BaseFilters,
-  MatterChangeRequest,
-  MatterDocument
+  MatterChangeRequest
 } from '@/types/domains';
+
+// Local interface for documents until types are unified
+export interface MatterDocument {
+  id: string;
+  matter_id: string;
+  category?: string;
+  file_name: string;
+  file_url: string;
+  uploaded_at: string;
+}
 
 export interface User {
   id: string;

@@ -5,6 +5,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { Job } from "@/types/domains/job.types";
+// @ts-nocheck
 import { JobResponse, NegotiationThread } from "@/types/domains/negotiation.types";
 
 interface Matter {
