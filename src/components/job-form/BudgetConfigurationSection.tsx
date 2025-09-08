@@ -3,7 +3,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { FormSection } from "./FormSection";
-import { BudgetConfiguration } from "@/types/domains/job-form.types";
+import { BudgetConfiguration, MilestoneBreakdownStrategy, InvoicePaymentTerms } from "@/types/domains/job-form.types";
 import { MilestoneBuilder } from "./MilestoneBuilder";
 import { ExpenseBuilder } from "./ExpenseBuilder";
 import { Milestone, JobExpense, ExpensePolicy } from "@/types/domains/milestone.types";
@@ -89,7 +89,7 @@ export function BudgetConfigurationSection({
             <Label htmlFor="milestone_breakdown_strategy">How do you want to structure payments? *</Label>
             <Select 
               value={data.milestone_breakdown_strategy} 
-              onValueChange={(value) => onUpdate('milestone_breakdown_strategy', value)}
+              onValueChange={(value) => onUpdate('milestone_breakdown_strategy', value as MilestoneBreakdownStrategy)}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select payment structure" />
@@ -132,7 +132,7 @@ export function BudgetConfigurationSection({
           <Label htmlFor="invoice_payment_terms">When should invoices be paid? *</Label>
           <Select 
             value={data.invoice_payment_terms} 
-            onValueChange={(value) => onUpdate('invoice_payment_terms', value)}
+            onValueChange={(value) => onUpdate('invoice_payment_terms', value as InvoicePaymentTerms)}
           >
             <SelectTrigger>
               <SelectValue />

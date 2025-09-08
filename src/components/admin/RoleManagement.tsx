@@ -64,21 +64,42 @@ export function RoleManagement() {
 
   const loadUserRoles = async () => {
     try {
-      const { data, error } = await supabase
+      // First get user roles
+      const { data: rolesData, error: rolesError } = await supabase
         .from('user_roles')
-        .select(`
-          *,
-          profiles!user_roles_user_id_fkey (
-            first_name,
-            last_name,
-            email,
-            practice_name
-          )
-        `)
+        .select('*')
         .order('assigned_at', { ascending: false });
 
-      if (error) throw error;
-      setUserRoles((data as UserRole[]) || []);
+      if (rolesError) throw rolesError;
+
+      // Then get profiles for the users
+      const userIds = [...new Set(rolesData?.map(role => role.user_id) || [])];
+      let profilesData: any[] = [];
+      
+      if (userIds.length > 0) {
+        const { data: profiles, error: profilesError } = await supabase
+          .from('profiles')
+          .select('user_id, first_name, last_name, email, practice_name')
+          .in('user_id', userIds);
+        
+        if (!profilesError && profiles) {
+          profilesData = profiles;
+        }
+      }
+
+      // Create a map of profiles by user_id
+      const profilesMap = profilesData.reduce((acc, profile) => {
+        acc[profile.user_id] = profile;
+        return acc;
+      }, {} as Record<string, any>);
+
+      // Combine roles with profiles
+      const enrichedRoles = rolesData?.map(role => ({
+        ...role,
+        profiles: profilesMap[role.user_id] || null
+      })) || [];
+
+      setUserRoles(enrichedRoles);
     } catch (error) {
       console.error('Error loading user roles:', error);
       toast({ title: "Error", description: "Failed to load user roles", variant: "destructive" });
