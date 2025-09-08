@@ -16,19 +16,6 @@ export * from './guild/email';
 // Result types (with explicit re-exports to avoid conflicts)
 export type { Result, Success, Failure } from '../lib/types/result';
 
-// Repository contracts (with explicit re-exports to avoid conflicts)
-export type { 
-  BaseRepository, 
-  JobRepository, 
-  UserRepository as RepoUserInterface, 
-  MatterRepository,
-  RepositoryFactory,
-  DatabaseAdapter,
-  AuthAdapter,
-  StorageAdapter,
-  RealtimeAdapter
-} from '../lib/contracts/repositories';
-
 // Configuration types
 export type { FeatureConfig } from '../lib/config/features';
 

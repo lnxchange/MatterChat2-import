@@ -1,4 +1,4 @@
-// @ts-nocheck
+// Realtime manager - clean implementation
 import { supabase } from "@/integrations/supabase/client";
 import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 
@@ -23,7 +23,7 @@ export function subscribeToChanges({
   const channel = supabase.channel(`rt-${table}-${Math.random().toString(36).slice(2)}`);
 
   events.forEach((event) => {
-    channel.on('postgres_changes', { event, schema, table, filter }, (payload) => onPayload(payload));
+    channel.on('postgres_changes' as any, { event, schema, table, filter }, (payload: any) => onPayload(payload));
   });
 
   channel.subscribe();

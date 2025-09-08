@@ -1,4 +1,4 @@
-// @ts-nocheck
+// Network retry utility with exponential backoff - clean implementation
 /**
  * Network retry utility with exponential backoff
  * Handles transient network failures like CORS blocks, DNS failures, etc.
@@ -32,23 +32,23 @@ function isRetryableError(error: unknown): boolean {
   }
 
   // CORS or blocked requests
-  if (error.message?.includes('CORS') || error.message?.includes('blocked')) {
+  if ((error as any).message?.includes('CORS') || (error as any).message?.includes('blocked')) {
     return true;
   }
 
   // Generic network errors
-  if (error.message?.includes('net::ERR_FAILED') || error.message?.includes('network')) {
+  if ((error as any).message?.includes('net::ERR_FAILED') || (error as any).message?.includes('network')) {
     return true;
   }
 
   // Additional network error patterns from main branch
-  const msg = error?.message || String(error);
+  const msg = (error as any)?.message || String(error);
   if (/Failed to fetch|NetworkError|TypeError/.test(msg)) {
     return true;
   }
 
   // Supabase connection errors (but not auth/business logic errors)
-  if (error.code && ['PGRST301', 'PGRST116'].includes(error.code)) {
+  if ((error as any).code && ['PGRST301', 'PGRST116'].includes((error as any).code)) {
     return true;
   }
 

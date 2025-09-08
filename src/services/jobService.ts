@@ -1,4 +1,4 @@
-// @ts-nocheck
+// Job service - proper types implementation
 import { supabase } from "@/integrations/supabase/client";
 import { CreateJobRequest, Job } from "@/types/domains";
 import { Milestone, JobExpense, ExpensePolicy } from "@/types/domains/milestone.types";
@@ -101,7 +101,7 @@ export class JobService {
         posted_by: postedBy,
         posted_date: new Date().toISOString(),
         job_status: 'posted',
-        expense_policy: expense_policy || { approval_required: true, auto_approval_limit: 0, categories: [] },
+        expense_policy: expense_policy as any || { approval_required: true, auto_approval_limit: 0, categories: [] },
         estimated_expenses: estimated_expenses || 0
       })
       .select()
@@ -109,7 +109,7 @@ export class JobService {
 
     if (jobError) throw jobError;
 
-    const result: { job: Job; milestones?: Milestone[]; expenses?: JobExpense[] } = { job };
+    const result: { job: Job; milestones?: Milestone[]; expenses?: JobExpense[] } = { job: job as Job };
 
     // Generate milestones for fixed-price jobs
     if (job.payment_type === "fixed_price" && job.fixed_budget && job.milestone_breakdown_strategy) {

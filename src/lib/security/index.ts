@@ -1,4 +1,4 @@
-// @ts-nocheck
+// Security utility functions - clean implementation
 // Security utility functions
 
 export const CSP_HEADERS = {
@@ -185,7 +185,7 @@ export const logSecurityEvent = async (
     
     await supabase.rpc('log_security_event', {
       _event_type: eventType,
-      _event_details: details,
+      _event_details: details as any, // Type assertion for JSON compatibility
       _risk_score: riskScore
     });
   } catch (error) {
