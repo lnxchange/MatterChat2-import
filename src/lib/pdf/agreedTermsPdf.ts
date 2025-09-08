@@ -8,8 +8,37 @@ export interface AttachmentItem {
   uploaded_at: string;
 }
 
+interface Milestone {
+  order_index: number;
+  title: string;
+  milestone_type: string;
+  description: string;
+  amount: number;
+  due_date: string;
+}
+
+interface Job {
+  job_title: string;
+  practice_area_required: string;
+  payment_type: string;
+  hourly_rate: number;
+  fixed_budget: number;
+  estimated_hours: number;
+  payment_terms: string;
+  confidentiality_level: string;
+  urgency_level: string;
+  timeline_deadline: string;
+  milestones: Milestone[];
+}
+
+interface Matter {
+  id: string;
+  title: string;
+  jobs: Job | null;
+}
+
 export interface BuildAgreedTermsOptions {
-  matter: any; // expects fields: id, title, start_date, jobs{...}, instructing_lawyer_id?, responding_lawyer_id?
+  matter: Matter;
   attachments: AttachmentItem[];
   tos?: { title: string; version: string; effective_at: string; content_md: string } | null;
 }
@@ -63,7 +92,7 @@ export async function buildAgreedJobTermsPdf({ matter, attachments, tos }: Build
   const newPage = () => {
     const p = pdfDoc.addPage();
     y = p.getSize().height - margin;
-    (page as any) = p; // rebind
+    page = p; // rebind
   };
 
   // Title
@@ -89,11 +118,11 @@ export async function buildAgreedJobTermsPdf({ matter, attachments, tos }: Build
 
   // Section: Milestones
   drawHeader('Milestones');
-  const milestones = (matter?.jobs?.milestones || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0));
+  const milestones = (matter?.jobs?.milestones || []).sort((a: Milestone, b: Milestone) => (a.order_index ?? 0) - (b.order_index ?? 0));
   if (!milestones.length) {
     drawParagraph('Milestones', 'None');
   } else {
-    milestones.forEach((m: any, idx: number) => {
+    milestones.forEach((m: Milestone, idx: number) => {
       drawParagraph(`Milestone ${idx + 1}`, `${m.title} (${m.milestone_type || 'standard'})`);
       if (m.description) drawParagraph('  Description', m.description);
       if (m.amount != null) drawParagraph('  Amount', `$${m.amount}`);

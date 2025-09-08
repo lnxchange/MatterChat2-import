@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -65,7 +65,7 @@ export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ 
   // Grace period removed per new payout policy
   const contingentDays = useMemo(() => job?.contingent_release_days ?? 60, [job]);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const [{ data: jobData, error: jobErr }, { data: msData, error: msErr }, { data: matterData, error: matterErr }] = await Promise.all([
@@ -80,15 +80,16 @@ export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ 
       setJob(jobData || null);
       setMilestones(msData || []);
       setMatters(matterData || null);
-    } catch (e: any) {
-      console.error(e);
-      toast({ title: "Error", description: e.message || "Failed to load contingent release data", variant: "destructive" });
+    } catch (e) {
+      const error = e as { message: string };
+      console.error(error);
+      toast({ title: "Error", description: error.message || "Failed to load contingent release data", variant: "destructive" });
     } finally {
       setLoading(false);
     }
-  };
+  }, [jobId, toast]);
 
-  useEffect(() => { load(); }, [jobId]);
+  useEffect(() => { load(); }, [jobId, load]);
 
   const markCompleted = async (milestone: MilestoneRow) => {
     try {
@@ -98,14 +99,15 @@ export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ 
 
       const { error } = await supabase
         .from("milestones")
-        .update({ status: "completed", completed_at: completion.toISOString(), contingent_deadline_at: deadline.toISOString() } as any)
+        .update({ status: "completed", completed_at: completion.toISOString(), contingent_deadline_at: deadline.toISOString() })
         .eq("id", milestone.id);
       if (error) throw error;
       toast({ title: "Milestone marked completed" });
       await load();
-    } catch (e: any) {
-      console.error(e);
-      toast({ title: "Action failed", description: e.message, variant: "destructive" });
+    } catch (e) {
+      const error = e as { message: string };
+      console.error(error);
+      toast({ title: "Action failed", description: error.message, variant: "destructive" });
     }
   };
 
@@ -120,13 +122,14 @@ export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ 
         requested_by: (await supabase.auth.getUser()).data.user?.id,
         requested_to,
         message,
-      } as any);
+      });
       if (error) throw error;
       toast({ title: "Release request sent" });
       setRequestMessage((prev) => ({ ...prev, [milestone.id]: "" }));
-    } catch (e: any) {
-      console.error(e);
-      toast({ title: "Request failed", description: e.message, variant: "destructive" });
+    } catch (e) {
+      const error = e as { message: string };
+      console.error(error);
+      toast({ title: "Request failed", description: error.message, variant: "destructive" });
     }
   };
 
@@ -135,14 +138,15 @@ export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ 
       const now = new Date();
       const { error } = await supabase
         .from("milestones")
-        .update({ client_payment_confirmed_at: now.toISOString() } as any)
+        .update({ client_payment_confirmed_at: now.toISOString() })
         .eq("id", milestone.id);
       if (error) throw error;
       toast({ title: "Client payment confirmed" });
       await load();
-    } catch (e: any) {
-      console.error(e);
-      toast({ title: "Update failed", description: e.message, variant: "destructive" });
+    } catch (e) {
+      const error = e as { message: string };
+      console.error(error);
+      toast({ title: "Update failed", description: error.message, variant: "destructive" });
     }
   };
 
@@ -162,7 +166,16 @@ export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ 
       const amount = Number(milestone.amount || 0);
       if (!amount || amount <= 0) throw new Error("Milestone has no amount to release");
 
-      const rows: any[] = [];
+      interface PayoutPayload {
+        job_id: string;
+        milestone_id: string;
+        lawyer_id: string;
+        amount: number;
+        status: string;
+        notes: string;
+        release_trigger: string;
+      }
+      const rows: PayoutPayload[] = [];
       if (rules && rules.length > 0) {
         for (const r of rules as FeeSplitRuleRow[]) {
           let target = r.beneficiary_profile_id;
@@ -202,21 +215,22 @@ export const ContingentReleasePanel: React.FC<ContingentReleasePanelProps> = ({ 
       }
 
       if (rows.length > 0) {
-        const { error: insErr } = await supabase.from("lawyer_payouts").insert(rows as any);
+        const { error: insErr } = await supabase.from("lawyer_payouts").insert(rows);
         if (insErr) throw insErr;
       }
 
       const { error: upErr } = await supabase
         .from("milestones")
-        .update({ released_at: new Date().toISOString(), status: "released" } as any)
+        .update({ released_at: new Date().toISOString(), status: "released" })
         .eq("id", milestone.id);
       if (upErr) throw upErr;
 
       toast({ title: "Funds released" });
       await load();
-    } catch (e: any) {
-      console.error(e);
-      toast({ title: "Release failed", description: e.message, variant: "destructive" });
+    } catch (e) {
+      const error = e as { message: string };
+      console.error(error);
+      toast({ title: "Release failed", description: error.message, variant: "destructive" });
     }
   };
 

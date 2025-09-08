@@ -35,12 +35,13 @@ const Matters = () => {
     if (user) {
       loadMatters();
     }
-  }, [user]);
+  }, [user, loadMatters]);
 
-  const loadMatters = async () => {
+  const loadMatters = useCallback(async () => {
+    if (!user) return;
     try {
       setLoading(true);
-      const result = await MatterQueries.getUserMatters(user!.id);
+      const result = await MatterQueries.getUserMatters(user.id);
       setMatters(result);
     } catch (error) {
       console.error('Error loading matters:', error);
@@ -52,7 +53,7 @@ const Matters = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, toast]);
 
   const getStatusVariant = (status: string) => {
     switch (status) {

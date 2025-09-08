@@ -63,8 +63,8 @@ export class MessageService {
     });
 
     // Fetch all profiles for participants
-    const { data: profilesData, error: profilesError } = await (supabase
-      .from('profiles') as any)
+    const { data: profilesData, error: profilesError } = await supabase
+      .from('profiles')
       .select('id, first_name, last_name, practice_name, user_id')
       .in('user_id', Array.from(participantIds));
 
@@ -78,7 +78,7 @@ export class MessageService {
 
     // Process threads to identify the other participant
     const processedThreads = await Promise.all(
-      threadsData.map(async (thread: any) => {
+      threadsData.map(async (thread) => {
         const otherParticipantId = thread.participant_1_id === userId 
           ? thread.participant_2_id 
           : thread.participant_1_id;
@@ -302,7 +302,6 @@ export class MessageService {
       }
 
       // Insert attachment row
-      // Note: We cast the table to any because generated Supabase types may not include the new schema yet.
       const payload = {
         message_id: messageId,
         file_name: file.name,
@@ -311,7 +310,7 @@ export class MessageService {
         matter_id: matterId ?? null,
       };
 
-      const { error: insertError } = await (supabase.from('message_attachments') as any).insert(payload as any);
+      const { error: insertError } = await supabase.from('message_attachments').insert(payload);
       if (insertError) throw insertError;
     }
   }

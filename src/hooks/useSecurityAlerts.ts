@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -11,7 +11,7 @@ export interface SecurityAlert {
   severity: AlertSeverity;
   title: string;
   description?: string;
-  alert_details: any;
+  alert_details: Record<string, unknown>;
   source_ip?: unknown; // INET type from Supabase
   user_id?: string;
   status: AlertStatus;
@@ -26,7 +26,7 @@ export function useSecurityAlerts() {
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth();
 
-  const loadAlerts = async () => {
+  const loadAlerts = useCallback(async () => {
     if (!user) return;
 
     try {
@@ -47,7 +47,7 @@ export function useSecurityAlerts() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user]);
 
   const updateAlertStatus = async (alertId: string, status: AlertStatus) => {
     try {
@@ -128,7 +128,7 @@ export function useSecurityAlerts() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [user, loadAlerts]);
 
   return {
     alerts,

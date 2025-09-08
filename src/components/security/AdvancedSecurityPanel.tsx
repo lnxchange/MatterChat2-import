@@ -32,8 +32,8 @@ interface AutomatedResponse {
   id: string;
   rule_name: string;
   is_enabled: boolean;
-  trigger_conditions: any;
-  response_actions: any;
+  trigger_conditions: Record<string, unknown>;
+  response_actions: Record<string, unknown>;
 }
 
 interface SecurityTrend {
@@ -210,7 +210,7 @@ export function AdvancedSecurityPanel() {
                   <Label htmlFor="pattern-type">Pattern Type</Label>
                   <Select 
                     value={newPattern.pattern_type} 
-                    onValueChange={(value: any) => setNewPattern({ ...newPattern, pattern_type: value })}
+                    onValueChange={(value: 'behavioral' | 'signature' | 'anomaly' | 'statistical') => setNewPattern({ ...newPattern, pattern_type: value })}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -227,7 +227,7 @@ export function AdvancedSecurityPanel() {
                   <Label htmlFor="severity">Severity</Label>
                   <Select 
                     value={newPattern.severity} 
-                    onValueChange={(value: any) => setNewPattern({ ...newPattern, severity: value })}
+                    onValueChange={(value: 'low' | 'medium' | 'high' | 'critical') => setNewPattern({ ...newPattern, severity: value })}
                   >
                     <SelectTrigger>
                       <SelectValue />

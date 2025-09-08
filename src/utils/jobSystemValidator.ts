@@ -4,6 +4,20 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
+import { Job } from "@/types/domains/job.types";
+import { JobResponse, NegotiationThread } from "@/types/domains/negotiation.types";
+
+interface Matter {
+  id: string;
+  status: string;
+  title: string;
+}
+
+interface JobWithRelations extends Job {
+  job_responses: JobResponse[];
+  negotiation_threads: NegotiationThread[];
+  matters: Matter[];
+}
 
 interface SystemValidationResult {
   success: boolean;
@@ -117,14 +131,14 @@ export class JobSystemValidator {
   /**
    * Validate job response consistency
    */
-  private static validateJobResponseConsistency(job: any, issues: string[]) {
+  private static validateJobResponseConsistency(job: JobWithRelations, issues: string[]) {
     const responses = job.job_responses || [];
-    const activeResponses = responses.filter((r: any) => r.is_active);
-    const acceptedResponses = responses.filter((r: any) => r.status === 'accepted');
+    const activeResponses = responses.filter((r) => r.is_active);
+    const acceptedResponses = responses.filter((r) => r.status === 'accepted');
 
     // Check for multiple active responses per lawyer
     const lawyerResponseCount = new Map();
-    activeResponses.forEach((r: any) => {
+    activeResponses.forEach((r) => {
       const count = lawyerResponseCount.get(r.lawyer_id) || 0;
       lawyerResponseCount.set(r.lawyer_id, count + 1);
     });
@@ -154,14 +168,14 @@ export class JobSystemValidator {
   /**
    * Validate negotiation thread consistency
    */
-  private static validateNegotiationThreads(job: any, issues: string[]) {
+  private static validateNegotiationThreads(job: JobWithRelations, issues: string[]) {
     const threads = job.negotiation_threads || [];
     const responses = job.job_responses || [];
 
-    threads.forEach((thread: any) => {
+    threads.forEach((thread) => {
       // Check if current_active_response_id exists and is valid
       if (thread.current_active_response_id) {
-        const correspondingResponse = responses.find((r: any) => r.id === thread.current_active_response_id);
+        const correspondingResponse = responses.find((r) => r.id === thread.current_active_response_id);
         if (!correspondingResponse) {
           issues.push(`Thread ${thread.id} references non-existent response ${thread.current_active_response_id}`);
         } else if (!correspondingResponse.is_active) {
@@ -171,8 +185,8 @@ export class JobSystemValidator {
 
       // Validate whose_turn logic
       if (thread.thread_status === 'negotiating') {
-        const lawyerResponses = responses.filter((r: any) => r.lawyer_id === thread.lawyer_id);
-        const lastResponse = lawyerResponses.sort((a: any, b: any) => 
+        const lawyerResponses = responses.filter((r) => r.lawyer_id === thread.lawyer_id);
+        const lastResponse = lawyerResponses.sort((a, b) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         )[0];
 
@@ -189,7 +203,7 @@ export class JobSystemValidator {
   /**
    * Validate matter relationships
    */
-  private static validateMatterRelationships(job: any, issues: string[]) {
+  private static validateMatterRelationships(job: JobWithRelations, issues: string[]) {
     if (job.job_status === 'completed') {
       if (!job.matter_id) {
         issues.push(`Job completed but no matter_id`);
@@ -211,12 +225,12 @@ export class JobSystemValidator {
   /**
    * Validate acceptance flow
    */
-  private static validateAcceptanceFlow(job: any, issues: string[]) {
+  private static validateAcceptanceFlow(job: JobWithRelations, issues: string[]) {
     const responses = job.job_responses || [];
     const threads = job.negotiation_threads || [];
 
-    const acceptedThreads = threads.filter((t: any) => t.thread_status === 'accepted');
-    const acceptedResponses = responses.filter((r: any) => r.status === 'accepted');
+    const acceptedThreads = threads.filter((t) => t.thread_status === 'accepted');
+    const acceptedResponses = responses.filter((r) => r.status === 'accepted');
 
     if (acceptedThreads.length !== acceptedResponses.length) {
       issues.push(`Mismatch: ${acceptedThreads.length} accepted threads vs ${acceptedResponses.length} accepted responses`);

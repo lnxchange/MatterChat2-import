@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -6,7 +6,7 @@ export interface ThreatPattern {
   id: string;
   pattern_name: string;
   pattern_type: 'behavioral' | 'signature' | 'anomaly' | 'statistical';
-  pattern_config: any;
+  pattern_config: Record<string, unknown>;
   severity: 'low' | 'medium' | 'high' | 'critical';
   detection_count: number;
   last_detected_at?: string;
@@ -19,7 +19,7 @@ export interface ThreatPattern {
 export interface ThreatDetection {
   id: string;
   pattern_id: string;
-  detection_data: any;
+  detection_data: Record<string, unknown>;
   source_ip?: string;
   user_id?: string;
   confidence_score: number;
@@ -35,8 +35,8 @@ export interface AutomatedResponse {
   id: string;
   rule_id?: string;
   rule_name: string;
-  trigger_conditions: any;
-  response_actions: any;
+  trigger_conditions: Record<string, unknown>;
+  response_actions: Record<string, unknown>;
   is_enabled: boolean;
   created_by?: string;
   created_at: string;
@@ -60,7 +60,7 @@ export function useAdvancedSecurity() {
   const [isLoading, setIsLoading] = useState(true);
 
   // Load threat patterns
-  const loadThreatPatterns = async () => {
+  const loadThreatPatterns = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('threat_patterns')
@@ -76,10 +76,10 @@ export function useAdvancedSecurity() {
     } catch (error) {
       console.error('Error loading threat patterns:', error);
     }
-  };
+  }, []);
 
   // Load threat detections with pattern details
-  const loadThreatDetections = async () => {
+  const loadThreatDetections = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('threat_detections')
@@ -99,10 +99,10 @@ export function useAdvancedSecurity() {
     } catch (error) {
       console.error('Error loading threat detections:', error);
     }
-  };
+  }, []);
 
   // Load automated responses
-  const loadAutomatedResponses = async () => {
+  const loadAutomatedResponses = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('automated_responses')
@@ -118,10 +118,10 @@ export function useAdvancedSecurity() {
     } catch (error) {
       console.error('Error loading automated responses:', error);
     }
-  };
+  }, []);
 
   // Load security trends
-  const loadSecurityTrends = async (periodHours: number = 24) => {
+  const loadSecurityTrends = useCallback(async (periodHours: number = 24) => {
     try {
       const { data, error } = await supabase.rpc('analyze_security_trends', {
         p_period_hours: periodHours
@@ -136,7 +136,7 @@ export function useAdvancedSecurity() {
     } catch (error) {
       console.error('Error loading security trends:', error);
     }
-  };
+  }, []);
 
   // Create threat pattern
   const createThreatPattern = async (pattern: Omit<ThreatPattern, 'id' | 'created_at' | 'updated_at' | 'detection_count' | 'created_by'>) => {
@@ -187,7 +187,7 @@ export function useAdvancedSecurity() {
   // Process threat detection
   const processThreatDetection = async (
     patternId: string,
-    detectionData: any,
+    detectionData: Record<string, unknown>,
     sourceIp?: string,
     userId?: string
   ) => {
@@ -305,7 +305,7 @@ export function useAdvancedSecurity() {
   };
 
   // Load all data
-  const loadAllData = async () => {
+  const loadAllData = useCallback(async () => {
     setIsLoading(true);
     try {
       await Promise.all([
@@ -317,13 +317,13 @@ export function useAdvancedSecurity() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [loadThreatPatterns, loadThreatDetections, loadAutomatedResponses, loadSecurityTrends]);
 
   useEffect(() => {
     if (user) {
       loadAllData();
     }
-  }, [user]);
+  }, [user, loadAllData]);
 
   // Set up real-time subscriptions
   useEffect(() => {
@@ -367,7 +367,7 @@ export function useAdvancedSecurity() {
       supabase.removeChannel(threatDetectionsChannel);
       supabase.removeChannel(automatedResponsesChannel);
     };
-  }, [user]);
+  }, [user, loadThreatPatterns, loadThreatDetections, loadAutomatedResponses]);
 
   return {
     threatPatterns,

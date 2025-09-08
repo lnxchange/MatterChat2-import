@@ -11,7 +11,7 @@ export interface LogEntry {
   timestamp: string;
   level: LogLevel;
   message: string;
-  context?: Record<string, any>;
+  context?: Record<string, unknown>;
   error?: Error;
 }
 
@@ -22,7 +22,7 @@ class Logger {
   /**
    * Logs a debug message (only in development)
    */
-  debug(message: string, context?: Record<string, any>): void {
+  debug(message: string, context?: Record<string, unknown>): void {
     if (isFeatureEnabled('enableDebugLogs')) {
       this.log('debug', message, context);
       console.debug(`[DEBUG] ${message}`, context);
@@ -32,7 +32,7 @@ class Logger {
   /**
    * Logs an info message
    */
-  info(message: string, context?: Record<string, any>): void {
+  info(message: string, context?: Record<string, unknown>): void {
     this.log('info', message, context);
     console.info(`[INFO] ${message}`, context);
   }
@@ -40,7 +40,7 @@ class Logger {
   /**
    * Logs a warning message
    */
-  warn(message: string, context?: Record<string, any>): void {
+  warn(message: string, context?: Record<string, unknown>): void {
     this.log('warn', message, context);
     console.warn(`[WARN] ${message}`, context);
   }
@@ -48,7 +48,7 @@ class Logger {
   /**
    * Logs an error message
    */
-  error(message: string, error?: Error, context?: Record<string, any>): void {
+  error(message: string, error?: Error, context?: Record<string, unknown>): void {
     this.log('error', message, context, error);
     console.error(`[ERROR] ${message}`, error, context);
   }
@@ -56,7 +56,7 @@ class Logger {
   /**
    * Internal method to store log entries
    */
-  private log(level: LogLevel, message: string, context?: Record<string, any>, error?: Error): void {
+  private log(level: LogLevel, message: string, context?: Record<string, unknown>, error?: Error): void {
     const entry: LogEntry = {
       timestamp: new Date().toISOString(),
       level,
@@ -97,7 +97,7 @@ class Logger {
   /**
    * Creates a scoped logger with context
    */
-  scope(context: Record<string, any>): ScopedLogger {
+  scope(context: Record<string, unknown>): ScopedLogger {
     return new ScopedLogger(this, context);
   }
 }
@@ -105,22 +105,22 @@ class Logger {
 class ScopedLogger {
   constructor(
     private logger: Logger,
-    private context: Record<string, any>
+    private context: Record<string, unknown>
   ) {}
 
-  debug(message: string, additionalContext?: Record<string, any>): void {
+  debug(message: string, additionalContext?: Record<string, unknown>): void {
     this.logger.debug(message, { ...this.context, ...additionalContext });
   }
 
-  info(message: string, additionalContext?: Record<string, any>): void {
+  info(message: string, additionalContext?: Record<string, unknown>): void {
     this.logger.info(message, { ...this.context, ...additionalContext });
   }
 
-  warn(message: string, additionalContext?: Record<string, any>): void {
+  warn(message: string, additionalContext?: Record<string, unknown>): void {
     this.logger.warn(message, { ...this.context, ...additionalContext });
   }
 
-  error(message: string, error?: Error, additionalContext?: Record<string, any>): void {
+  error(message: string, error?: Error, additionalContext?: Record<string, unknown>): void {
     this.logger.error(message, error, { ...this.context, ...additionalContext });
   }
 }

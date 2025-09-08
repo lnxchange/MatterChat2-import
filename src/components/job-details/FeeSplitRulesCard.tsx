@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,7 +38,7 @@ export const FeeSplitRulesCard: React.FC<FeeSplitRulesCardProps> = ({ jobId, ena
 
   const totalPercentage = useMemo(() => rules.reduce((acc, r) => acc + (r.percentage || 0), 0), [rules]);
 
-  const loadRules = async () => {
+  const loadRules = useCallback(async () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -54,11 +54,11 @@ export const FeeSplitRulesCard: React.FC<FeeSplitRulesCardProps> = ({ jobId, ena
     } finally {
       setLoading(false);
     }
-  };
+  }, [jobId, toast]);
 
   useEffect(() => {
     if (enabled) loadRules();
-  }, [enabled]);
+  }, [enabled, loadRules]);
 
   const handleCreate = async () => {
     const pct = Number(percentage);
@@ -73,7 +73,14 @@ export const FeeSplitRulesCard: React.FC<FeeSplitRulesCardProps> = ({ jobId, ena
 
     setCreating(true);
     try {
-      const payload: any = {
+      interface FeeSplitRulePayload {
+        job_id: string;
+        beneficiary_role: string;
+        percentage: number;
+        notes: string | null;
+        fixed_amount?: number;
+      }
+      const payload: FeeSplitRulePayload = {
         job_id: jobId,
         beneficiary_role: beneficiaryRole,
         percentage: pct,

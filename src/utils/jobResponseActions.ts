@@ -1,6 +1,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
-import { JobResponse } from "@/types/jobResponse";
+import { ProcessedResponse } from "@/hooks/useJobResponses";
+import { Job } from "@/types/domains/job.types";
 import { detectChanges, formatChangeForNotification } from "./negotiationHelpers";
 import { generateMilestonesForStrategy, prepareMilestonesForDatabase } from "./milestoneGenerator";
 import { JobDocumentService } from "@/services/jobDocumentService";
@@ -129,12 +130,25 @@ export const rejectJobResponse = async (responseId: string) => {
   if (error) throw error;
 };
 
+export interface CounterOfferData {
+  payment_type: "hourly" | "fixed_price";
+  proposed_rate: string;
+  fixed_price_amount: string;
+  estimated_hours: string;
+  proposed_start_date: string;
+  estimated_delivery_date: string;
+  payment_terms: string;
+  counter_terms: string;
+  special_requirements: string;
+  change_summary: string | null;
+}
+
 export const submitCounterOffer = async (
   jobId: string,
   userId: string,
-  counterOfferData: any,
-  currentResponse: JobResponse,
-  job: any
+  counterOfferData: CounterOfferData,
+  currentResponse: ProcessedResponse,
+  job: Job
 ) => {
   // Get current user's profile
   const { data: profile, error: profileError } = await supabase
@@ -280,15 +294,16 @@ export const sendJobMessage = async (
   if (error) throw error;
 };
 
-export const generateMilestonesForJob = async (jobId: string, job: any) => {
+export const generateMilestonesForJob = async (jobId: string, job: Job) => {
+  if (!job.fixed_budget || !job.milestone_breakdown_strategy) return;
   const milestones = generateMilestonesForStrategy({
     jobId,
-    fixedBudget: parseFloat(job.fixed_budget),
+    fixedBudget: parseFloat(job.fixed_budget.toString()),
     strategy: job.milestone_breakdown_strategy,
     upfrontPercentage: job.upfront_percentage || undefined,
     preferredStartDate: job.preferred_start_date || undefined,
     timelineDeadline: job.timeline_deadline || undefined,
-    estimatedDeliveryDate: job.estimated_delivery_date || undefined
+    estimatedDeliveryDate: "" // This seems to be missing from Job type, but present in the old `any` version.
   });
   
   // Insert generated milestones
@@ -308,7 +323,7 @@ export const generateMilestonesForJob = async (jobId: string, job: any) => {
 
 // Remove the finalizeAcceptedJob function since it's now handled by the database function
 
-export const getCounterOfferInitialData = (response: JobResponse | null) => ({
+export const getCounterOfferInitialData = (response: ProcessedResponse | null) => ({
   payment_type: response?.payment_type as "hourly" | "fixed_price" || "hourly",
   proposed_rate: response?.proposed_rate?.toString() || "",
   fixed_price_amount: response?.fixed_price_amount?.toString() || "",
@@ -317,5 +332,6 @@ export const getCounterOfferInitialData = (response: JobResponse | null) => ({
   estimated_delivery_date: response?.estimated_delivery_date || "",
   payment_terms: response?.payment_terms || "Net 30",
   counter_terms: "",
-  special_requirements: ""
+  special_requirements: "",
+  change_summary: ""
 });

@@ -13,6 +13,13 @@ import { FinancialOverview } from '@/components/dashboard/FinancialOverview'
 import { MyMattersSection } from '@/components/dashboard/MyMattersSection'
 import { PendingChangeRequestsWidget } from '@/components/dashboard/PendingChangeRequestsWidget'
 
+interface AuditEntry {
+  id: string;
+  action_type: string | null;
+  performed_at: string;
+  details: unknown;
+}
+
 // Feature toggle for parity mode - can quickly revert if issues found
 const ENTERPRISE_PARITY_MODE = true
 
@@ -21,7 +28,7 @@ export default function DashboardEnterprise() {
   const [searchParams] = useSearchParams()
   const scope = searchParams.get('scope') || 'engagements'
   
-  const [auditEntries, setAuditEntries] = useState<any[]>([])
+  const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([])
   const [auditLoading, setAuditLoading] = useState(true)
 
   // Load audit data (not covered by dashboard stats)
@@ -105,7 +112,7 @@ export default function DashboardEnterprise() {
               <div className="text-sm text-muted-foreground">Loading audit data...</div>
             ) : auditEntries.length ? (
               <div className="space-y-2">
-                {auditEntries.map((entry: any) => (
+                {auditEntries.map((entry) => (
                   <div key={entry.id} className="flex items-center justify-between py-2 border-b last:border-0">
                     <div className="flex items-center space-x-2">
                       <FileText className="h-4 w-4 text-muted-foreground" />

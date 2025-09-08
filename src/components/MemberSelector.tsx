@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -45,17 +45,7 @@ const MemberSelector = ({ selectedMembers, onMembersChange }: MemberSelectorProp
     "Intellectual Property", "Tax Law"
   ];
 
-  useEffect(() => {
-    if (user?.id) {
-      fetchMembers();
-    }
-  }, [user?.id]);
-
-  useEffect(() => {
-    filterMembers();
-  }, [members, searchTerm, practiceAreaFilter]);
-
-const fetchMembers = async () => {
+  const fetchMembers = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -76,9 +66,15 @@ const fetchMembers = async () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user?.id, toast]);
 
-  const filterMembers = () => {
+  useEffect(() => {
+    if (user?.id) {
+      fetchMembers();
+    }
+  }, [user?.id, fetchMembers]);
+
+  const filterMembers = useCallback(() => {
     let filtered = members;
 
     if (searchTerm) {
@@ -98,7 +94,11 @@ const fetchMembers = async () => {
     }
 
     setFilteredMembers(filtered);
-  };
+  }, [members, searchTerm, practiceAreaFilter]);
+
+  useEffect(() => {
+    filterMembers();
+  }, [members, searchTerm, practiceAreaFilter, filterMembers]);
 
   const toggleMemberSelection = (memberId: string) => {
     const newSelection = selectedMembers.includes(memberId)

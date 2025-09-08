@@ -27,7 +27,7 @@ const MatterAddTeamMember = () => {
   // Prefill distribution to selected members and set SEO title
   useEffect(() => {
     if (!user) return;
-    updateField('distribution_method', 'selected_members' as any);
+    updateField('distribution_method', 'selected_members');
     document.title = `Add Team Member to Matter | ${matterId}`;
     // Optional meta description update
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -111,15 +111,15 @@ const MatterAddTeamMember = () => {
         fee_split_enabled: formData.fee_split_enabled,
       };
 
-      // Include matter_id while creating the job (cast to any to allow extra field)
+      // Include matter_id while creating the job
       const jobWithExtras = {
-        ...(jobData as any),
+        ...jobData,
         matter_id: matterId,
         milestones: formData.milestones,
         expenses: formData.expenses,
         expense_policy: formData.expense_policy,
         estimated_expenses: safeParseNumber(formData.estimated_expenses, 0)
-      } as any;
+      };
 
       const jobResult = await JobMutations.createJobWithMilestonesAndExpenses(jobWithExtras, String(user.id));
 

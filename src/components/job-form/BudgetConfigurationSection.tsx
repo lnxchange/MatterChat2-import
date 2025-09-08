@@ -10,7 +10,7 @@ import { Milestone, JobExpense, ExpensePolicy } from "@/types/domains/milestone.
 
 interface BudgetConfigurationSectionProps {
   data: BudgetConfiguration;
-  onUpdate: (field: keyof BudgetConfiguration, value: any) => void;
+  onUpdate: <K extends keyof BudgetConfiguration>(field: K, value: BudgetConfiguration[K]) => void;
   invoicePaymentTermsOptions: { value: string; label: string }[];
   milestoneStrategyOptions: { value: string; label: string }[];
 }

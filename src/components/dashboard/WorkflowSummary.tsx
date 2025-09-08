@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CalendarClock, ListChecks, Flag, Timer } from "lucide-react";
@@ -33,7 +33,7 @@ export function WorkflowSummary() {
   const [milestoneOpen, setMilestoneOpen] = useState(false);
   const [timesheetOpen, setTimesheetOpen] = useState(false);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     try {
@@ -65,11 +65,11 @@ export function WorkflowSummary() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     fetchData();
-  }, [user]);
+  }, [user, fetchData]);
 
   const empty = !milestones.length && !nextTimesheet;
 

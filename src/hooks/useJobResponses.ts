@@ -1,19 +1,29 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { JobResponse } from "@/types/jobResponse";
+import { Job } from "@/types/domains/job.types";
+import { JobResponse as NegotiationResponse } from "@/types/domains/negotiation.types";
+import { User as Profile } from "@/types/domains/user.types";
+
+export type ProcessedResponse = NegotiationResponse & {
+  profiles: Profile;
+  negotiationStatus: string;
+  threadCount: number;
+  whose_turn: 'job_poster' | 'lawyer';
+  showViewNegotiation?: boolean;
+};
 
 const useJobResponses = (jobId: string | undefined) => {
   const { user } = useAuth();
   const { toast } = useToast();
   
-  const [job, setJob] = useState<any>(null);
-  const [responses, setResponses] = useState<JobResponse[]>([]);
+  const [job, setJob] = useState<Job | null>(null);
+  const [responses, setResponses] = useState<ProcessedResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingResponse, setProcessingResponse] = useState<string | null>(null);
 
-  const fetchJobAndResponses = async () => {
+  const fetchJobAndResponses = useCallback(async () => {
     if (!user || !jobId) return;
 
     try {
@@ -22,7 +32,7 @@ const useJobResponses = (jobId: string | undefined) => {
         .from("jobs")
         .select("*")
         .eq("id", jobId)
-        .single();
+        .single<Job>();
 
       if (jobError) throw jobError;
 
@@ -36,7 +46,7 @@ const useJobResponses = (jobId: string | undefined) => {
         .from("profiles")
         .select("id")
         .eq("user_id", user?.id)
-        .single();
+        .single<{id: string}>();
 
       if (profileError) throw profileError;
 
@@ -48,7 +58,8 @@ const useJobResponses = (jobId: string | undefined) => {
           current_active_response:job_responses!negotiation_threads_current_active_response_id_fkey (*)
         `)
         .eq("job_id", jobId)
-        .in("thread_status", ["negotiating", "accepted"]);
+        .in("thread_status", ["negotiating", "accepted"])
+        .returns<(NegotiationThread & { current_active_response: NegotiationResponse | null })[]>();
 
       if (threadsError) throw threadsError;
 
@@ -58,7 +69,7 @@ const useJobResponses = (jobId: string | undefined) => {
       );
 
       // Fetch direct job responses that are NOT part of any negotiation thread
-      let directResponses = [];
+      let directResponses: NegotiationResponse[] = [];
       
       if (lawyersWithThreads.size === 0) {
         // If no negotiation threads exist, get all active responses
@@ -67,7 +78,8 @@ const useJobResponses = (jobId: string | undefined) => {
           .select("*")
           .eq("job_id", jobId)
           .eq("is_active", true)
-          .order("created_at", { ascending: false });
+          .order("created_at", { ascending: false })
+          .returns<NegotiationResponse[]>();
         
         if (error) throw error;
         directResponses = data || [];
@@ -80,7 +92,8 @@ const useJobResponses = (jobId: string | undefined) => {
           .eq("job_id", jobId)
           .eq("is_active", true)
           .not("lawyer_id", "in", `(${lawyerIdArray.map(id => `"${id}"`).join(",")})`)
-          .order("created_at", { ascending: false });
+          .order("created_at", { ascending: false })
+          .returns<NegotiationResponse[]>();
         
         if (error && error.code !== 'PGRST116') throw error;
         directResponses = data || [];
@@ -88,28 +101,28 @@ const useJobResponses = (jobId: string | undefined) => {
 
       // Build profile map for all involved lawyers
       const lawyerIds = new Set<string>();
-      (threadsData || []).forEach((t: any) => {
+      (threadsData || []).forEach((t) => {
         if (t.lawyer_id) lawyerIds.add(t.lawyer_id);
         if (t.current_active_response?.lawyer_id) lawyerIds.add(t.current_active_response.lawyer_id);
       });
-      (directResponses || []).forEach((r: any) => {
+      (directResponses || []).forEach((r) => {
         if (r.lawyer_id) lawyerIds.add(r.lawyer_id);
       });
 
-      let profilesMap: Record<string, any> = {};
+      const profilesMap: Record<string, Profile> = {};
       if (lawyerIds.size > 0) {
         // Fix: Fetch profiles by user_id (not id) since lawyer_id contains auth user IDs
         const { data: profilesData } = await supabase
           .from('profiles')
           .select('id, user_id, first_name, last_name, practice_areas, rating_score, review_count, practice_description, profile_picture, display_name, practice_name, email')
           .in('user_id', Array.from(lawyerIds));
-        (profilesData || []).forEach((p: any) => {
+        (profilesData as Profile[] || []).forEach((p: Profile) => {
           // Map by user_id for correct joins
           profilesMap[p.user_id] = p;
         });
       }
 
-      const processedResponses: JobResponse[] = [];
+      const processedResponses: ProcessedResponse[] = [];
       
       // Process responses from negotiation threads (current active position only)
       for (const thread of threadsData || []) {
@@ -141,20 +154,7 @@ const useJobResponses = (jobId: string | undefined) => {
         // Attach profile to response and add negotiation metadata
         const responseWithProfile = {
           ...currentResponse,
-          profiles: profilesMap[currentResponse.lawyer_id] || {
-            id: currentResponse.lawyer_id,
-            user_id: '',
-            first_name: '',
-            last_name: '',
-            practice_areas: [],
-            rating_score: 0,
-            review_count: 0,
-            practice_description: '',
-            profile_picture: '',
-            display_name: '',
-            practice_name: '',
-            email: ''
-          }
+          profiles: profilesMap[currentResponse.lawyer_id]
         };
 
         const processedResponse = {
@@ -163,13 +163,8 @@ const useJobResponses = (jobId: string | undefined) => {
           threadCount: threadResponseCount?.length || 1,
           whose_turn: thread.whose_turn,
           // Add view negotiation flag for responses in active negotiation
-          showViewNegotiation: thread.thread_status === "negotiating" && threadResponseCount?.length > 1
-        } as JobResponse & { 
-          negotiationStatus: string;
-          threadCount: number;
-          whose_turn: string;
-          showViewNegotiation?: boolean;
-        };
+          showViewNegotiation: thread.thread_status === "negotiating" && (threadResponseCount?.length || 0) > 1
+        } as ProcessedResponse;
 
         processedResponses.push(processedResponse);
       }
@@ -178,31 +173,14 @@ const useJobResponses = (jobId: string | undefined) => {
       for (const response of directResponses || []) {
         const responseWithProfile = {
           ...response,
-          profiles: profilesMap[response.lawyer_id] || {
-            id: response.lawyer_id,
-            user_id: '',
-            first_name: '',
-            last_name: '',
-            practice_areas: [],
-            rating_score: 0,
-            review_count: 0,
-            practice_description: '',
-            profile_picture: '',
-            display_name: '',
-            practice_name: '',
-            email: ''
-          }
+          profiles: profilesMap[response.lawyer_id]
         };
         const processedResponse = {
           ...responseWithProfile,
           negotiationStatus: "new_response",
           threadCount: 1,
           whose_turn: "job_poster"
-        } as JobResponse & { 
-          negotiationStatus: string;
-          threadCount: number;
-          whose_turn: string;
-        };
+        } as ProcessedResponse;
 
         processedResponses.push(processedResponse);
       }
@@ -220,11 +198,11 @@ const useJobResponses = (jobId: string | undefined) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, jobId, toast]);
 
   useEffect(() => {
     fetchJobAndResponses();
-  }, [user, jobId]);
+  }, [user, jobId, fetchJobAndResponses]);
 
   return {
     job,

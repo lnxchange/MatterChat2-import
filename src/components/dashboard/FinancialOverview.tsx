@@ -31,8 +31,13 @@ export function FinancialOverview() {
           .select('amount,status,paid_at')
           .eq('lawyer_id', user.id);
 
+        interface Payout {
+          amount: number;
+          status: string;
+          paid_at: string | null;
+        }
         const earningsAgg: MoneyStats = (payouts || []).reduce(
-          (acc, p: any) => {
+          (acc, p: Payout) => {
             const amt = Number(p.amount || 0);
             if (p.status !== 'paid') acc.pending += amt;
             if (p.status === 'paid') {
@@ -50,7 +55,10 @@ export function FinancialOverview() {
           .from('jobs')
           .select('id')
           .eq('posted_by', user.id);
-        const myJobIds = (myJobs || []).map((j: any) => j.id);
+        interface Job {
+          id: string;
+        }
+        const myJobIds = (myJobs || []).map((j: Job) => j.id);
 
         let billingAgg: MoneyStats = { pending: 0, paid_last_30d: 0, total_paid: 0 };
         if (myJobIds.length > 0) {
@@ -59,8 +67,13 @@ export function FinancialOverview() {
             .select('amount,status,paid_at')
             .in('job_id', myJobIds);
 
+          interface Bill {
+            amount: number;
+            status: string;
+            paid_at: string | null;
+          }
           billingAgg = (bills || []).reduce(
-            (acc, b: any) => {
+            (acc, b: Bill) => {
               const amt = Number(b.amount || 0);
               if (b.status !== 'paid') acc.pending += amt;
               if (b.status === 'paid') {

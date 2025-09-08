@@ -6,8 +6,13 @@ interface ResponseStatusBadgeProps {
   response: JobResponse;
 }
 
+interface StatusInfo {
+  variant: 'default' | 'destructive' | 'outline' | 'secondary';
+  text: string;
+}
+
 const ResponseStatusBadge = ({ response }: ResponseStatusBadgeProps) => {
-  const getStatusBadge = () => {
+  const getStatusBadge = (): StatusInfo => {
     if (response.status === 'accepted') return { variant: 'default', text: 'Accepted' };
     if (response.status === 'rejected') return { variant: 'destructive', text: 'Rejected' };
     
@@ -28,7 +33,7 @@ const ResponseStatusBadge = ({ response }: ResponseStatusBadgeProps) => {
   const statusInfo = getStatusBadge();
 
   return (
-    <Badge variant={statusInfo.variant as any}>
+    <Badge variant={statusInfo.variant}>
       {(response.negotiationStatus === 'awaiting_your_response' || response.negotiationStatus === 'accepted_awaiting_finalization') && (
         <Clock className="h-3 w-3 mr-1" />
       )}

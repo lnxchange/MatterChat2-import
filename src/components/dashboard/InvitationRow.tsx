@@ -7,9 +7,33 @@ import { Button } from '@/components/ui/button'
 import { getDisplayName, getProfileInitials } from '@/utils/displayHelpers'
 import { formatDistanceToNow } from 'date-fns'
 
+interface Profile {
+  avatar_url: string;
+  first_name?: string;
+  last_name?: string;
+}
+
+interface Job {
+  job_title: string;
+  timeline_deadline: string | null;
+  payment_type: 'hourly' | 'fixed_price';
+  hourly_rate: number | null;
+  fixed_budget: number | null;
+  practice_area_required: string | null;
+}
+
+interface Invitation {
+  viewed_at: string | null;
+  responded_at: string | null;
+  sent_at: string;
+  job_id: string;
+  job: Job | null;
+  poster_profile: Profile | null;
+}
+
 interface InvitationRowProps {
-  invitation: any
-  onView: (invitation: any) => void
+  invitation: Invitation
+  onView: (invitation: Invitation) => void
 }
 
 export function InvitationRow({ invitation, onView }: InvitationRowProps) {

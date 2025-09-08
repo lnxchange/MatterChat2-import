@@ -50,7 +50,7 @@ export function RequirementsSection({ data, onUpdate }: RequirementsSectionProps
         </div>
         <div>
           <Label htmlFor="matter_complexity">Matter Complexity</Label>
-          <Select value={data.matter_complexity} onValueChange={(value) => onUpdate('matter_complexity', value as any)}>
+          <Select value={data.matter_complexity} onValueChange={(value) => onUpdate('matter_complexity', value)}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>

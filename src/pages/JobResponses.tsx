@@ -11,14 +11,14 @@ import JobSummaryCard from "@/components/job-responses/JobSummaryCard";
 import ResponsesList from "@/components/job-responses/ResponsesList";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { MessageService } from "@/services/messageService";
-import { useJobResponses } from "@/hooks/useJobResponses";
-import { JobResponse } from "@/types/jobResponse";
+import { useJobResponses, ProcessedResponse } from "@/hooks/useJobResponses";
 import { 
   acceptJobAsIs,
   acceptJobResponse,
   rejectJobResponse,
   sendJobMessage,
-  getCounterOfferInitialData
+  getCounterOfferInitialData,
+  CounterOfferData
 } from "@/utils/jobResponseActions";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -38,8 +38,8 @@ const JobResponses = () => {
   } = useJobResponses(jobId);
   
   // Dialog state
-  const [counterOfferResponse, setCounterOfferResponse] = useState<JobResponse | null>(null);
-  const [messagingResponse, setMessagingResponse] = useState<JobResponse | null>(null);
+  const [counterOfferResponse, setCounterOfferResponse] = useState<ProcessedResponse | null>(null);
+  const [messagingResponse, setMessagingResponse] = useState<ProcessedResponse | null>(null);
   const [submittingCounterOffer, setSubmittingCounterOffer] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
 
@@ -99,9 +99,9 @@ const JobResponses = () => {
     }
   };
 
-  const handleCounterOffer = (response: JobResponse) => {
+  const handleCounterOffer = (response: ProcessedResponse) => {
     // Only allow counter-offers if it's the user's turn
-    const canCounter = (response as any).whose_turn === "job_poster";
+    const canCounter = response.whose_turn === "job_poster";
     if (!canCounter) {
       toast({
         title: "Cannot Counter",
@@ -113,7 +113,7 @@ const JobResponses = () => {
     setCounterOfferResponse(response);
   };
 
-  const handleSubmitCounterOffer = async (counterOfferData: any) => {
+  const handleSubmitCounterOffer = async (counterOfferData: CounterOfferData) => {
     if (!counterOfferResponse || !jobId || !user?.id || !job) return;
 
     setSubmittingCounterOffer(true);

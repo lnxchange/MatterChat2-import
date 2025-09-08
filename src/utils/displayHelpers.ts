@@ -1,6 +1,8 @@
+import { User as Profile } from "@/types/domains/user.types";
+
 // Utility functions for consistent name and profile display
 
-export const getDisplayName = (profile: any): string => {
+export const getDisplayName = (profile: Profile | null): string => {
   if (!profile) return 'Anonymous';
   
   // Try display_name first
@@ -33,7 +35,7 @@ export const getDisplayName = (profile: any): string => {
   return 'Anonymous';
 };
 
-export const getProfileInitials = (profile: any): string => {
+export const getProfileInitials = (profile: Profile | null): string => {
   if (!profile) return 'A';
   
   const displayName = getDisplayName(profile);
@@ -55,7 +57,7 @@ export const getProfileInitials = (profile: any): string => {
   return 'A';
 };
 
-export const getProfileLink = (profile: any): string | null => {
+export const getProfileLink = (profile: Profile | null): string | null => {
   if (!profile) return null;
   
   // Always prefer user_id for profile navigation

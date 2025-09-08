@@ -103,7 +103,7 @@ export function ProposeChangeDialog({
   }, [watchedType]);
 
   const onSubmit = async (data: FormData) => {
-    const changes: Record<string, any> = {};
+    const changes: Record<string, string | number> = {};
 
     // Build changes object based on change type
     switch (data.changeType) {

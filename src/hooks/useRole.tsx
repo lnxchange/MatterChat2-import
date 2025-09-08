@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -20,7 +20,7 @@ export function useRole(): UseRoleReturn {
   const [userRole, setUserRole] = useState<UserRole | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const checkUserRole = async () => {
+  const checkUserRole = useCallback(async () => {
     if (!user?.id) {
       setUserRole(null);
       setIsLoading(false);
@@ -49,7 +49,11 @@ export function useRole(): UseRoleReturn {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user?.id]);
+
+  useEffect(() => {
+    checkUserRole();
+  }, [user?.id, checkUserRole]);
 
   const hasRole = (role: UserRole): boolean => {
     if (!userRole) return false;
@@ -68,10 +72,6 @@ export function useRole(): UseRoleReturn {
     return roles.some(role => hasRole(role));
   };
 
-  useEffect(() => {
-    checkUserRole();
-  }, [user?.id]);
-
   return {
     userRole,
     isLoading,
@@ -82,60 +82,4 @@ export function useRole(): UseRoleReturn {
     isUser: userRole === 'user',
     refreshRole: checkUserRole
   };
-}
-
-// HOC for role-based access control
-export function withRole<T extends {}>(
-  Component: React.ComponentType<T>,
-  allowedRoles: UserRole[]
-) {
-  return function WithRoleComponent(props: T) {
-    const { hasAnyRole, isLoading } = useRole();
-
-    if (isLoading) {
-      return (
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        </div>
-      );
-    }
-
-    if (!hasAnyRole(allowedRoles)) {
-      return (
-        <div className="flex flex-col items-center justify-center h-64 text-center">
-          <div className="text-2xl font-bold text-muted-foreground mb-2">
-            Access Denied
-          </div>
-          <div className="text-muted-foreground">
-            You don't have permission to access this page
-          </div>
-        </div>
-      );
-    }
-
-    return <Component {...props} />;
-  };
-}
-
-// Component for conditional rendering based on roles
-interface RoleGuardProps {
-  children: React.ReactNode;
-  allowedRoles: UserRole[];
-  fallback?: React.ReactNode;
-}
-
-export function RoleGuard({ children, allowedRoles, fallback = null }: RoleGuardProps) {
-  const { hasAnyRole, isLoading } = useRole();
-
-  if (isLoading) {
-    return (
-      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-    );
-  }
-
-  if (!hasAnyRole(allowedRoles)) {
-    return <>{fallback}</>;
-  }
-
-  return <>{children}</>;
 }

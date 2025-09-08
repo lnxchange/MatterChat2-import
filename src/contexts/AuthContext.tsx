@@ -1,20 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
-import { User, Session } from '@supabase/supabase-js';
+import { User, Session, AuthError, Subscription } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
-
-interface AuthContextType {
-  user: User | null;
-  session: Session | null;
-  loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error?: any }>;
-  signUp: (email: string, password: string, firstName?: string, lastName?: string) => Promise<{ error?: any }>;
-  signOut: () => Promise<void>;
-  resetPassword: (email: string) => Promise<{ error?: any }>;
-  lastActivity: Date | null;
-  isGraceWindow: boolean;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import { AuthContext } from './auth-context';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -33,7 +20,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
-    let subscription: any = null;
+    let subscription: Subscription | null = null;
     
     // Set up auth state listener with error handling
     const setupAuth = async () => {
@@ -284,11 +271,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             platform: navigator.platform,
             viewport: { w: window.innerWidth, h: window.innerHeight }
           };
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const { data, error } = await (supabase as any)
             .from('user_sessions')
             .insert({
               user_id: user.id,
-              session_token: (session as any)?.access_token || null,
+              session_token: session?.access_token || null,
               session_label: window.location.host,
               user_agent: ua,
               device_info
@@ -303,6 +291,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } else {
           setUserSessionId(currentId);
           // touch session
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           await (supabase as any)
             .from('user_sessions')
             .update({ last_active_at: new Date().toISOString() })
@@ -355,12 +344,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
 }

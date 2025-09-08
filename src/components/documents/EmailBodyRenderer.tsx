@@ -369,7 +369,7 @@ function parseMultipartContent(bodyContent: string, contentType: string): ParseR
     
     let htmlBody = null;
     let textBody = null;
-    let errors: string[] = [];
+    const errors: string[] = [];
     
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i].trim();

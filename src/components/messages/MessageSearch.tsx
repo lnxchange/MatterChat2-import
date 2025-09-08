@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, X } from "lucide-react";
@@ -19,15 +19,15 @@ const MessageSearch = ({
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
-  const handleSearch = async (query: string) => {
+  const handleSearch = useCallback(async (query: string) => {
     const results = await onSearch(query);
     onResults(results);
-  };
+  }, [onSearch, onResults]);
 
   // Execute search when debounced query changes
   useEffect(() => {
     handleSearch(debouncedSearchQuery);
-  }, [debouncedSearchQuery]);
+  }, [debouncedSearchQuery, handleSearch]);
 
   const clearSearch = () => {
     setSearchQuery("");

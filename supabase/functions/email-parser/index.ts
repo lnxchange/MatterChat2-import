@@ -1,6 +1,6 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3';
+import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3';
 import MSGReader from "npm:msgreader@1";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -104,7 +104,7 @@ serve(async (req) => {
 
   const startTime = Date.now();
   let clientIP = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown';
-  let userAgent = req.headers.get('user-agent') || 'unknown';
+  const userAgent = req.headers.get('user-agent') || 'unknown';
   
   // Clean IP for IPv4-mapped IPv6 addresses
   if (clientIP.startsWith('::ffff:')) {
@@ -115,7 +115,7 @@ serve(async (req) => {
   let __docId: string | null = null;
   let __matterId: string | null = null;
   let __profileId: string | null = null;
-  let __sb: any = null;
+  let __sb: SupabaseClient | null = null;
 
   try {
     console.log(`Email parsing request from ${clientIP}`);
@@ -162,8 +162,8 @@ serve(async (req) => {
       .from('profiles')
       .select('id')
       .eq('user_id', userId)
-      .single();
-    const profileId = (profileRow?.id as string) || userId;
+      .single<{ id: string }>();
+    const profileId = profileRow?.id || userId;
     __profileId = profileId;
 
     // Parse request body
@@ -281,7 +281,9 @@ serve(async (req) => {
             modified_by_profile_id: __profileId || profileId
           })
           .eq('id', documentId);
-      } catch (_) {}
+      } catch (_) {
+        // Ignore errors during cleanup
+      }
       return createSecureErrorResponse(`Malicious content detected: ${scanResult.threats.join(', ')}`, 422);
     }
 
@@ -436,7 +438,7 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('Email parsing error:', error);
-    const msg = (error as any)?.message || 'Unknown error';
+    const msg = error instanceof Error ? error.message : 'Unknown error';
     let status = 500;
     const lc = msg.toLowerCase();
     if (lc.includes('validation failed')) status = 400;
@@ -516,20 +518,27 @@ async function validateParsingRequest(request: ParseEmailRequest, userId: string
   return errors;
 }
 
+interface MatterDocumentForAccess {
+  id: string;
+  file_name: string | null;
+  file_mime_type: string | null;
+  file_type: string | null;
+}
+
 async function validateDocumentAccess(
-  supabase: any, 
+  supabase: SupabaseClient,
   documentId: string, 
   matterId: string, 
   userId: string,
   profileId: string
-): Promise<{ hasAccess: boolean; reason?: string; documentData?: any; }> {
+): Promise<{ hasAccess: boolean; reason?: string; documentData?: MatterDocumentForAccess; }> {
   try {
     // Check if document exists and belongs to the specified matter
     const { data: document, error: docError } = await supabase
       .from('matter_documents')
       .select('*')
       .eq('id', documentId)
-      .single();
+      .single<MatterDocumentForAccess>();
 
     if (docError || !document) {
       return { hasAccess: false, reason: 'Document not found or access denied' };
@@ -587,7 +596,7 @@ async function validateDocumentAccess(
   }
 }
 
-async function validateParsingPermission(supabase: any, documentData: any, userId: string): Promise<boolean> {
+async function validateParsingPermission(supabase: SupabaseClient, documentData: MatterDocumentForAccess, userId: string): Promise<boolean> {
   try {
     // Allow parsing for:
     // 1. Files with .eml or .msg extensions
@@ -637,8 +646,9 @@ async function downloadFileSecurely(fileUrl: string, fileName: string): Promise<
       }
       return { success: true, content };
     }
-  } catch (error) {
-    return { success: false, error: (error as any).message };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    return { success: false, error: message };
   }
 }
 
@@ -690,7 +700,7 @@ function createSecureErrorResponse(message: string, status: number): Response {
   });
 }
 
-async function logSecurityEvent(eventType: string, details: any, ip?: string, userAgent?: string, riskScore: number = 0): Promise<void> {
+async function logSecurityEvent(eventType: string, details: Record<string, unknown>, ip?: string, userAgent?: string, riskScore: number = 0): Promise<void> {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -855,16 +865,16 @@ function parseMsgFile(base64Content: string): EmailMetadata {
   try {
     const arrayBuffer = base64ToArrayBuffer(base64Content);
     const reader = new MSGReader(arrayBuffer as ArrayBuffer);
-    const info: any = reader.getFileData();
+    const info = reader.getFileData();
 
     const subject = (info?.subject || info?.headersMap?.subject || info?.headersMap?.Subject || '').toString();
     const senderName = info?.senderName || info?.headersMap?.from?.name || '';
     const senderEmail = info?.senderEmail || info?.headersMap?.from?.email || '';
     const from = (senderName || senderEmail) ? `${senderName ? senderName : ''}${senderEmail ? ` <${senderEmail}>` : ''}`.trim() : 'Unknown sender';
 
-    const recipients = (info?.recipients || info?.headersMap?.to || []) as Array<any>;
+    const recipients = (info?.recipients || info?.headersMap?.to || []);
     const to = recipients
-      .map((r: any) => {
+      .map((r) => {
         const name = r?.name || r?.Name || '';
         const email = r?.email || r?.Email || '';
         return (name || email) ? `${name ? name : ''}${email ? ` <${email}>` : ''}`.trim() : '';
@@ -1052,7 +1062,7 @@ function parseAttachmentPart(part: string): EmailAttachment | null {
     let filename = '';
     let contentType = 'application/octet-stream';
     let encoding = '';
-    let disposition = 'attachment' as const;
+    const disposition = 'attachment' as const;
     
     // Extract filename from various sources
     // Try Content-Disposition filename parameter
@@ -1123,7 +1133,7 @@ async function processAttachments(
   matterId: string,
   parentDocumentId: string,
   profileId: string,
-  supabase: any
+  supabase: SupabaseClient
 ): Promise<string[]> {
   const attachmentDocuments: string[] = [];
   

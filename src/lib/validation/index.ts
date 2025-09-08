@@ -6,29 +6,7 @@
 import { z } from 'zod';
 import { failure, success, type Result } from '@/lib/types/result';
 import { isFeatureEnabled } from '@/lib/config/features';
-
-export interface ValidationRule<T = any> {
-  name: string;
-  validator: (value: T) => boolean | string;
-  message?: string;
-}
-
-export interface ValidationSchema {
-  rules: ValidationRule[];
-  required?: boolean;
-}
-
-export class ValidationError extends Error {
-  constructor(
-    public field: string,
-    public value: any,
-    public rule: string,
-    message: string
-  ) {
-    super(`Validation failed for ${field}: ${message}`);
-    this.name = 'ValidationError';
-  }
-}
+import { ValidationError } from '@/lib/errors';
 
 /**
  * Common validation schemas
@@ -82,20 +60,19 @@ export function validateInput<T>(
     if (error instanceof z.ZodError) {
       const firstError = error.errors[0];
       return failure(new ValidationError(
+        firstError.message,
         firstError.path.join('.'),
-        firstError.received,
-        firstError.code,
-        firstError.message
+        { code: firstError.code }
       ));
     }
-    return failure(new ValidationError('unknown', data, 'parse', 'Validation failed'));
+    return failure(new ValidationError('Validation failed', 'unknown', { code: 'parse' }));
   }
 }
 
 /**
  * Validation decorator for repository methods
  */
-export function withValidation<T extends any[], R>(
+export function withValidation<T extends unknown[], R>(
   schema: z.ZodSchema<T[0]>,
   fn: (...args: T) => Promise<R>
 ) {
@@ -126,10 +103,9 @@ export function validateBatch<T>(
     const validation = validateInput(items[i], schema);
     if (!validation.success) {
       return failure(new ValidationError(
+        validation.error.message,
         `item[${i}]`,
-        items[i],
-        'batch',
-        validation.error.message
+        { code: 'batch' }
       ));
     }
     results.push(validation.data);

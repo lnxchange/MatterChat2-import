@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -9,7 +9,7 @@ interface SecurityIncident {
   severity: string;
   status: string;
   incident_type: string;
-  incident_details: any;
+  incident_details: Record<string, unknown>;
   assigned_to?: string;
   created_by?: string;
   created_at: string;
@@ -23,7 +23,7 @@ interface IncidentTimelineEntry {
   action_type: string;
   description: string;
   performed_by?: string;
-  action_details: any;
+  action_details: Record<string, unknown>;
   created_at: string;
 }
 
@@ -33,7 +33,7 @@ export function useSecurityIncidents() {
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth();
 
-  const loadIncidents = async () => {
+  const loadIncidents = useCallback(async () => {
     if (!user) return;
 
     try {
@@ -54,7 +54,7 @@ export function useSecurityIncidents() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user]);
 
   const loadIncidentTimeline = async (incidentId: string) => {
     try {
@@ -157,7 +157,7 @@ export function useSecurityIncidents() {
     incidentId: string, 
     actionType: string, 
     description: string, 
-    actionDetails: any = {}
+    actionDetails: Record<string, unknown> = {}
   ) => {
     try {
       const { error } = await supabase.rpc('create_incident_timeline_entry', {
@@ -195,7 +195,7 @@ export function useSecurityIncidents() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [user, loadIncidents]);
 
   return {
     incidents,

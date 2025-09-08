@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { DashboardQueries, CombinedActiveNegotiation } from "@/lib/api/queries/job/dashboardQueries";
 import { useToast } from "@/hooks/use-toast";
@@ -13,13 +13,8 @@ export const ActiveNegotiationsSection = ({ refreshToken }: { refreshToken?: num
   const [sortBy, setSortBy] = useState('updated');
   const [filterBy, setFilterBy] = useState('all');
 
-  useEffect(() => {
-    if (user) {
-      loadActiveNegotiations();
-    }
-  }, [user, refreshToken]);
-
-  const loadActiveNegotiations = async () => {
+  const loadActiveNegotiations = useCallback(async () => {
+    if (!user) return;
     try {
       setLoading(true);
       const data = await DashboardQueries.getActiveNegotiationsCombined(user!.id, 20);
@@ -34,7 +29,13 @@ export const ActiveNegotiationsSection = ({ refreshToken }: { refreshToken?: num
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, toast]);
+
+  useEffect(() => {
+    if (user) {
+      loadActiveNegotiations();
+    }
+  }, [user, refreshToken, loadActiveNegotiations]);
 
   const filteredAndSortedNegotiations = useMemo(() => {
     let filtered = [...negotiations];

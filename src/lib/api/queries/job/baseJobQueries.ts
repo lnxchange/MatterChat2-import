@@ -8,7 +8,7 @@ export class BaseJobQueries {
   /**
    * Get job by ID with milestones
    */
-  static async getJobById(id: string): Promise<Job | null> {
+  static async getJobById(id: string): Promise<JobWithPoster | null> {
     const { data, error } = await supabase
       .from('jobs')
       .select(`
@@ -39,10 +39,10 @@ export class BaseJobQueries {
         .eq('user_id', data.posted_by)
         .maybeSingle();
 
-      (data as any).poster = profile;
+      (data as JobWithPoster).poster = profile;
     }
 
-    return data;
+    return data as JobWithPoster;
   }
 
   /**
@@ -79,9 +79,9 @@ export class BaseJobQueries {
         .eq('user_id', data.posted_by)
         .maybeSingle();
 
-      (data as any).poster = profile;
+      (data as JobWithPoster).poster = profile;
     }
 
-    return data as any; // Temporary fix for type compatibility
+    return data as JobWithPoster;
   }
 }

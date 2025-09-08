@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { Job } from "@/types/domains/job.types";
+import { JobResponse } from "@/types/domains/negotiation.types";
 
 export interface DisplayProfile {
   user_id: string;
@@ -248,7 +249,7 @@ export class DashboardQueries {
 
     const postedJobIds = (myJobs || []).map(j => j.id);
 
-    let asPosterData: any[] = [];
+    let asPosterData: (JobResponse & { jobs: Job })[] = [];
     if (postedJobIds.length > 0) {
       const { data, error } = await supabase
         .from('job_responses')
@@ -402,7 +403,7 @@ export class DashboardQueries {
 
     // Get latest responder for each job with active negotiations
     const jobsWithActiveNegotiations = jobs.filter(job => hasActiveNegotiationsMap[job.id]);
-    let latestResponders: Record<string, DisplayProfile> = {};
+    const latestResponders: Record<string, DisplayProfile> = {};
     
     if (jobsWithActiveNegotiations.length > 0) {
       const { data: latestResponses, error: latestError } = await supabase

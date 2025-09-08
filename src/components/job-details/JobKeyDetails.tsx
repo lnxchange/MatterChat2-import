@@ -2,8 +2,32 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DollarSign, Clock } from "lucide-react";
 
+interface Milestone {
+  id: string;
+  order_index: number;
+  title: string;
+  status: 'completed' | 'in_progress' | 'pending';
+  amount: number;
+  due_date: string | null;
+  release_trigger: string | null;
+  released_at: string | null;
+}
+
+interface Job {
+  practice_area_required: string;
+  matter_complexity: string;
+  client_payment_contingent: boolean;
+  fee_split_enabled: boolean;
+  payment_type: 'hourly' | 'fixed_price';
+  hourly_rate: number | null;
+  fixed_budget: number | null;
+  payment_terms: string | null;
+  milestones: Milestone[];
+  estimated_hours: number | null;
+}
+
 interface JobKeyDetailsProps {
-  job: any;
+  job: Job;
 }
 
 export const JobKeyDetails = ({ job }: JobKeyDetailsProps) => {
@@ -77,8 +101,8 @@ export const JobKeyDetails = ({ job }: JobKeyDetailsProps) => {
             </div>
             <div className="ml-6 space-y-3">
               {job.milestones
-                .sort((a: any, b: any) => a.order_index - b.order_index)
-                .map((milestone: any) => (
+                .sort((a: Milestone, b: Milestone) => a.order_index - b.order_index)
+                .map((milestone: Milestone) => (
                   <div key={milestone.id} className="border rounded-lg p-3 bg-muted/30">
                     <div className="flex items-center justify-between mb-2">
                       <div className="font-medium text-sm">{milestone.title}</div>

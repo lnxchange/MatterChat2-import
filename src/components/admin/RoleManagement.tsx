@@ -78,7 +78,7 @@ export function RoleManagement() {
         .order('assigned_at', { ascending: false });
 
       if (error) throw error;
-      setUserRoles((data as any) || []);
+      setUserRoles((data as UserRole[]) || []);
     } catch (error) {
       console.error('Error loading user roles:', error);
       toast({ title: "Error", description: "Failed to load user roles", variant: "destructive" });

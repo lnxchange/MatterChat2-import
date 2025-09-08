@@ -53,6 +53,14 @@ interface Thread {
   unread_count: number;
 }
 
+interface UserSummary {
+  id: string;
+  user_id: string;
+  first_name: string;
+  last_name: string;
+  practice_name: string;
+}
+
 const Messages = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
@@ -65,7 +73,7 @@ const Messages = () => {
   const [sendingMessage, setSendingMessage] = useState(false);
   const [userProfileId, setUserProfileId] = useState<string | null>(null);
   const [showNewMessageDialog, setShowNewMessageDialog] = useState(false);
-  const [allUsers, setAllUsers] = useState<Array<{id: string, user_id: string, first_name: string, last_name: string, practice_name: string}>>([]);
+  const [allUsers, setAllUsers] = useState<UserSummary[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
 const [filteredThreads, setFilteredThreads] = useState<Thread[]>([]);
   const [composerAttachments, setComposerAttachments] = useState<File[]>([]);
@@ -189,7 +197,7 @@ const [filteredThreads, setFilteredThreads] = useState<Thread[]>([]);
 
         // Process threads to identify the other participant
         const processedThreads = await Promise.all(
-          threadsData.map(async (thread: any) => {
+          threadsData.map(async (thread) => {
             const otherParticipantId = thread.participant_1_id === user.id 
               ? thread.participant_2_id 
               : thread.participant_1_id;

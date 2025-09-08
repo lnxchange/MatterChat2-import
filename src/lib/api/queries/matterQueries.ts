@@ -1,4 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
+import { User as Profile } from "@/types/domains/user.types";
+import { JobWithPoster } from "@/types/domains/job.types";
 import type { 
   MatterChangeRequest, 
   ChangeRequestWithApprovals,
@@ -67,27 +69,36 @@ export const MatterQueries = {
         .maybeSingle();
 
       if (posterProfile) {
-        (matterData.jobs as any).poster = posterProfile;
+        (matterData.jobs as JobWithPoster).poster = posterProfile as Profile;
       }
+    }
+
+    interface MatterParticipant {
+      id: string;
+      role: string;
+      joined_at: string;
+      status: string;
+      joined_via_job_id: string;
+      lawyer_profile_id: string;
     }
 
     // Fetch participant profiles separately and merge
     const participantProfileIds = Array.from(
-      new Set((matterData?.matter_participants || []).map((p: any) => p.lawyer_profile_id).filter(Boolean))
+      new Set((matterData?.matter_participants || []).map((p: MatterParticipant) => p.lawyer_profile_id).filter(Boolean))
     );
 
-    let profilesMap: Record<string, any> = {};
+    const profilesMap: Record<string, Profile> = {};
     if (participantProfileIds.length > 0) {
       const { data: profilesData } = await supabase
         .from("profiles")
         .select("id, user_id, first_name, last_name, email, practice_areas, profile_picture, practice_name")
         .in("id", participantProfileIds);
-      (profilesData || []).forEach((p: any) => {
+      (profilesData as Profile[] || []).forEach((p: Profile) => {
         profilesMap[p.id] = p;
       });
     }
 
-    const participants = (matterData?.matter_participants || []).map((mp: any) => ({
+    const participants = (matterData?.matter_participants || []).map((mp: MatterParticipant) => ({
       id: mp.id,
       role: mp.role,
       joined_at: mp.joined_at,
@@ -168,14 +179,14 @@ export const MatterQueries = {
       ...(matters || []).map(m => m.responding_lawyer_id)
     ].filter(Boolean))];
 
-    let profilesMap: Record<string, any> = {};
+    const profilesMap: Record<string, Profile> = {};
     if (allUserIds.length > 0) {
       const { data: profilesData } = await supabase
         .from("profiles")
         .select("user_id, first_name, last_name, practice_name, profile_picture")
         .in("user_id", allUserIds);
       
-      (profilesData || []).forEach((p: any) => {
+      (profilesData as Profile[] || []).forEach((p: Profile) => {
         profilesMap[p.user_id] = p;
       });
     }
@@ -372,14 +383,14 @@ export const MatterQueries = {
       .insert([{
         matter_id: input.matter_id,
         requested_by_user_id: user.id,
-        change_payload: input.change_payload as any,
+        change_payload: input.change_payload,
         status: 'proposed'
       }])
       .select()
       .single();
 
     if (error) throw error;
-    return data as any;
+    return data;
   },
 
   // Get change requests for a matter
@@ -456,7 +467,7 @@ export const MatterQueries = {
           currentUserId === matter?.instructing_lawyer_id ||
           currentUserId === matter?.responding_lawyer_id
         )
-      } as any;
+      };
     });
   },
 
@@ -499,8 +510,8 @@ export const MatterQueries = {
       .insert([{
         request_id: input.request_id,
         approver_user_id: user.id,
-        approver_role: approverRole as any,
-        decision: input.decision as any,
+        approver_role: approverRole,
+        decision: input.decision,
         comments: input.comments
       }])
       .select()
@@ -529,7 +540,7 @@ export const MatterQueries = {
       .update({ status: newStatus })
       .eq("id", input.request_id);
 
-    return data as any;
+    return data;
   },
 
   // Implement an approved change request
@@ -612,7 +623,7 @@ export const MatterQueries = {
         currentUserId === matter.instructing_lawyer_id ||
         currentUserId === matter.responding_lawyer_id
       )
-    } as any;
+    };
   },
 
   // Get pending change requests requiring current user's approval
@@ -647,35 +658,45 @@ export const MatterQueries = {
     if (error) throw error;
     const currentUserId = user.id;
 
+    interface RequestWithDetails extends MatterChangeRequest {
+      matter_change_approvals: ChangeRequestApproval[];
+      matters: {
+        id: string;
+        instructing_lawyer_id: string;
+        responding_lawyer_id: string;
+        jobs: { posted_by: string };
+      };
+    }
+
     // Filter to those where user can approve and hasn't approved yet
-    const eligible = (requests || []).filter((r: any) => {
+    const eligible = (requests as RequestWithDetails[] || []).filter((r) => {
       const matter = r.matters;
       const canApprove = currentUserId === matter?.jobs?.posted_by ||
                          currentUserId === matter?.instructing_lawyer_id ||
                          currentUserId === matter?.responding_lawyer_id;
-      const hasApproved = (r.matter_change_approvals || []).some((a: any) => a.approver_user_id === currentUserId);
+      const hasApproved = (r.matter_change_approvals || []).some((a) => a.approver_user_id === currentUserId);
       return canApprove && !hasApproved;
     });
 
     // Get requester profiles
-    const requesterIds = [...new Set(eligible.map((r: any) => r.requested_by_user_id))];
-    let profiles: any[] = [];
+    const requesterIds = [...new Set(eligible.map((r) => r.requested_by_user_id))];
+    let profiles: Profile[] = [];
     if (requesterIds.length > 0) {
       const { data: profilesData } = await supabase
         .from("profiles")
         .select("user_id, first_name, last_name, practice_name")
         .in("user_id", requesterIds);
-      profiles = profilesData || [];
+      profiles = (profilesData as Profile[]) || [];
     }
 
-    return eligible.map((request: any) => {
+    return eligible.map((request) => {
       const requesterProfile = profiles.find(p => p.user_id === request.requested_by_user_id);
       const approvals = request.matter_change_approvals || [];
       const matter = request.matters;
 
       return {
         ...request,
-        approvals: approvals as ChangeRequestApproval[],
+        approvals: approvals,
         requested_by: {
           id: request.requested_by_user_id,
           first_name: requesterProfile?.first_name || null,
@@ -683,10 +704,10 @@ export const MatterQueries = {
           practice_name: requesterProfile?.practice_name || null,
         },
         approvals_needed: 2,
-        approvals_received: approvals.filter((a: any) => a.decision === 'approved').length,
+        approvals_received: approvals.filter((a) => a.decision === 'approved').length,
         can_approve: true,
         can_implement: false,
-      } as any;
+      };
     });
   },
 

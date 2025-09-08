@@ -35,7 +35,7 @@ export interface ExpensePolicy {
   approval_required: boolean;
   auto_approval_limit: number;
   categories: string[];
-  [key: string]: any; // Index signature for Supabase JSON compatibility
+  [key: string]: unknown; // Index signature for Supabase JSON compatibility
 }
 
 export interface ExpenseRequest {

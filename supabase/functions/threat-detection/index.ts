@@ -8,7 +8,7 @@ const corsHeaders = {
 interface SecurityEvent {
   user_id: string | null
   event_type: string
-  event_details: any
+  event_details: Record<string, unknown>
   ip_address: string | null
   user_agent: string | null
   session_id: string | null
@@ -76,7 +76,7 @@ function detectGeographicAnomalies(events: SecurityEvent[]): number {
   if (ipLocations.length < 2) return 0
 
   // Simple distance check (in real implementation, use proper geolocation)
-  const uniqueCountries = new Set(ipLocations.map((loc: any) => loc.country))
+  const uniqueCountries = new Set(ipLocations.map((loc: unknown) => (loc as { country: string }).country))
   
   if (uniqueCountries.size > 2) return 40
   if (uniqueCountries.size > 1) return 20
@@ -119,7 +119,7 @@ function checkMaliciousPatterns(event: SecurityEvent): number {
 
 // Generate security alert
 async function generateSecurityAlert(
-  supabaseClient: any,
+  supabaseClient: SupabaseClient,
   threat: ThreatPattern,
   events: SecurityEvent[],
   riskScore: number

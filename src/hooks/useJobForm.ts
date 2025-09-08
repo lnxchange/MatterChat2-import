@@ -2,7 +2,7 @@ import { useReducer, useCallback } from 'react';
 import { JobFormData } from '@/types/domains/job-form.types';
 
 type JobFormAction = 
-  | { type: 'UPDATE_FIELD'; field: keyof JobFormData; value: any }
+  | { type: 'UPDATE_FIELD'; field: keyof JobFormData; value: JobFormData[keyof JobFormData] }
   | { type: 'UPDATE_MULTIPLE'; updates: Partial<JobFormData> }
   | { type: 'RESET' };
 
@@ -73,7 +73,7 @@ function jobFormReducer(state: JobFormData, action: JobFormAction): JobFormData 
 export function useJobForm() {
   const [formData, dispatch] = useReducer(jobFormReducer, initialFormData);
 
-  const updateField = useCallback((field: keyof JobFormData, value: any) => {
+  const updateField = useCallback((field: keyof JobFormData, value: JobFormData[keyof JobFormData]) => {
     dispatch({ type: 'UPDATE_FIELD', field, value });
   }, []);
 

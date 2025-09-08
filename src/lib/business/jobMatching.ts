@@ -75,7 +75,7 @@ export class JobMatchingEngine {
     filters?: UserFilters
   ): Array<{ lawyer: User; score: number; reasons: string[] }> {
     
-    let filteredLawyers = availableLawyers.filter(lawyer => {
+    const filteredLawyers = availableLawyers.filter(lawyer => {
       // Basic filters
       if (lawyer.member_status !== 'active') return false;
       if (lawyer.collaboration_interest === 'instructing') return false;

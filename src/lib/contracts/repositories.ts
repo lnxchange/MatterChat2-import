@@ -9,8 +9,17 @@ import type {
   JobSearchCriteria, 
   PaginatedResponse, 
   User, 
-  BaseFilters 
+  BaseFilters,
+  MatterChangeRequest,
+  MatterDocument
 } from '@/types/domains';
+
+interface Matter {
+  id: string;
+  title: string;
+  description: string;
+  status: string;
+}
 
 /**
  * Base repository interface with common CRUD operations
@@ -51,10 +60,10 @@ export interface UserRepository extends BaseRepository<User> {
  * Matter repository contract
  */
 export interface MatterRepository {
-  getById(matterId: string): Promise<Result<any, Error>>;
-  listForUser(userId: string): Promise<Result<any[], Error>>;
-  getDocuments(matterId: string, category?: string): Promise<Result<any[], Error>>;
-  getChangeRequests(matterId: string): Promise<Result<any[], Error>>;
+  getById(matterId: string): Promise<Result<Matter, Error>>;
+  listForUser(userId: string): Promise<Result<Matter[], Error>>;
+  getDocuments(matterId: string, category?: string): Promise<Result<MatterDocument[], Error>>;
+  getChangeRequests(matterId: string): Promise<Result<MatterChangeRequest[], Error>>;
 }
 
 /**
@@ -75,12 +84,12 @@ export interface DatabaseAdapter {
   insert<T>(table: string, data: Partial<T>): Promise<Result<T, Error>>;
   update<T>(table: string, id: string, data: Partial<T>): Promise<Result<T, Error>>;
   delete(table: string, id: string): Promise<Result<boolean, Error>>;
-  rpc<T>(functionName: string, params?: Record<string, any>): Promise<Result<T, Error>>;
+  rpc<T>(functionName: string, params?: Record<string, unknown>): Promise<Result<T, Error>>;
 }
 
 export interface DatabaseQuery {
   select?: string[];
-  where?: Record<string, any>;
+  where?: Record<string, unknown>;
   orderBy?: { column: string; direction: 'asc' | 'desc' }[];
   limit?: number;
   offset?: number;
@@ -97,7 +106,7 @@ export interface DatabaseQuery {
 export interface AuthAdapter {
   getCurrentUser(): Promise<Result<User | null, Error>>;
   signIn(email: string, password: string): Promise<Result<User, Error>>;
-  signUp(email: string, password: string, userData?: Record<string, any>): Promise<Result<User, Error>>;
+  signUp(email: string, password: string, userData?: Record<string, unknown>): Promise<Result<User, Error>>;
   signOut(): Promise<Result<void, Error>>;
   resetPassword(email: string): Promise<Result<void, Error>>;
   updatePassword(newPassword: string): Promise<Result<void, Error>>;

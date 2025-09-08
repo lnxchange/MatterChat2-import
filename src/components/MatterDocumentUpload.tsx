@@ -190,7 +190,13 @@ export function MatterDocumentUpload({ matterId, onUploadSuccess }: MatterDocume
 
     } catch (error) {
       console.error("Upload error:", error);
-      const err: any = error as any;
+      type UploadError = {
+        message?: string;
+        error?: { message?: string };
+        error_description?: string;
+        statusText?: string;
+      };
+      const err = error as UploadError;
       const detail =
         err?.message ||
         err?.error?.message ||

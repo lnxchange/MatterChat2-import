@@ -13,9 +13,18 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Briefcase, Eye, Send, MessageSquare, X } from "lucide-react";
 
+interface Job {
+  job_status: 'posted' | 'cancelled';
+  posted_by: string;
+}
+
+interface User {
+  id: string;
+}
+
 interface JobActionsCardProps {
-  job: any;
-  user: any;
+  job: Job;
+  user: User;
   isJobAccepted: boolean;
   responseCount: number;
   userHasResponded: boolean;

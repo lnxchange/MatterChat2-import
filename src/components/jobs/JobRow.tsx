@@ -5,8 +5,19 @@ import { MapPin, Clock, DollarSign, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Job } from "@/types/domains";
 
+interface Poster {
+  profile_picture: string;
+  first_name: string;
+  last_name: string;
+  practice_name: string | null;
+}
+
+interface JobWithPoster extends Job {
+  poster: Poster | null;
+}
+
 interface JobRowProps {
-  job: Job;
+  job: JobWithPoster;
   onClick: () => void;
 }
 
@@ -65,17 +76,17 @@ export function JobRow({ job, onClick }: JobRowProps) {
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
             {/* Poster Information */}
-            {(job as any).poster && (
+          {job.poster && (
               <div className="flex items-center gap-2">
                 <Avatar className="h-5 w-5">
-                  <AvatarImage src={(job as any).poster.profile_picture} />
+                <AvatarImage src={job.poster.profile_picture} />
                   <AvatarFallback className="text-xs">
-                    {(job as any).poster.first_name?.[0]}{(job as any).poster.last_name?.[0]}
+                  {job.poster.first_name?.[0]}{job.poster.last_name?.[0]}
                   </AvatarFallback>
                 </Avatar>
                 <span className="text-sm text-muted-foreground">
-                  {(job as any).poster.first_name} {(job as any).poster.last_name}
-                  {(job as any).poster.practice_name && ` • ${(job as any).poster.practice_name}`}
+                {job.poster.first_name} {job.poster.last_name}
+                {job.poster.practice_name && ` • ${job.poster.practice_name}`}
                 </span>
                 <Link 
                   to={`/members/${job.posted_by}`} 

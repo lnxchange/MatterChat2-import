@@ -37,7 +37,7 @@ function DocManager({ docType }: { docType: LegalDocType }) {
   });
 
   // Update form when latestDraft changes
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+
   useMemo(() => {
     if (latestDraft) {
       setForm({
@@ -69,11 +69,12 @@ function DocManager({ docType }: { docType: LegalDocType }) {
         await updateDraft.mutateAsync({ id: latestDraft.id, updates: payload });
         toast({ title: "Draft updated" });
       } else {
-        await createDraft.mutateAsync(payload as any);
+        await createDraft.mutateAsync(payload);
         toast({ title: "Draft created" });
       }
-    } catch (e: any) {
-      toast({ title: "Error", description: e.message || "Failed to save draft", variant: "destructive" });
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "Failed to save draft";
+      toast({ title: "Error", description: message, variant: "destructive" });
     }
   };
 
@@ -82,8 +83,9 @@ function DocManager({ docType }: { docType: LegalDocType }) {
     try {
       await publishDoc.mutateAsync({ id: latestDraft.id });
       toast({ title: "Document published" });
-    } catch (e: any) {
-      toast({ title: "Error", description: e.message || "Failed to publish", variant: "destructive" });
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "Failed to publish";
+      toast({ title: "Error", description: message, variant: "destructive" });
     }
   };
 

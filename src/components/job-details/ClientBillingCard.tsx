@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,7 +72,7 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
   const [currency, setCurrency] = useState<string>("usd");
   const [dueAt, setDueAt] = useState<string>("");
 
-  const loadBills = async () => {
+  const loadBills = useCallback(async () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -88,9 +88,9 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
     } finally {
       setLoading(false);
     }
-  };
+  }, [jobId, toast]);
 
-  const loadPayouts = async () => {
+  const loadPayouts = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('lawyer_payouts')
@@ -102,21 +102,25 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
     } catch (err) {
       console.error('Failed to load payouts', err);
     }
-  };
+  }, [jobId]);
 
-  useEffect(() => { (async () => { await loadBills(); await loadPayouts(); })(); }, []);
+  useEffect(() => { (async () => { await loadBills(); await loadPayouts(); })(); }, [loadBills, loadPayouts]);
 
-  const loadAvailableItems = async () => {
+  const loadAvailableItems = useCallback(async () => {
     try {
       const billIds = bills.map(b => b.id);
-      let billedEntryIds = new Set<string>();
-      let billedMilestoneIds = new Set<string>();
+      const billedEntryIds = new Set<string>();
+      const billedMilestoneIds = new Set<string>();
       if (billIds.length > 0) {
         const { data: items } = await supabase
           .from('client_bill_items')
           .select('timesheet_entry_id, milestone_id, client_bill_id')
           .in('client_bill_id', billIds);
-        (items || []).forEach((i: any) => {
+        interface BillItem {
+          timesheet_entry_id: string | null;
+          milestone_id: string | null;
+        }
+        (items || []).forEach((i: BillItem) => {
           if (i.timesheet_entry_id) billedEntryIds.add(i.timesheet_entry_id);
           if (i.milestone_id) billedMilestoneIds.add(i.milestone_id);
         });
@@ -130,7 +134,7 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
         .eq('status', 'approved')
         .order('entry_date', { ascending: true });
       if (entErr) throw entErr;
-      const filteredEntries = (entries || []).filter((e: any) => !billedEntryIds.has(e.id));
+      const filteredEntries = (entries || []).filter((e: TimesheetEntryItem) => !billedEntryIds.has(e.id));
       setApprovedEntries(filteredEntries);
 
       // Approved milestones for this job
@@ -141,14 +145,14 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
         .eq('status', 'approved')
         .order('due_date', { ascending: true });
       if (msErr) throw msErr;
-      const filteredMilestones = (ms || []).filter((m: any) => !billedMilestoneIds.has(m.id));
+      const filteredMilestones = (ms || []).filter((m: MilestoneItem) => !billedMilestoneIds.has(m.id));
       setApprovedMilestones(filteredMilestones);
     } catch (err) {
       console.error('Failed to load available bill items', err);
     }
-  };
+  }, [bills, jobId]);
 
-  useEffect(() => { loadAvailableItems(); }, [bills, jobId]);
+  useEffect(() => { loadAvailableItems(); }, [bills, jobId, loadAvailableItems]);
 
   const createPayoutsForBill = async (billId: string) => {
     // Avoid duplicates
@@ -300,9 +304,10 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
       setSelectedMilestoneIds([]);
       setDueAt("");
       await loadBills();
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      toast({ title: 'Error', description: err.message || 'Failed to create bill', variant: 'destructive' });
+      const error = err as { message: string };
+      toast({ title: 'Error', description: error.message || 'Failed to create bill', variant: 'destructive' });
     } finally {
       setCreating(false);
     }
@@ -329,10 +334,10 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
           ]);
           if (job?.client_payment_contingent && items && items.length > 0) {
             const now = new Date();
-            const milestoneIds = items.map((i: any) => i.milestone_id);
+            const milestoneIds = items.map((i: { milestone_id: string }) => i.milestone_id);
             await supabase
               .from('milestones')
-              .update({ client_payment_confirmed_at: now.toISOString() } as any)
+              .update({ client_payment_confirmed_at: now.toISOString() })
               .in('id', milestoneIds);
           }
         }
@@ -341,7 +346,8 @@ export const ClientBillingCard: React.FC<ClientBillingCardProps> = ({ jobId }) =
       await loadBills();
       await loadPayouts();
     } catch (err) {
-      console.error("Failed to mark paid", err);
+      const error = err as { message: string };
+      console.error("Failed to mark paid", error);
       toast({ title: "Error", description: "Failed to process bill payment", variant: "destructive" });
     }
   };

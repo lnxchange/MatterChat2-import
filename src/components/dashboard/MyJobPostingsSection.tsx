@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,13 +19,8 @@ export const MyJobPostingsSection = () => {
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<'date' | 'responses' | 'status'>('date');
 
-  useEffect(() => {
-    if (user) {
-      loadMyJobPostings();
-    }
-  }, [user]);
-
-  const loadMyJobPostings = async () => {
+  const loadMyJobPostings = useCallback(async () => {
+    if (!user) return;
     try {
       setLoading(true);
       const data = await DashboardQueries.getMyJobPostings(user!.id, 20);
@@ -40,7 +35,13 @@ export const MyJobPostingsSection = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, toast]);
+
+  useEffect(() => {
+    if (user) {
+      loadMyJobPostings();
+    }
+  }, [user, loadMyJobPostings]);
 
   const getJobStatusInfo = (job: MyJobPosting) => {
     if (job.has_active_negotiations) {

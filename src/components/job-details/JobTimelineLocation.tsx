@@ -1,8 +1,15 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { MapPin, Clock, Calendar } from "lucide-react";
 
+interface Job {
+  posted_date: string;
+  preferred_start_date: string | null;
+  timeline_deadline: string | null;
+  location_requirements: string | null;
+}
+
 interface JobTimelineLocationProps {
-  job: any;
+  job: Job;
 }
 
 export const JobTimelineLocation = ({ job }: JobTimelineLocationProps) => {

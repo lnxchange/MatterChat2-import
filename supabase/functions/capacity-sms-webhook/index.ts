@@ -54,9 +54,10 @@ serve(async (req) => {
       status: 200,
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });
-  } catch (e: any) {
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : "Unknown error";
     console.error("webhook error", e);
-    return new Response(JSON.stringify({ ok: false, error: e?.message ?? "Unknown error" }), {
+    return new Response(JSON.stringify({ ok: false, error: message }), {
       status: 500,
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });

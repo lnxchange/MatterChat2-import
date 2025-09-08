@@ -1,7 +1,15 @@
-import { JobResponse } from "@/types/jobResponse";
+import { ProcessedResponse } from "@/hooks/useJobResponses";
+import { CounterOfferData } from "./jobResponseActions";
 
-export const detectChanges = (oldResponse: JobResponse, newData: any) => {
-  const changes = [];
+interface Change {
+  field: string;
+  old: string;
+  new: string;
+  label: string;
+}
+
+export const detectChanges = (oldResponse: ProcessedResponse, newData: CounterOfferData): Change[] => {
+  const changes: Change[] = [];
   
   if (oldResponse.payment_type !== newData.payment_type) {
     changes.push({
@@ -69,7 +77,7 @@ export const detectChanges = (oldResponse: JobResponse, newData: any) => {
   return changes;
 };
 
-export const formatChangeForNotification = (changes: any[]) => {
+export const formatChangeForNotification = (changes: Change[]) => {
   if (changes.length === 0) return "Terms updated";
   
   return changes.map(change => {
@@ -89,7 +97,7 @@ export const formatChangeForNotification = (changes: any[]) => {
   }).join(", ");
 };
 
-export const calculateTotalValue = (response: JobResponse) => {
+export const calculateTotalValue = (response: ProcessedResponse) => {
   if (response.payment_type === "fixed_price") {
     return response.fixed_price_amount || 0;
   }

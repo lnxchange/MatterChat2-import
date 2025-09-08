@@ -46,7 +46,13 @@ export function MilestoneCreateDialog({ open, onOpenChange, onCreated }: Props) 
         console.error(error);
         return;
       }
-      const options: MatterOption[] = (data || []).map((m: any) => ({ id: m.id, job_title: m.jobs?.job_title || m.id }));
+      interface Matter {
+        id: string;
+        jobs: {
+          job_title: string;
+        } | null;
+      }
+      const options: MatterOption[] = (data || []).map((m: Matter) => ({ id: m.id, job_title: m.jobs?.job_title || m.id }));
       setMatters(options);
     };
 
@@ -58,7 +64,16 @@ export function MilestoneCreateDialog({ open, onOpenChange, onCreated }: Props) 
     if (!user) return;
     setLoading(true);
     try {
-      const payload: any = {
+      interface MilestonePayload {
+        matter_id: string | null;
+        job_id: null;
+        title: string;
+        description: string | null;
+        due_date: string | null;
+        amount: number | null;
+        created_by: string;
+      }
+      const payload: MilestonePayload = {
         matter_id: form.matter_id || null,
         job_id: null,
         title: form.title,
@@ -72,9 +87,10 @@ export function MilestoneCreateDialog({ open, onOpenChange, onCreated }: Props) 
       toast({ title: "Milestone created" });
       onOpenChange(false);
       onCreated?.();
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      toast({ title: "Failed to create milestone", description: err.message, variant: "destructive" });
+      const error = err as { message: string };
+      toast({ title: "Failed to create milestone", description: error.message, variant: "destructive" });
     } finally {
       setLoading(false);
     }

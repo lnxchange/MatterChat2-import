@@ -67,7 +67,7 @@ export function SecurityMetricsPanel() {
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
-              <Select value={selectedPeriod} onValueChange={(value: any) => setSelectedPeriod(value)}>
+              <Select value={selectedPeriod} onValueChange={(value: 'hour' | 'day' | 'week' | 'month') => setSelectedPeriod(value)}>
                 <SelectTrigger className="w-32">
                   <SelectValue />
                 </SelectTrigger>

@@ -1,3 +1,7 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+// This file is a codemod script and is intended to be run in a Node.js environment.
+// It uses `require` for Node.js built-in modules.
+
 /**
  * Codemod utilities for large-scale import updates
  * Helps migrate from old import patterns to new repository layer
@@ -135,7 +139,12 @@ console.log('🎉 Migration complete!');
 /**
  * Generate VSCode snippets for new patterns
  */
-export function generateVSCodeSnippets(): Record<string, any> {
+interface VSCodeSnippet {
+  prefix: string;
+  body: string[];
+  description: string;
+}
+export function generateVSCodeSnippets(): Record<string, VSCodeSnippet> {
   return {
     "Repository Query": {
       "prefix": "repo-query",

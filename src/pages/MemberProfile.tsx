@@ -59,9 +59,10 @@ const MemberProfile = () => {
     if (user && userId) {
       loadMemberProfile();
     }
-  }, [user, userId]);
+  }, [user, userId, loadMemberProfile]);
 
-  const loadMemberProfile = async () => {
+  const loadMemberProfile = useCallback(async () => {
+    if (!userId) return;
     console.log('Loading member profile for userId:', userId);
     try {
       // First try with user_id (for auth user links)
@@ -101,7 +102,7 @@ const MemberProfile = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId, navigate, toast]);
 
   const handleSendMessage = async () => {
     if (!member || !messageContent.trim()) return;

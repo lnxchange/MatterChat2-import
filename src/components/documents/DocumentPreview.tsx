@@ -158,8 +158,9 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
                     if (error) throw error;
                     toast({ title: 'Re-parse requested', description: 'Email metadata parsing started.' });
                     await refetch();
-                  } catch (e: any) {
-                    toast({ title: 'Re-parse failed', description: e.message || 'Unable to trigger parsing.', variant: 'destructive' });
+                  } catch (e) {
+                    const error = e as { message: string };
+                    toast({ title: 'Re-parse failed', description: error.message || 'Unable to trigger parsing.', variant: 'destructive' });
                   }
                 }}
                 aria-label="Re-parse metadata"
@@ -273,8 +274,9 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ email, isFulls
                       if (error) throw error;
                       toast({ title: 'Re-parse requested', description: 'Email metadata parsing started.' });
                       await refetch();
-                    } catch (e: any) {
-                      toast({ title: 'Re-parse failed', description: e.message || 'Unable to trigger parsing.', variant: 'destructive' });
+                    } catch (e) {
+                      const error = e as { message: string };
+                      toast({ title: 'Re-parse failed', description: error.message || 'Unable to trigger parsing.', variant: 'destructive' });
                     }
                   }}
                 />

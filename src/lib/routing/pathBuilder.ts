@@ -105,17 +105,17 @@ export const memberRoutes = {
  * Navigation utilities
  */
 export function getJobIdFromPath(path: string): string | null {
-  const match = path.match(/\/jobs\/([^\/]+)/);
+  const match = path.match(/jobs\/([^/]+)/);
   return match ? match[1] : null;
 }
 
 export function getResponseIdFromPath(path: string): string | null {
-  const match = path.match(/\/responses\/([^\/]+)/);
+  const match = path.match(/responses\/([^/]+)/);
   return match ? match[1] : null;
 }
 
 export function getMatterIdFromPath(path: string): string | null {
-  const match = path.match(/\/matters\/([^\/]+)/);
+  const match = path.match(/matters\/([^/]+)/);
   return match ? match[1] : null;
 }
 

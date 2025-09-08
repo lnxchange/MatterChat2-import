@@ -17,6 +17,6 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
   },
   global: {
     // Wrap fetch so transient network/CORS errors get a brief retry with backoff
-    fetch: (input: RequestInfo, init?: RequestInit) => withNetworkBackoff(() => fetch(input as any, init)),
+    fetch: (input: RequestInfo, init?: RequestInit) => withNetworkBackoff(() => fetch(input, init)),
   },
 });

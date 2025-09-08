@@ -61,8 +61,9 @@ const LegalAcceptanceGate = () => {
       if (privacyQuery.data && !privacyAccepted) toAccept.push(privacyQuery.data.id);
       await Promise.all(toAccept.map((id) => recordAcceptance.mutateAsync({ documentId: id })));
       toast({ title: "Thank you", description: "Your acceptance has been recorded." });
-    } catch (e: any) {
-      toast({ title: "Error", description: e.message || "Failed to record acceptance", variant: "destructive" });
+    } catch (e) {
+      const error = e as { message: string };
+      toast({ title: "Error", description: error.message || "Failed to record acceptance", variant: "destructive" });
     }
   };
 

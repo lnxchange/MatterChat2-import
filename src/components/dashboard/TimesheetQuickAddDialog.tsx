@@ -50,7 +50,13 @@ export function TimesheetQuickAddDialog({ open, onOpenChange, onCreated }: Props
         console.error(error);
         return;
       }
-      const options: MatterOption[] = (data || []).map((m: any) => ({ id: m.id, job_title: m.jobs?.job_title || m.id }));
+      interface Matter {
+        id: string;
+        jobs: {
+          job_title: string;
+        } | null;
+      }
+      const options: MatterOption[] = (data || []).map((m: Matter) => ({ id: m.id, job_title: m.jobs?.job_title || m.id }));
       setMatters(options);
     };
     loadMatters();
@@ -77,9 +83,10 @@ export function TimesheetQuickAddDialog({ open, onOpenChange, onCreated }: Props
       toast({ title: "Timesheet created" });
       onOpenChange(false);
       onCreated?.(data!.id);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      toast({ title: "Failed to create timesheet", description: err.message, variant: "destructive" });
+      const error = err as { message: string };
+      toast({ title: "Failed to create timesheet", description: error.message, variant: "destructive" });
     } finally {
       setLoading(false);
     }

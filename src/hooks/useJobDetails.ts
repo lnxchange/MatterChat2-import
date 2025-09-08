@@ -1,10 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { JobService } from "@/services/jobService";
 import { useToast } from "@/hooks/use-toast";
 
-export const useJobDetails = (jobId: string | undefined, user: any) => {
-  const [job, setJob] = useState<any>(null);
+interface User {
+  id: string;
+}
+
+interface Job {
+  matter_id: string | null;
+  job_status: 'completed' | 'posted' | 'cancelled';
+}
+
+export const useJobDetails = (jobId: string | undefined, user: User | null) => {
+  const [job, setJob] = useState<Job | null>(null);
   const [responseCount, setResponseCount] = useState(0);
   const [userHasResponded, setUserHasResponded] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -12,18 +21,6 @@ export const useJobDetails = (jobId: string | undefined, user: any) => {
   
   const navigate = useNavigate();
   const { toast } = useToast();
-
-  useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
-    }
-    if (!jobId) {
-      navigate("/jobs");
-      return;
-    }
-    loadJob();
-  }, [user, jobId, navigate]);
 
   // Check for matter redirect
   useEffect(() => {
@@ -46,7 +43,7 @@ export const useJobDetails = (jobId: string | undefined, user: any) => {
     checkForMatterRedirect();
   }, [job, jobId, navigate]);
 
-  const loadJob = async () => {
+  const loadJob = useCallback(async () => {
     if (!jobId || !user) return;
     
     try {
@@ -64,7 +61,19 @@ export const useJobDetails = (jobId: string | undefined, user: any) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [jobId, user, navigate]);
+
+  useEffect(() => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    if (!jobId) {
+      navigate("/jobs");
+      return;
+    }
+    loadJob();
+  }, [user, jobId, navigate, loadJob]);
 
   const handleCancelJob = async () => {
     if (!jobId || !user?.id) return;

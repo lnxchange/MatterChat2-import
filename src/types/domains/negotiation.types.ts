@@ -134,7 +134,7 @@ export interface NegotiationHistory {
     type: 'response' | 'counter_offer' | 'acceptance' | 'rejection';
     actor: 'job_poster' | 'lawyer';
     timestamp: string;
-    data: any;
+    data: unknown;
   }>;
 }
 

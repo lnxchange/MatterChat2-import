@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { MessageService, MessageThread, Message } from "@/services/messageService";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,31 +24,7 @@ export const useMessages = () => {
   // New: track pending attachments for composer integration
   const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
 
-  useEffect(() => {
-    if (loading) return;
-    
-    if (user === null) {
-      navigate("/auth");
-      return;
-    }
-    if (user) {
-      getUserProfile();
-    }
-  }, [user, loading, navigate]);
-
-  useEffect(() => {
-    if (user?.id) {
-      loadThreads();
-      loadAllUsers();
-    }
-  }, [user?.id]);
-
-  // Filter threads based on search query
-  useEffect(() => {
-    performSearch(searchQuery);
-  }, [threads, searchQuery]);
-
-  const getUserProfile = async () => {
+  const getUserProfile = useCallback(async () => {
     if (!user?.id) return;
     
     try {
@@ -68,9 +44,21 @@ export const useMessages = () => {
         variant: "destructive",
       });
     }
-  };
+  }, [user?.id, toast]);
 
-  const loadThreads = async () => {
+  useEffect(() => {
+    if (loading) return;
+
+    if (user === null) {
+      navigate("/auth");
+      return;
+    }
+    if (user) {
+      getUserProfile();
+    }
+  }, [user, loading, navigate, getUserProfile]);
+
+  const loadThreads = useCallback(async () => {
     if (!user?.id) return;
     
     try {
@@ -87,9 +75,9 @@ export const useMessages = () => {
     } finally {
       setThreadsLoading(false);
     }
-  };
+  }, [user?.id, toast]);
 
-  const loadAllUsers = async () => {
+  const loadAllUsers = useCallback(async () => {
     if (!user?.id) return;
     
     try {
@@ -98,7 +86,14 @@ export const useMessages = () => {
     } catch (error) {
       console.error('Error loading users:', error);
     }
-  };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (user?.id) {
+      loadThreads();
+      loadAllUsers();
+    }
+  }, [user?.id, loadThreads, loadAllUsers]);
 
   const loadMessages = async (thread: MessageThread) => {
     if (!user?.id) return;
@@ -185,8 +180,9 @@ export const useMessages = () => {
         title: "Message sent",
         description: files.length ? `Sent with ${files.length} attachment(s).` : "Sent successfully.",
       });
-    } catch (error: any) {
-      console.error('Error sending message with attachments:', error);
+    } catch (error) {
+      const err = error as { message: string };
+      console.error('Error sending message with attachments:', err);
       toast({
         title: "Error",
         description: error?.message || "Failed to send message with attachments",
@@ -222,7 +218,7 @@ export const useMessages = () => {
     }
   };
 
-  const performSearch = async (query: string) => {
+  const performSearch = useCallback(async (query: string) => {
     if (!query.trim()) {
       setFilteredThreads(threads);
       return;
@@ -261,7 +257,12 @@ export const useMessages = () => {
     } else {
       setFilteredThreads(threadResults);
     }
-  };
+  }, [threads, user?.id]);
+
+  // Filter threads based on search query
+  useEffect(() => {
+    performSearch(searchQuery);
+  }, [threads, searchQuery, performSearch]);
 
   // Attachment helpers for composer integration
   const addAttachments = (files: File[]) => {

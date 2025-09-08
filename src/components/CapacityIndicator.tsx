@@ -7,13 +7,7 @@ interface CapacityIndicatorProps {
   className?: string;
 }
 
-const CAPACITY_LABELS: Record<number, string> = {
-  1: "Seeking Opportunities",
-  2: "Available for Collaboration",
-  3: "Selective Availability",
-  4: "Limited Availability",
-  5: "At Capacity",
-};
+import { CAPACITY_LABELS } from "@/utils/capacity";
 
 function getDotClass(level: number) {
   switch (level) {
@@ -66,9 +60,4 @@ export function CapacityIndicator({ capacity, lastUpdated, className }: Capacity
       </PopoverContent>
     </Popover>
   );
-}
-
-export function getCapacityLabel(level?: number | null) {
-  if (!level) return undefined;
-  return CAPACITY_LABELS[level as 1 | 2 | 3 | 4 | 5];
 }

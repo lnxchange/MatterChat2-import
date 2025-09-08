@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -13,7 +13,7 @@ interface SecurityStatus {
 interface SecurityEvent {
   id: string;
   event_type: string;
-  event_details: any;
+  event_details: Record<string, unknown>;
   ip_address: unknown;
   user_agent: unknown;
   risk_score: number;
@@ -32,7 +32,7 @@ export function useSecurity() {
   const [securityEvents, setSecurityEvents] = useState<SecurityEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const checkMFAStatus = async () => {
+  const checkMFAStatus = useCallback(async () => {
     if (!user) return;
 
     try {
@@ -52,9 +52,9 @@ export function useSecurity() {
     } catch (error) {
       console.error('Error checking MFA status:', error);
     }
-  };
+  }, [user]);
 
-  const loadSecurityEvents = async () => {
+  const loadSecurityEvents = useCallback(async () => {
     if (!user) return;
 
     try {
@@ -83,9 +83,9 @@ export function useSecurity() {
     } catch (error) {
       console.error('Error loading security events:', error);
     }
-  };
+  }, [user]);
 
-  const loadSessionsCount = async () => {
+  const loadSessionsCount = useCallback(async () => {
     if (!user) return;
 
     try {
@@ -104,7 +104,23 @@ export function useSecurity() {
     } catch (error) {
       console.error('Error loading sessions count:', error);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      const loadSecurityData = async () => {
+        setIsLoading(true);
+        await Promise.all([
+          checkMFAStatus(),
+          loadSecurityEvents(),
+          loadSessionsCount()
+        ]);
+        setIsLoading(false);
+      };
+
+      loadSecurityData();
+    }
+  }, [user, checkMFAStatus, loadSecurityEvents, loadSessionsCount]);
 
   const checkRateLimit = async (endpoint: string, identifier?: string) => {
     try {
@@ -128,7 +144,7 @@ export function useSecurity() {
 
   const logSecurityEvent = async (
     eventType: string,
-    eventDetails: any,
+    eventDetails: Record<string, unknown>,
     riskScore: number = 0
   ) => {
     if (!user || !session?.access_token) return;
@@ -185,22 +201,6 @@ export function useSecurity() {
       throw error;
     }
   };
-
-  useEffect(() => {
-    if (user) {
-      const loadSecurityData = async () => {
-        setIsLoading(true);
-        await Promise.all([
-          checkMFAStatus(),
-          loadSecurityEvents(),
-          loadSessionsCount()
-        ]);
-        setIsLoading(false);
-      };
-
-      loadSecurityData();
-    }
-  }, [user]);
 
   // Set up real-time listeners for security events
   useEffect(() => {
