@@ -1,7 +1,8 @@
 
 import { supabase } from "@/integrations/supabase/client";
-import { ProcessedResponse } from "@/hooks/useJobResponses";
-import { Job } from "@/types/domains/job.types";
+import { toast } from "@/components/ui/use-toast";
+import type { JobResponseWithLawyer } from "@/types/domains/negotiation.types";
+import type { Job } from "@/types/domains/job.types";
 import { detectChanges, formatChangeForNotification } from "./negotiationHelpers";
 import { generateMilestonesForStrategy, prepareMilestonesForDatabase } from "./milestoneGenerator";
 import { JobDocumentService } from "@/services/jobDocumentService";
@@ -147,7 +148,7 @@ export const submitCounterOffer = async (
   jobId: string,
   userId: string,
   counterOfferData: CounterOfferData,
-  currentResponse: ProcessedResponse,
+  currentResponse: JobResponseWithLawyer,
   job: Job
 ) => {
   // Get current user's profile
@@ -323,7 +324,7 @@ export const generateMilestonesForJob = async (jobId: string, job: Job) => {
 
 // Remove the finalizeAcceptedJob function since it's now handled by the database function
 
-export const getCounterOfferInitialData = (response: ProcessedResponse | null) => ({
+export const getCounterOfferInitialData = (response: JobResponseWithLawyer | null) => ({
   payment_type: response?.payment_type as "hourly" | "fixed_price" || "hourly",
   proposed_rate: response?.proposed_rate?.toString() || "",
   fixed_price_amount: response?.fixed_price_amount?.toString() || "",

@@ -10,8 +10,7 @@ import { withNetworkBackoff } from "@/shared/lib/withNetworkBackoff";
 import { JobQueries } from "@/lib/api/queries/job";
 import { useToast } from "@/hooks/use-toast";
 import { useDebounce } from "@/hooks/useDebounce";
-
-type JobStatus = 'posted' | 'completed' | 'cancelled';
+import type { JobStatus, UrgencyLevel } from "@/types/domains/job.types";
 
 const Jobs = () => {
   const { user } = useAuth();
@@ -26,7 +25,7 @@ const Jobs = () => {
   // Filter states
   const [search, setSearch] = useState("");
   const [practiceArea, setPracticeArea] = useState("");
-  const [urgencyLevel, setUrgencyLevel] = useState("");
+  const [urgencyLevel, setUrgencyLevel] = useState<UrgencyLevel[]>([]);
   const [status, setStatus] = useState<JobStatus[]>([]);
 
   const debouncedSearch = useDebounce(search, 300);
@@ -36,8 +35,8 @@ const Jobs = () => {
   const criteria = {
     search: debouncedSearch,
     practice_area: practiceArea || undefined,
-    urgency_level: urgencyLevel || undefined,
-    status: status.length > 0 ? ['posted', ...status] : ['posted'],
+    urgency_level: urgencyLevel.length > 0 ? urgencyLevel : undefined,
+    status: status.length > 0 ? (['posted' as JobStatus, ...status]) : (['posted'] as JobStatus[]),
     limit: 50
   };
 
@@ -48,7 +47,7 @@ const Jobs = () => {
   const resetFilters = () => {
     setSearch("");
     setPracticeArea("");
-    setUrgencyLevel("");
+    setUrgencyLevel([]);
     setStatus([]);
   };
 
@@ -94,12 +93,12 @@ const Jobs = () => {
   }, [isNegotiationsView]);
 
   const handleStatusChange = (status: JobStatus, checked: boolean) => {
-    const currentAdditional = criteria.status?.filter(s => s !== "posted") || [];
+    const currentAdditional = criteria.status?.filter(s => s !== "posted" as JobStatus) || [];
     
     if (checked) {
-      setStatus([...currentAdditional, status]);
+      setStatus([...currentAdditional, status] as JobStatus[]);
     } else {
-      setStatus(currentAdditional.filter(s => s !== status));
+      setStatus(currentAdditional.filter(s => s !== status) as JobStatus[]);
     }
   };
 

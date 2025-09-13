@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useParams, Link, useSearchParams } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -107,32 +107,12 @@ const MatterDetails = () => {
   const approveChangeRequest = useApproveChangeRequest();
   const implementChangeRequest = useImplementChangeRequest();
 
-  useEffect(() => {
-    if (!matterId || !user) {
-      return;
-    }
-    loadMatterDetails();
-    loadDocuments();
-  }, [user, matterId, loadMatterDetails, loadDocuments]);
-
-  // Scroll to documents section if highlighted
-  useEffect(() => {
-    if (highlightDocuments && matter) {
-      setTimeout(() => {
-        const documentsSection = document.querySelector('[data-section="documents"]');
-        if (documentsSection) {
-          documentsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 100);
-    }
-  }, [highlightDocuments, matter]);
-
   const loadMatterDetails = useCallback(async () => {
     if (!matterId) return;
     try {
       setLoading(true);
       const data = await MatterQueries.getMatterDetails(matterId);
-      setMatter(data);
+      setMatter(data as any);
     } catch (error) {
       console.error('Error loading matter details:', error);
       toast({
@@ -163,6 +143,28 @@ const MatterDetails = () => {
       setDocumentsLoading(false);
     }
   }, [matterId, toast]);
+
+  useEffect(() => {
+    if (!matterId || !user) {
+      return;
+    }
+    loadMatterDetails();
+    loadDocuments();
+  }, [user, matterId, loadMatterDetails, loadDocuments]);
+
+  // Scroll to documents section if highlighted
+  useEffect(() => {
+    if (highlightDocuments && matter) {
+      setTimeout(() => {
+        const documentsSection = document.querySelector('[data-section="documents"]');
+        if (documentsSection) {
+          documentsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+    }
+  }, [highlightDocuments, matter]);
+
+  // Functions moved above to fix TDZ issues
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

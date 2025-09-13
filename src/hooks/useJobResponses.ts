@@ -2,24 +2,17 @@ import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Job } from "@/types/domains/job.types";
-import { JobResponse as NegotiationResponse, NegotiationThread } from "@/types/domains/negotiation.types";
-import { User as Profile } from "@/types/domains/user.types";
-
-export type ProcessedResponse = NegotiationResponse & {
-  profiles: Profile;
-  negotiationStatus: string;
-  threadCount: number;
-  whose_turn: 'job_poster' | 'lawyer';
-  showViewNegotiation?: boolean;
-};
+import { responseAdapter } from "@/lib/adapters/responseAdapter";
+import type { Job } from "@/types/domains/job.types";
+import type { JobResponse, JobResponseWithLawyer, NegotiationThread } from "@/types/domains/negotiation.types";
+import type { User as Profile } from "@/types/domains/user.types";
 
 const useJobResponses = (jobId: string | undefined) => {
   const { user } = useAuth();
   const { toast } = useToast();
   
   const [job, setJob] = useState<Job | null>(null);
-  const [responses, setResponses] = useState<ProcessedResponse[]>([]);
+  const [responses, setResponses] = useState<JobResponseWithLawyer[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingResponse, setProcessingResponse] = useState<string | null>(null);
 
@@ -59,7 +52,7 @@ const useJobResponses = (jobId: string | undefined) => {
         `)
         .eq("job_id", jobId)
         .in("thread_status", ["negotiating", "accepted"])
-        .returns<(NegotiationThread & { current_active_response: NegotiationResponse | null })[]>();
+        .returns<(NegotiationThread & { current_active_response: JobResponse | null })[]>();
 
       if (threadsError) throw threadsError;
 
@@ -69,7 +62,7 @@ const useJobResponses = (jobId: string | undefined) => {
       );
 
       // Fetch direct job responses that are NOT part of any negotiation thread
-      let directResponses: NegotiationResponse[] = [];
+      let directResponses: JobResponse[] = [];
       
       if (lawyersWithThreads.size === 0) {
         // If no negotiation threads exist, get all active responses
@@ -79,7 +72,7 @@ const useJobResponses = (jobId: string | undefined) => {
           .eq("job_id", jobId)
           .eq("is_active", true)
           .order("created_at", { ascending: false })
-          .returns<NegotiationResponse[]>();
+          .returns<JobResponse[]>();
         
         if (error) throw error;
         directResponses = data || [];
@@ -93,7 +86,7 @@ const useJobResponses = (jobId: string | undefined) => {
           .eq("is_active", true)
           .not("lawyer_id", "in", `(${lawyerIdArray.map(id => `"${id}"`).join(",")})`)
           .order("created_at", { ascending: false })
-          .returns<NegotiationResponse[]>();
+          .returns<JobResponse[]>();
         
         if (error && error.code !== 'PGRST116') throw error;
         directResponses = data || [];
@@ -122,66 +115,29 @@ const useJobResponses = (jobId: string | undefined) => {
         });
       }
 
-      const processedResponses: ProcessedResponse[] = [];
+      const processedResponses: JobResponseWithLawyer[] = [];
       
       // Process responses from negotiation threads (current active position only)
       for (const thread of threadsData || []) {
         if (!thread.current_active_response) continue;
 
         const currentResponse = thread.current_active_response;
+        const lawyer = profilesMap[currentResponse.lawyer_id];
         
-        // Determine negotiation status based on thread status first, then whose turn
-        let negotiationStatus = "new_response";
-        if (thread.thread_status === "accepted") {
-          negotiationStatus = "accepted_awaiting_finalization";
-        } else if (currentResponse.status === "accepted") {
-          negotiationStatus = "accepted";
-        } else if (currentResponse.status === "rejected") {
-          negotiationStatus = "rejected";
-        } else if (thread.whose_turn === "job_poster") {
-          negotiationStatus = "awaiting_your_response";
-        } else if (thread.whose_turn === "lawyer") {
-          negotiationStatus = "awaiting_lawyer_response";
-        }
+        if (!lawyer) continue;
 
-        // Get total count of responses in this thread for display
-        const { data: threadResponseCount } = await supabase
-          .from("job_responses")
-          .select("id", { count: "exact" })
-          .eq("job_id", jobId)
-          .eq("lawyer_id", thread.lawyer_id);
-
-        // Attach profile to response and add negotiation metadata
-        const responseWithProfile = {
-          ...currentResponse,
-          profiles: profilesMap[currentResponse.lawyer_id]
-        };
-
-        const processedResponse = {
-          ...responseWithProfile,
-          negotiationStatus,
-          threadCount: threadResponseCount?.length || 1,
-          whose_turn: thread.whose_turn,
-          // Add view negotiation flag for responses in active negotiation
-          showViewNegotiation: thread.thread_status === "negotiating" && (threadResponseCount?.length || 0) > 1
-        } as ProcessedResponse;
-
+        // Convert using adapter
+        const processedResponse = responseAdapter.toDomain(currentResponse, [thread], lawyer);
         processedResponses.push(processedResponse);
       }
 
       // Process direct responses (lawyers who haven't started negotiation threads yet)
       for (const response of directResponses || []) {
-        const responseWithProfile = {
-          ...response,
-          profiles: profilesMap[response.lawyer_id]
-        };
-        const processedResponse = {
-          ...responseWithProfile,
-          negotiationStatus: "new_response",
-          threadCount: 1,
-          whose_turn: "job_poster"
-        } as ProcessedResponse;
+        const lawyer = profilesMap[response.lawyer_id];
+        if (!lawyer) continue;
 
+        // Convert using adapter
+        const processedResponse = responseAdapter.toDomain(response, [], lawyer);
         processedResponses.push(processedResponse);
       }
 

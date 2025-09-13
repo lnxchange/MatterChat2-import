@@ -13,9 +13,9 @@ interface Poster {
 interface Job {
   job_title: string;
   posted_by: string;
-  poster: Poster | null;
+  poster?: Poster | null;
   practice_area_required: string;
-  urgency_level: 'urgent' | 'high' | 'standard';
+  urgency_level: 'urgent' | 'high' | 'standard' | 'low' | 'medium' | 'flexible';
   payment_type: 'hourly' | 'fixed_price' | 'open_to_offer';
   hourly_rate: number | null;
   fixed_budget: number | null;

@@ -1,4 +1,4 @@
-import { ProcessedResponse } from "@/hooks/useJobResponses";
+import type { JobResponseWithLawyer } from "@/types/domains/negotiation.types";
 import { CounterOfferData } from "./jobResponseActions";
 
 interface Change {
@@ -8,7 +8,7 @@ interface Change {
   label: string;
 }
 
-export const detectChanges = (oldResponse: ProcessedResponse, newData: CounterOfferData): Change[] => {
+export const detectChanges = (oldResponse: JobResponseWithLawyer, newData: CounterOfferData): Change[] => {
   const changes: Change[] = [];
   
   if (oldResponse.payment_type !== newData.payment_type) {
@@ -97,7 +97,7 @@ export const formatChangeForNotification = (changes: Change[]) => {
   }).join(", ");
 };
 
-export const calculateTotalValue = (response: ProcessedResponse) => {
+export const calculateTotalValue = (response: JobResponseWithLawyer) => {
   if (response.payment_type === "fixed_price") {
     return response.fixed_price_amount || 0;
   }

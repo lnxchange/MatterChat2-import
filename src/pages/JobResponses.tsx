@@ -11,7 +11,7 @@ import JobSummaryCard from "@/components/job-responses/JobSummaryCard";
 import ResponsesList from "@/components/job-responses/ResponsesList";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { MessageService } from "@/services/messageService";
-import { useJobResponses, ProcessedResponse } from "@/hooks/useJobResponses";
+import { useJobResponses } from "@/hooks/useJobResponses";
 import { 
   acceptJobAsIs,
   acceptJobResponse,
@@ -21,6 +21,8 @@ import {
   CounterOfferData
 } from "@/utils/jobResponseActions";
 import { supabase } from "@/integrations/supabase/client";
+import type { JobResponseWithLawyer } from "@/types/domains/negotiation.types";
+import type { Job } from "@/types/domains/job.types";
 
 const JobResponses = () => {
   const { jobId } = useParams();
@@ -38,8 +40,8 @@ const JobResponses = () => {
   } = useJobResponses(jobId);
   
   // Dialog state
-  const [counterOfferResponse, setCounterOfferResponse] = useState<ProcessedResponse | null>(null);
-  const [messagingResponse, setMessagingResponse] = useState<ProcessedResponse | null>(null);
+  const [counterOfferResponse, setCounterOfferResponse] = useState<JobResponseWithLawyer | null>(null);
+  const [messagingResponse, setMessagingResponse] = useState<JobResponseWithLawyer | null>(null);
   const [submittingCounterOffer, setSubmittingCounterOffer] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
 
@@ -99,17 +101,7 @@ const JobResponses = () => {
     }
   };
 
-  const handleCounterOffer = (response: ProcessedResponse) => {
-    // Only allow counter-offers if it's the user's turn
-    const canCounter = response.whose_turn === "job_poster";
-    if (!canCounter) {
-      toast({
-        title: "Cannot Counter",
-        description: "It's the lawyer's turn to respond to your last counter-offer.",
-        variant: "destructive"
-      });
-      return;
-    }
+  const handleCounterOffer = (response: JobResponseWithLawyer) => {
     setCounterOfferResponse(response);
   };
 
@@ -167,18 +159,18 @@ const JobResponses = () => {
     if (!messageContent.trim() || !messagingResponse || !user?.id || !job) return;
 
     setSendingMessage(true);
-    try {
-      await sendJobMessage(
-        user.id,
-        messagingResponse.profiles.user_id,
-        subject,
-        messageContent
-      );
+      try {
+        await sendJobMessage(
+          user.id,
+          messagingResponse.lawyer.user_id,
+          subject,
+          messageContent
+        );
 
-      toast({
-        title: "Message Sent",
-        description: `Your message has been sent to ${messagingResponse.profiles.first_name} ${messagingResponse.profiles.last_name}`,
-      });
+        toast({
+          title: "Message Sent",
+          description: `Your message has been sent to ${messagingResponse.lawyer.first_name} ${messagingResponse.lawyer.last_name}`,
+        });
 
       setMessagingResponse(null);
     } catch (error) {
@@ -204,7 +196,7 @@ const JobResponses = () => {
     try {
       const created = await MessageService.sendMessageReturning(
         user.id,
-        messagingResponse.profiles.user_id,
+        messagingResponse.lawyer.user_id,
         subject,
         messageContent
       );
@@ -215,7 +207,7 @@ const JobResponses = () => {
 
       toast({
         title: "Message Sent",
-        description: `Your message has been sent to ${messagingResponse.profiles.first_name} ${messagingResponse.profiles.last_name}`,
+        description: `Your message has been sent to ${messagingResponse.lawyer.first_name} ${messagingResponse.lawyer.last_name}`,
       });
 
       setMessagingResponse(null);
@@ -279,7 +271,7 @@ const JobResponses = () => {
               onMessage={setMessagingResponse}
               onViewProfile={(response) => {
                 // Always navigate with user_id for consistent profile links
-                const userId = response.profiles.user_id || response.lawyer_id;
+                const userId = response.lawyer.user_id || response.lawyer_id;
                 navigate(`/members/${userId}`);
               }}
               processingResponse={processingResponse}
@@ -291,7 +283,7 @@ const JobResponses = () => {
                 isOpen={!!counterOfferResponse}
                 onClose={() => setCounterOfferResponse(null)}
                 onSubmit={handleSubmitCounterOffer}
-                recipientName={`${counterOfferResponse.profiles.first_name} ${counterOfferResponse.profiles.last_name}`}
+                recipientName={`${counterOfferResponse.lawyer.first_name} ${counterOfferResponse.lawyer.last_name}`}
                 initialData={getCounterOfferInitialData(counterOfferResponse)}
                 isSubmitting={submittingCounterOffer}
               />
@@ -303,7 +295,7 @@ const JobResponses = () => {
                 onClose={() => setMessagingResponse(null)}
                 onSend={handleSendMessage}
                 onSendWithAttachments={handleSendMessageWithAttachments}
-                recipientName={`${messagingResponse.profiles.first_name} ${messagingResponse.profiles.last_name}`}
+                recipientName={`${messagingResponse.lawyer.first_name} ${messagingResponse.lawyer.last_name}`}
                 defaultSubject={job.job_title}
                 allowCustomSubject={false}
                 isSending={sendingMessage}
