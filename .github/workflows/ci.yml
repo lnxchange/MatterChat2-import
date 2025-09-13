@@ -29,8 +29,8 @@ jobs:
       - name: Lint
         run: npm run lint
         
-      - name: Run tests
-        run: npm test
+       - name: Run tests
+         run: npx vitest run --coverage
         
       - name: Build
         run: npm run build
@@ -74,8 +74,8 @@ jobs:
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps
         
-      - name: Run Playwright tests
-        run: npm run test:e2e
+       - name: Run Playwright tests
+         run: npx playwright test
         
       - name: Upload Playwright Report
         uses: actions/upload-artifact@v4
