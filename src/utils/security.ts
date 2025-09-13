@@ -174,6 +174,27 @@ export const secureAuth = {
       throw error;
     }
   },
+
+  async checkRateLimit(email: string) {
+    // Check rate limit using edge function
+    try {
+      const { data } = await fetch('/functions/v1/rate-limiter', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          endpoint: '/auth/signin',
+          identifier: sanitizeInput(email),
+        }),
+      }).then(res => res.json());
+
+      return data?.allowed === true;
+    } catch (error) {
+      console.error('Rate limit check failed:', error);
+      return true; // Fail open for availability
+    }
+  },
 };
 
 /**

@@ -2,6 +2,8 @@ import React, { createContext, useContext, useEffect, useState, useRef } from 'r
 import { User, Session, AuthError, Subscription } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { AuthContext, AuthContextType } from './auth-context';
+import { secureAuth, sessionSecurity } from '@/utils/security';
+import { SECURITY_CONFIG, logSecurityEvent } from '@/config/security';
 
 export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
@@ -144,28 +146,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
+    return await secureAuth.signIn(email, password, async (sanitizedEmail: string, pass: string) => {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: sanitizedEmail,
+        password: pass,
+      });
+      return { error };
     });
-    return { error };
   };
 
   const signUp = async (email: string, password: string, firstName?: string, lastName?: string) => {
-    const redirectUrl = `${window.location.origin}/`;
-    
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: redirectUrl,
-        data: {
-          first_name: firstName,
-          last_name: lastName,
+    return await secureAuth.signUp(email, password, firstName, lastName, async (sanitizedEmail: string, pass: string, fName?: string, lName?: string) => {
+      const redirectUrl = `${window.location.origin}/`;
+      
+      const { error } = await supabase.auth.signUp({
+        email: sanitizedEmail,
+        password: pass,
+        options: {
+          emailRedirectTo: redirectUrl,
+          data: {
+            first_name: fName,
+            last_name: lName,
+          }
         }
-      }
+      });
+      return { error };
     });
-    return { error };
   };
 
   const signOut = async () => {
@@ -214,12 +220,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error };
   };
 
-  // Update activity on user interactions - no automatic logout
+  // Enhanced session management with 2-hour TTL and activity tracking
   useEffect(() => {
     if (session) {
+      // Check for session expiry on activity
+      const checkSessionExpiry = () => {
+        if (sessionSecurity.isSessionExpired(lastActivityRef.current)) {
+          console.warn('Session expired due to inactivity');
+          sessionSecurity.logSessionExpiry(user?.id);
+          signOut();
+          return;
+        }
+      };
+
       const updateActivity = () => {
-        // Only update the ref, don't trigger state update on every keystroke
-        lastActivityRef.current = new Date();
+        // Check session expiry before updating activity
+        checkSessionExpiry();
+        lastActivityRef.current = sessionSecurity.updateActivity();
       };
       
       // Listen for user activity but exclude input events that cause re-renders
@@ -233,17 +250,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       // Initial activity update
-      const now = new Date();
+      const now = sessionSecurity.updateActivity();
       setLastActivity(now);
       lastActivityRef.current = now;
 
-      // Sync ref to state every 5 seconds only when there's been activity
+      // Sync ref to state and check session expiry every 30 seconds
       const syncInterval = setInterval(() => {
+        checkSessionExpiry();
+        
         const lastRefActivity = lastActivityRef.current;
         if (lastRefActivity && (!lastActivity || lastRefActivity.getTime() !== lastActivity.getTime())) {
           setLastActivity(lastRefActivity);
         }
-      }, 5000);
+      }, 30000); // Check every 30 seconds instead of 5
 
       return () => {
         events.forEach(event => {
@@ -312,12 +331,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     createOrResumeSession();
 
-    // Reduced frequency heartbeat, paused when tab is hidden
+    // Enhanced heartbeat with security event logging every 2 minutes
     const interval = setInterval(async () => {
       try {
         // Skip heartbeat if tab is hidden to reduce cross-tab conflicts
         if (!isTabVisibleRef.current) {
           console.log('Skipping heartbeat - tab hidden');
+          return;
+        }
+
+        // Check for session expiry before heartbeat
+        if (sessionSecurity.isSessionExpired(lastActivityRef.current)) {
+          console.warn('Session expired during heartbeat check');
+          sessionSecurity.logSessionExpiry(user?.id);
+          signOut();
           return;
         }
 
@@ -333,8 +360,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.log('Heartbeat sent (tab visible)');
       } catch (e) {
         console.warn('Heartbeat failed', e);
+        // Log potential security issue
+        logSecurityEvent({
+          type: 'suspicious_activity',
+          userId: user?.id,
+          details: { reason: 'heartbeat_failure', error: e.message },
+        });
       }
-    }, 120000); // Every 2 minutes instead of 30 seconds
+    }, 120000); // Every 2 minutes
 
     return () => clearInterval(interval);
   }, [user, session]);
