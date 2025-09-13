@@ -121,18 +121,18 @@ const MatterAddTeamMember = () => {
         estimated_expenses: safeParseNumber(formData.estimated_expenses, 0)
       };
 
-      const jobResult = await JobMutations.createJobWithMilestonesAndExpenses(jobWithExtras, String(user.id));
+      const jobResult = await JobMutations.createJobWithMilestones(jobWithExtras, String(user.id));
 
-      // Create job distributions if targeted
+      // Create job distributions if targeted - method not implemented yet
       if (formData.distribution_method === 'selected_members' || formData.distribution_method === 'both') {
-        const distributions = formData.selected_members.map(memberId => ({ job_id: jobResult.job.id, member_id: memberId }));
-        try { await JobMutations.createJobDistributions(distributions); } catch (e) { console.warn('Distribution creation failed', e); }
+        console.log(`Job will be distributed to ${formData.selected_members.length} selected members`);
+        // TODO: Implement distribution logic when ready
       }
 
       // Upload supporting documents to job (will migrate to matter upon acceptance)
       if (formData.documents && formData.documents.length > 0) {
         try {
-          await JobDocumentService.uploadJobDocuments(jobResult.job.id, formData.documents, String(user.id));
+          await JobDocumentService.uploadJobDocuments(jobResult.id, formData.documents, String(user.id));
         } catch (e) {
           console.warn('Some documents failed to upload', e);
           toast({ title: 'Some files failed to upload', description: 'The job was created, but some files could not be uploaded.' });

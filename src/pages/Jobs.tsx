@@ -187,7 +187,13 @@ const Jobs = () => {
           criteria={criteria}
           onSearch={setSearch}
           onPracticeAreaChange={setPracticeArea}
-          onUrgencyChange={setUrgencyLevel}
+          onUrgencyChange={(urgency: string) => {
+            if (urgencyLevel.includes(urgency as UrgencyLevel)) {
+              setUrgencyLevel(urgencyLevel.filter(u => u !== urgency));
+            } else {
+              setUrgencyLevel([...urgencyLevel, urgency as UrgencyLevel]);
+            }
+          }}
           onStatusChange={handleStatusChange}
           onSortChange={handleSortChange}
           onResetFilters={resetFilters}

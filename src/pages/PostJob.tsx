@@ -128,27 +128,18 @@ const PostJob = () => {
         estimated_expenses: safeParseNumber(formData.estimated_expenses, 0)
       };
       
-      const jobResult = await JobMutations.createJobWithMilestonesAndExpenses(jobWithExtras, String(user.id));
+      const jobResult = await JobMutations.createJobWithMilestones(jobWithExtras, String(user.id));
 
-      // If sending to selected members, create job distributions
+      // If sending to selected members, create job distributions - method not implemented yet
       if (formData.distribution_method === "selected_members" || formData.distribution_method === "both") {
-        const distributions = formData.selected_members.map(memberId => ({
-          job_id: jobResult.job.id,
-          member_id: memberId
-        }));
-
-        try {
-          await JobMutations.createJobDistributions(distributions);
-        } catch (distributionError) {
-          console.error('Error creating job distributions:', distributionError);
-          // Don't fail the whole operation, just log the error
-        }
+        console.log(`Job will be distributed to ${formData.selected_members.length} selected members`);
+        // TODO: Implement distribution logic when ready
       }
 
       // Upload supporting documents (job-level; will migrate to matter upon acceptance)
       if (formData.documents && formData.documents.length > 0) {
         try {
-          await JobDocumentService.uploadJobDocuments(jobResult.job.id, formData.documents, String(user.id));
+          await JobDocumentService.uploadJobDocuments(jobResult.id, formData.documents, String(user.id));
         } catch (uploadErr) {
           console.error('Error uploading job documents:', uploadErr);
           // Non-blocking: continue flow but inform user

@@ -31,12 +31,6 @@ const Matters = () => {
   const [matters, setMatters] = useState<Matter[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (user) {
-      loadMatters();
-    }
-  }, [user, loadMatters]);
-
   const loadMatters = useCallback(async () => {
     if (!user) return;
     try {
@@ -54,6 +48,12 @@ const Matters = () => {
       setLoading(false);
     }
   }, [user, toast]);
+
+  useEffect(() => {
+    if (user) {
+      loadMatters();
+    }
+  }, [user, loadMatters]);
 
   const getStatusVariant = (status: string) => {
     switch (status) {

@@ -399,7 +399,7 @@ const MatterDetails = () => {
         <div className="grid lg:grid-cols-3 gap-6">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
-            <AgreedJobTermsCard matter={matter} />
+            <AgreedJobTermsCard matter={matter as any} />
             {/* Team Section */}
             <Card>
               <CardHeader>

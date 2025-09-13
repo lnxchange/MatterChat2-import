@@ -55,12 +55,6 @@ const MemberProfile = () => {
   const [messageContent, setMessageContent] = useState("");
   const [sendingMessage, setSendingMessage] = useState(false);
 
-  useEffect(() => {
-    if (user && userId) {
-      loadMemberProfile();
-    }
-  }, [user, userId, loadMemberProfile]);
-
   const loadMemberProfile = useCallback(async () => {
     if (!userId) return;
     console.log('Loading member profile for userId:', userId);
@@ -103,6 +97,12 @@ const MemberProfile = () => {
       setLoading(false);
     }
   }, [userId, navigate, toast]);
+
+  useEffect(() => {
+    if (user && userId) {
+      loadMemberProfile();
+    }
+  }, [user, userId, loadMemberProfile]);
 
   const handleSendMessage = async () => {
     if (!member || !messageContent.trim()) return;
