@@ -49,21 +49,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function SidebarNav({ collapsed }: { collapsed: boolean }) {
   const location = useLocation()
 
-  // Primary sections (brief-aligned)
-  const primary = [
+  // Main navigation items - flattened structure
+  const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/jobs', label: 'Jobs Board', icon: BriefcaseBusiness },
-    { to: '/members', label: 'Member Directory', icon: Users },
-    // { to: '/payments', label: 'Payments' }, // Commented out - replaced with Invitations
-    { to: '/dashboard-invitations', label: 'Invitations', icon: Mail },
-  ]
-
-  // Dashboard scopes
-  const scopes = [
     { to: '/dashboard-enterprise?scope=engagements', label: 'My Job Postings', icon: FileText },
     { to: '/dashboard-enterprise?scope=proposals', label: 'Negotiations', icon: Gavel },
     { to: '/dashboard-enterprise?scope=matters', label: 'Matters', icon: BriefcaseBusiness },
     { to: '/dashboard-enterprise?scope=finance', label: 'Finance', icon: DollarSign },
+    { to: '/members', label: 'Member Directory', icon: Users },
+    { to: '/dashboard-invitations', label: 'Invitations', icon: Mail },
   ]
 
   const isActive = (to: string) => {
@@ -93,76 +88,49 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
         </Link>
       </div>
 
-      {/* Primary nav */}
-      <nav className="flex-1 p-2 space-y-3 overflow-y-auto">
-        <div className="space-y-1">
-          {primary.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={[
-                'flex items-center gap-3 rounded text-sm',
-                collapsed ? 'px-2 py-2 justify-center' : 'px-3 py-2',
-                isActive(item.to) ? 'bg-primary/10 text-primary' : 'hover:bg-muted',
-              ].join(' ')}
-              title={collapsed ? item.label : undefined}
-            >
-              <item.icon className="h-4 w-4 flex-shrink-0" />
-              {!collapsed && <span>{item.label}</span>}
-              {collapsed && <span className="sr-only">{item.label}</span>}
-            </Link>
-          ))}
-        </div>
-
-        {/* Dashboard group */}
-        <div>
-          {!collapsed && (
-            <div className="px-3 pb-1 text-xs uppercase tracking-wide text-muted-foreground">Dashboard</div>
-          )}
-          <div className="space-y-1">
-            {scopes.map((s) => (
-              <Link
-                key={s.to}
-                to={s.to}
-                className={[
-                  'flex items-center gap-3 rounded text-sm',
-                  collapsed ? 'px-2 py-1.5 justify-center' : 'px-6 py-1.5',
-                  isActive(s.to) ? 'bg-primary/10 text-primary' : 'hover:bg-muted',
-                ].join(' ')}
-                title={collapsed ? s.label : undefined}
-              >
-                <s.icon className="h-4 w-4 flex-shrink-0" />
-                {!collapsed && <span>{s.label}</span>}
-                {collapsed && <span className="sr-only">{s.label}</span>}
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* Contextual actions: Post job, Messages, My Profile */}
-        <div className="pt-2 border-t">
-          <div className="flex flex-col gap-2">
-            <Button asChild size={collapsed ? 'sm' : 'default'}>
-              <Link to="/post-job" className="flex items-center gap-2">
-                <Plus className="h-4 w-4" />
-                {!collapsed && <span>Post job</span>}
-              </Link>
-            </Button>
-            <Button asChild variant="secondary" size={collapsed ? 'sm' : 'default'}>
-              <Link to="/messages" className="flex items-center gap-2">
-                <MessageCircle className="h-4 w-4" />
-                {!collapsed && <span>Messages</span>}
-              </Link>
-            </Button>
-            <Button asChild variant="secondary" size={collapsed ? 'sm' : 'default'}>
-              <Link to="/profile" className="flex items-center gap-2">
-                <UserCircle className="h-4 w-4" />
-                {!collapsed && <span>My profile</span>}
-              </Link>
-            </Button>
-          </div>
-        </div>
+      {/* Main navigation */}
+      <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
+        {navItems.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            className={[
+              'flex items-center gap-3 rounded text-sm',
+              collapsed ? 'px-2 py-2 justify-center' : 'px-3 py-2',
+              isActive(item.to) ? 'bg-primary/10 text-primary' : 'hover:bg-muted',
+            ].join(' ')}
+            title={collapsed ? item.label : undefined}
+          >
+            <item.icon className="h-4 w-4 flex-shrink-0" />
+            {!collapsed && <span>{item.label}</span>}
+            {collapsed && <span className="sr-only">{item.label}</span>}
+          </Link>
+        ))}
       </nav>
+
+      {/* Contextual actions: Post job, Messages, My Profile */}
+      <div className="p-3 border-t">
+        <div className="flex flex-col gap-2">
+          <Button asChild size={collapsed ? 'sm' : 'default'}>
+            <Link to="/post-job" className="flex items-center gap-2">
+              <Plus className="h-4 w-4" />
+              {!collapsed && <span>Post job</span>}
+            </Link>
+          </Button>
+          <Button asChild variant="secondary" size={collapsed ? 'sm' : 'default'}>
+            <Link to="/messages" className="flex items-center gap-2">
+              <MessageCircle className="h-4 w-4" />
+              {!collapsed && <span>Messages</span>}
+            </Link>
+          </Button>
+          <Button asChild variant="secondary" size={collapsed ? 'sm' : 'default'}>
+            <Link to="/profile" className="flex items-center gap-2">
+              <UserCircle className="h-4 w-4" />
+              {!collapsed && <span>My profile</span>}
+            </Link>
+          </Button>
+        </div>
+      </div>
 
       {/* Footer: Account settings at bottom */}
       <div className="p-3 border-t mt-auto">
