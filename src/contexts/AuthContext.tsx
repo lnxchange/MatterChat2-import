@@ -240,7 +240,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Sync ref to state every 5 seconds only when there's been activity
       const syncInterval = setInterval(() => {
         const lastRefActivity = lastActivityRef.current;
-        if (lastRefActivity && lastRefActivity.getTime() !== lastActivity?.getTime()) {
+        if (lastRefActivity && (!lastActivity || lastRefActivity.getTime() !== lastActivity.getTime())) {
           setLastActivity(lastRefActivity);
         }
       }, 5000);
@@ -252,7 +252,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         clearInterval(syncInterval);
       };
     }
-  }, [session, lastActivity]);
+  }, [session]); // Removed lastActivity dependency to prevent infinite loop
 
   // Track tab visibility to pause heartbeats when hidden
   useEffect(() => {
