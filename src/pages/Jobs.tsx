@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { JobsHeaderBar } from "@/components/jobs/JobsHeaderBar";
@@ -31,18 +31,20 @@ const Jobs = () => {
   const debouncedSearch = useDebounce(search, 300);
   const isNegotiationsView = searchParams.get('view') === 'negotiations';
 
-  // Build final criteria object
-  const criteria = {
-    search: debouncedSearch,
-    practice_area: practiceArea || undefined,
-    urgency_level: urgencyLevel.length > 0 ? urgencyLevel : undefined,
-    status: status.length > 0 ? (['posted' as JobStatus, ...status]) : (['posted'] as JobStatus[]),
-    limit: 50
-  };
+  // Stabilize criteria object with useMemo to prevent unnecessary re-renders
+  const finalCriteria = useMemo(() => {
+    const criteria = {
+      search: debouncedSearch,
+      practice_area: practiceArea || undefined,
+      urgency_level: urgencyLevel.length > 0 ? urgencyLevel : undefined,
+      status: status.length > 0 ? (['posted' as JobStatus, ...status]) : (['posted'] as JobStatus[]),
+      limit: 50
+    };
 
-  const finalCriteria = Object.fromEntries(
-    Object.entries(criteria).filter(([_, value]) => value !== undefined && value !== "")
-  );
+    return Object.fromEntries(
+      Object.entries(criteria).filter(([_, value]) => value !== undefined && value !== "")
+    );
+  }, [debouncedSearch, practiceArea, urgencyLevel, status]);
 
   const resetFilters = () => {
     setSearch("");
@@ -52,11 +54,15 @@ const Jobs = () => {
   };
 
   const loadJobs = useCallback(async () => {
+    if (!user) return;
+    
     try {
       setLoading(true);
       setDiag(null); // Clear any previous diagnostics
       
       const result = await withNetworkBackoff(() => JobQueries.getJobs(finalCriteria));
+      
+      // Batch state updates to prevent flickering
       setJobs(result.data as any);
     } catch (error: unknown) {
       console.error('Jobs Fetch/network error', error);
@@ -72,17 +78,11 @@ const Jobs = () => {
     } finally {
       setLoading(false);
     }
-  }, [finalCriteria, toast, setDiag]);
-
-  useEffect(() => {
-    if (user) {
-      loadJobs();
-    }
-  }, [user, loadJobs]);
+  }, [user, finalCriteria, toast]);
 
   useEffect(() => {
     loadJobs();
-  }, [finalCriteria, loadJobs]);
+  }, [loadJobs]);
 
   useEffect(() => {
     if (isNegotiationsView) {
@@ -92,15 +92,17 @@ const Jobs = () => {
     }
   }, [isNegotiationsView]);
 
-  const handleStatusChange = (status: JobStatus, checked: boolean) => {
-    const currentAdditional = criteria.status?.filter(s => s !== "posted" as JobStatus) || [];
-    
-    if (checked) {
-      setStatus([...currentAdditional, status] as JobStatus[]);
-    } else {
-      setStatus(currentAdditional.filter(s => s !== status) as JobStatus[]);
-    }
-  };
+  const handleStatusChange = useCallback((status: JobStatus, checked: boolean) => {
+    setStatus(prev => {
+      const currentAdditional = prev.filter(s => s !== "posted" as JobStatus);
+      
+      if (checked) {
+        return [...currentAdditional, status] as JobStatus[];
+      } else {
+        return currentAdditional.filter(s => s !== status) as JobStatus[];
+      }
+    });
+  }, []);
 
   const handleSortChange = (sortBy: string, sortOrder: "asc" | "desc") => {
     // Implementation would go here when backend supports it
@@ -111,25 +113,26 @@ const Jobs = () => {
     navigate(`/jobs/${jobId}`);
   };
 
-  const getUrgencyColor = (urgency: string) => {
+  // Memoize utility functions to prevent unnecessary re-renders
+  const getUrgencyColor = useCallback((urgency: string) => {
     switch (urgency) {
       case 'urgent': return 'destructive';
       case 'high': return 'secondary';
       case 'medium': return 'outline';
       default: return 'outline';
     }
-  };
+  }, []);
 
-  const getConfidentialityColor = (level: string) => {
+  const getConfidentialityColor = useCallback((level: string) => {
     switch (level) {
       case 'strict': return 'destructive';
       case 'high': return 'secondary';
       case 'medium': return 'outline';
       default: return 'outline';
     }
-  };
+  }, []);
 
-  const formatPaymentInfo = (job: any) => {
+  const formatPaymentInfo = useCallback((job: any) => {
     if (job.payment_type === 'hourly' && job.hourly_rate) {
       return `$${job.hourly_rate.toLocaleString()}/hour`;
     }
@@ -140,7 +143,7 @@ const Jobs = () => {
       return 'Open to offers';
     }
     return null;
-  };
+  }, []);
 
   const practiceAreas = [...new Set(jobs.map(job => job.practice_area_required))];
 
@@ -184,15 +187,17 @@ const Jobs = () => {
 
         {/* Sticky Header Bar with Search, Filters, and Sort */}
         <JobsHeaderBar
-          criteria={criteria}
+          criteria={finalCriteria}
           onSearch={setSearch}
           onPracticeAreaChange={setPracticeArea}
           onUrgencyChange={(urgency: string) => {
-            if (urgencyLevel.includes(urgency as UrgencyLevel)) {
-              setUrgencyLevel(urgencyLevel.filter(u => u !== urgency));
-            } else {
-              setUrgencyLevel([...urgencyLevel, urgency as UrgencyLevel]);
-            }
+            setUrgencyLevel(prev => {
+              if (prev.includes(urgency as UrgencyLevel)) {
+                return prev.filter(u => u !== urgency);
+              } else {
+                return [...prev, urgency as UrgencyLevel];
+              }
+            });
           }}
           onStatusChange={handleStatusChange}
           onSortChange={handleSortChange}

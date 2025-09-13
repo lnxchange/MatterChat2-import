@@ -1,3 +1,4 @@
+import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -21,7 +22,7 @@ interface JobRowProps {
   onClick: () => void;
 }
 
-export function JobRow({ job, onClick }: JobRowProps) {
+export const JobRow = React.memo(function JobRow({ job, onClick }: JobRowProps) {
   const getUrgencyColor = (urgency: string) => {
     switch (urgency) {
       case 'urgent': return 'destructive';
@@ -171,4 +172,4 @@ export function JobRow({ job, onClick }: JobRowProps) {
       </footer>
     </article>
   );
-}
+});
